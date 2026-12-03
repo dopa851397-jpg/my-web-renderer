@@ -266,8 +266,9 @@ struct CodegenPaths {
 };
 
 // Collects every occurrence of --registry (repeatable). When absent, the
-// default registries are used: the WebIDL pipeline registry and the mojom
-// registry (MW owns all registered codegen from one command).
+// default registries are used: the WebIDL pipeline registry, the mojom
+// registry, and the MW-6a buildflags registry (MW owns all registered codegen
+// from one command).
 bool LoadCodegenPaths(int argc, char** argv, CodegenPaths* p) {
   std::string root = ".";
   HasFlag(argc, argv, "root", &root);
@@ -289,6 +290,8 @@ bool LoadCodegenPaths(int argc, char** argv, CodegenPaths* p) {
         p->repo_root + "/tools/codegen/mw_codegen.json");
     p->registry_paths.push_back(
         p->repo_root + "/tools/codegen/mw_codegen_mojom.json");
+    p->registry_paths.push_back(
+        p->repo_root + "/tools/codegen/mw_buildflags.json");
   }
   p->gen_dir = p->repo_root + "/gen";
   HasFlag(argc, argv, "gen-dir", &p->gen_dir);
