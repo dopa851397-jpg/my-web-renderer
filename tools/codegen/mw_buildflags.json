@@ -1,12 +1,12 @@
 {
   "schema": "mw-codegen-registry-v1",
   "description": [
-    "MW-6a: buildflags header generation \u2014 the generated *buildflags.h headers that",
+    "MW-6a: buildflags header generation — the generated *buildflags.h headers that",
     "Chromium base/partition_alloc sources #include (base/debug/debugging_buildflags.h,",
     "partition_alloc/buildflags.h, ...). Upstream produces them with the upstream",
     "write_buildflag_header.py scripts (restored with blob-SHA provenance, never modified);",
     "the GN templates that drove them (buildflag_header.gni / pa_buildflag_header) are build",
-    "infrastructure and are NOT ported \u2014 this registry is the neutral description of each",
+    "infrastructure and are NOT ported — this registry is the neutral description of each",
     "invocation: response file of flag values + output header path. Flag values encode the",
     "documented host x64/Linux release configuration; per-value GN expressions live in",
     "tools/codegen/buildflags/README.md. Outputs materialize into gen/ (git-ignored)."
@@ -46,7 +46,17 @@
       },
       "pythonpath": [],
       "timeout_sec": 30,
-      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths)."
+      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths).",
+      "contract": {
+        "min_bytes": 200,
+        "contains": [
+          "BUILDFLAG_INTERNAL_"
+        ],
+        "expect": [
+          "debugging_buildflags.h"
+        ],
+        "notes": "build/write_buildflag_header.py emits BUILDFLAG_INTERNAL_* macros (1285 B audited; floor 200 B catches empty/truncated). MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "buildflags_fuzzing",
@@ -82,7 +92,17 @@
       },
       "pythonpath": [],
       "timeout_sec": 30,
-      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths)."
+      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths).",
+      "contract": {
+        "min_bytes": 200,
+        "contains": [
+          "BUILDFLAG_INTERNAL_"
+        ],
+        "expect": [
+          "fuzzing_buildflags.h"
+        ],
+        "notes": "build/write_buildflag_header.py emits BUILDFLAG_INTERNAL_* macros (327 B audited; floor 200 B catches empty/truncated). MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "buildflags_tracing",
@@ -118,7 +138,17 @@
       },
       "pythonpath": [],
       "timeout_sec": 30,
-      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths)."
+      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths).",
+      "contract": {
+        "min_bytes": 200,
+        "contains": [
+          "BUILDFLAG_INTERNAL_"
+        ],
+        "expect": [
+          "tracing_buildflags.h"
+        ],
+        "notes": "build/write_buildflag_header.py emits BUILDFLAG_INTERNAL_* macros (400 B audited; floor 200 B catches empty/truncated). MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "buildflags_sanitizer",
@@ -154,7 +184,17 @@
       },
       "pythonpath": [],
       "timeout_sec": 30,
-      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths)."
+      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths).",
+      "contract": {
+        "min_bytes": 200,
+        "contains": [
+          "BUILDFLAG_INTERNAL_"
+        ],
+        "expect": [
+          "sanitizer_buildflags.h"
+        ],
+        "notes": "build/write_buildflag_header.py emits BUILDFLAG_INTERNAL_* macros (509 B audited; floor 200 B catches empty/truncated). MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "buildflags_cfi",
@@ -190,7 +230,17 @@
       },
       "pythonpath": [],
       "timeout_sec": 30,
-      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths)."
+      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths).",
+      "contract": {
+        "min_bytes": 200,
+        "contains": [
+          "BUILDFLAG_INTERNAL_"
+        ],
+        "expect": [
+          "cfi_buildflags.h"
+        ],
+        "notes": "build/write_buildflag_header.py emits BUILDFLAG_INTERNAL_* macros (512 B audited; floor 200 B catches empty/truncated). MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "buildflags_clang_profiling",
@@ -226,7 +276,17 @@
       },
       "pythonpath": [],
       "timeout_sec": 30,
-      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths)."
+      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths).",
+      "contract": {
+        "min_bytes": 200,
+        "contains": [
+          "BUILDFLAG_INTERNAL_"
+        ],
+        "expect": [
+          "clang_profiling_buildflags.h"
+        ],
+        "notes": "build/write_buildflag_header.py emits BUILDFLAG_INTERNAL_* macros (472 B audited; floor 200 B catches empty/truncated). MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "buildflags_synchronization",
@@ -262,7 +322,17 @@
       },
       "pythonpath": [],
       "timeout_sec": 30,
-      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths)."
+      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths).",
+      "contract": {
+        "min_bytes": 200,
+        "contains": [
+          "BUILDFLAG_INTERNAL_"
+        ],
+        "expect": [
+          "synchronization_buildflags.h"
+        ],
+        "notes": "build/write_buildflag_header.py emits BUILDFLAG_INTERNAL_* macros (374 B audited; floor 200 B catches empty/truncated). MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "buildflags_protected_memory",
@@ -298,7 +368,17 @@
       },
       "pythonpath": [],
       "timeout_sec": 30,
-      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths)."
+      "notes": "Upstream buildflag_header/pa_buildflag_header action (read-only study of the GN templates at chromium@1de57fa1972; .gni files intentionally not restored). The generator script is upstream code, never modified. Flag values: documented host x64/Linux release configuration; each value's GN expression is recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths).",
+      "contract": {
+        "min_bytes": 200,
+        "contains": [
+          "BUILDFLAG_INTERNAL_"
+        ],
+        "expect": [
+          "protected_memory_buildflags.h"
+        ],
+        "notes": "build/write_buildflag_header.py emits BUILDFLAG_INTERNAL_* macros (390 B audited; floor 200 B catches empty/truncated). MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "buildflags_partition_alloc",
@@ -334,7 +414,18 @@
       },
       "pythonpath": [],
       "timeout_sec": 30,
-      "notes": "partition_alloc's own buildflags generator (pa_buildflag_header template): emits PA_BUILDFLAG_INTERNAL_* (not BUILDFLAG_INTERNAL_*) because partition_alloc/buildflag.h defines PA_BUILDFLAG() with its own macro family so PA and Chromium cohabit. Flag values evaluated from base/allocator/partition_allocator/{BUILD.gn,partition_alloc.gni} and src/partition_alloc/BUILD.gn @ chromium@1de57fa1972 for x64/Linux/GCC/release; expressions recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths)."
+      "notes": "partition_alloc's own buildflags generator (pa_buildflag_header template): emits PA_BUILDFLAG_INTERNAL_* (not BUILDFLAG_INTERNAL_*) because partition_alloc/buildflag.h defines PA_BUILDFLAG() with its own macro family so PA and Chromium cohabit. Flag values evaluated from base/allocator/partition_allocator/{BUILD.gn,partition_alloc.gni} and src/partition_alloc/BUILD.gn @ chromium@1de57fa1972 for x64/Linux/GCC/release; expressions recorded in tools/codegen/buildflags/README.md. The response file is stamped as a plain input file and passed via @repo@ (not resolve_list, whose entries the engine hashes as file paths).",
+      "contract": {
+        "min_bytes": 2000,
+        "contains": [
+          "PA_BUILDFLAG_INTERNAL_",
+          "BUILDFLAG_INTERNAL_"
+        ],
+        "expect": [
+          "buildflags.h"
+        ],
+        "notes": "partition_alloc write_buildflag_header.py emits PA_BUILDFLAG_INTERNAL_* (62 audited) under BUILDFLAG_INTERNAL_ guard macros; audited 4218 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     }
   ]
 }

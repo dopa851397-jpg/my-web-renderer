@@ -58,6 +58,32 @@ struct GeneratorOutputs {
   std::vector<std::string> scan_exclude;
 };
 
+// MW-6d: per-generator output contract — the audited postconditions MW
+// enforces. "Exit code 0" is never sufficient: a generator that exits 0 but
+// produces missing, empty, truncated, or marker-less outputs is a FAILURE.
+// Enforced in two places:
+//   1. RunGenerator — checked against the staged outputs BEFORE anything is
+//      put into CAS or recorded in state (a violating run is marked failed).
+//   2. Verify (`mw codegen-verify`) — re-checked against the recorded
+//      outputs on disk (catches partial/stale state from older runs).
+// Clauses are registry data with provenance notes; the contract is audit
+// policy, not generator semantics, so it is deliberately NOT part of
+// ToIdentityJson (changing a contract never forces a rerun).
+struct GenContract {
+  bool enabled = false;                 // true iff a "contract" object exists
+  size_t min_files = 1;                 // total outputs must be >= this
+  size_t min_bytes = 1;                 // every output must be >= this many
+                                        // bytes (catches 0-byte/partial)
+  std::vector<std::string> contains;    // every output must contain each
+                                        // marker (raw-bytes substring)
+  std::string magic_hex;                // required leading bytes (hex, even
+                                        // length; "" = no magic clause)
+  std::vector<std::string> expect;      // generator-relative paths that must
+                                        // be recorded (plugs the silent
+                                        // skip of missing declared files)
+  std::string notes;                    // provenance of markers/floors
+};
+
 struct CodegenGenerator {
   std::string name;
   std::string script;                   // repo-relative
@@ -69,6 +95,7 @@ struct CodegenGenerator {
   std::vector<std::string> deps;        // generator names (run first)
   GeneratorInputs inputs;
   GeneratorOutputs outputs;
+  GenContract contract;                 // MW-6d output contract (optional)
   std::vector<std::string> pythonpath;  // repo-relative dirs for PYTHONPATH
   int timeout_sec = 3600;
   std::string notes;                    // informational only
@@ -211,14 +238,31 @@ class CodegenEngine {
   CodegenRunReport Run(const CodegenStateStore& prior,
                        const std::string& only, bool write_state);
 
-  // Verifies recorded outputs exist with matching hashes.
+  // Verifies recorded outputs exist with matching hashes, and re-checks the
+  // generator's output contract (MW-6d) against what is on disk.
   struct VerifyIssue {
     std::string generator;
     std::string path;
-    std::string problem;  // missing | drift | no-state
+    std::string problem;  // missing | drift | no-state | contract | count
+    std::string detail;   // human-readable contract clause that failed
   };
   std::vector<VerifyIssue> Verify(const CodegenStateStore& state,
                                   const std::string& only) const;
+
+  // One violated contract clause. |rel| is the generator-relative output
+  // path ("" for generator-level clauses like min_files).
+  struct ContractViolation {
+    std::string rel;
+    std::string detail;
+  };
+
+  // Checks |g|'s contract against candidate outputs. |files| are
+  // (generator-relative path, filesystem path to read) pairs — staged files
+  // during a run, materialized files during verify. Returns violations in a
+  // deterministic order; empty means the contract holds.
+  std::vector<ContractViolation> CheckContract(
+      const CodegenGenerator& g,
+      const std::vector<std::pair<std::string, std::string>>& files) const;
 
   // Deletes recorded outputs (+ optionally state/cas/staging/logs).
   struct CleanStats {

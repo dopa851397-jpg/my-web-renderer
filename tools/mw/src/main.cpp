@@ -522,6 +522,7 @@ int CmdCodegenVerify(int argc, char** argv) {
     m["generator"] = mw::Json::String(i.generator);
     m["path"] = mw::Json::String(i.path);
     m["problem"] = mw::Json::String(i.problem);
+    if (!i.detail.empty()) m["detail"] = mw::Json::String(i.detail);
     arr.push_back(mw::Json::Object(m));
   }
   std::map<std::string, mw::Json> root;

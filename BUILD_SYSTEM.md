@@ -94,6 +94,12 @@ tools/codegen/mw_codegen_mojom.json    سجل MW-3: سلسلة //mojo/public/moj
 tools/codegen/mw_buildflags.json       سجل MW-6a: 9 مولدات buildflags headers
                                        (سكربتات upstream المستعادة + جداول قيم
                                        الأعلام الموثقة؛ كل استدعاء محايد)
+                                       **MW-6d**: لكل مولّد نشط (23) حقل
+                                       `contract` مدقَّق (min_files/min_bytes/
+                                       contains/magic_hex/expect) يُنفَّذ في
+                                       Run قبل CAS/الحالة ويُعاد فحصه في
+                                       `codegen-verify` — exit 0 وحده لم يعد
+                                       كافيًا أبدًا (CODEGEN.md §6)
 tools/codegen/buildflags/*.txt         ملفات الاستجابة (قيم الأعلام) +
                                        README.md (تعبير GN المصدر لكل قيمة)
 tools/codegen/mojom_lists/base.txt     قائمة الـ 42 ملف .mojom الأساسية

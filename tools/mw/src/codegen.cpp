@@ -11,8 +11,10 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <sstream>
 
+#include "filehash.h"
 #include "process.h"
 #include "sha256.h"
 
@@ -178,12 +180,34 @@ CodegenGenerator CodegenGenerator::FromJson(const Json& j, std::string* err) {
     if (d.is_string()) g.outputs.scan.push_back(d.string_value());
   for (const Json& d : out.get_array("scan_exclude"))
     if (d.is_string()) g.outputs.scan_exclude.push_back(d.string_value());
+  // MW-6d output contract (optional; audit policy, not generator semantics).
+  if (j.has("contract") && j.at("contract").is_object()) {
+    const Json& c = j.at("contract");
+    g.contract.enabled = true;
+    if (c.has("min_files") && c.at("min_files").is_number())
+      g.contract.min_files =
+          static_cast<size_t>(c.at("min_files").number_value());
+    if (c.has("min_bytes") && c.at("min_bytes").is_number())
+      g.contract.min_bytes =
+          static_cast<size_t>(c.at("min_bytes").number_value());
+    for (const Json& s : c.get_array("contains"))
+      if (s.is_string()) g.contract.contains.push_back(s.string_value());
+    g.contract.magic_hex = c.get_string("magic_hex");
+    for (const Json& s : c.get_array("expect"))
+      if (s.is_string()) g.contract.expect.push_back(s.string_value());
+    g.contract.notes = c.get_string("notes");
+    if (g.contract.min_files == 0) g.contract.min_files = 1;
+  }
   for (const Json& p : j.get_array("pythonpath"))
     if (p.is_string()) g.pythonpath.push_back(p.string_value());
   return g;
 }
 
 Json CodegenGenerator::ToIdentityJson() const {
+  // NOTE: GenContract is deliberately NOT part of the semantic identity —
+  // it is audit policy enforced after the fact, so changing a contract must
+  // never invalidate inputs_hash or force a generator rerun. (Registry
+  // bytes are still covered by `mw fingerprint` via source_bytes.)
   auto strv = [](const std::vector<std::string>& v) {
     std::vector<Json> a;
     for (const auto& s : v) a.push_back(Json::String(s));
@@ -821,6 +845,38 @@ bool CodegenEngine::RunGenerator(const CodegenGenerator& g,
     state->error = result->error;
     return false;
   }
+  // MW-6d: enforce the output contract BEFORE anything reaches CAS or
+  // state — exit code 0 alone is never sufficient. A violating run is a
+  // failure: nothing is recorded, nothing is materialized.
+  {
+    auto violations = CheckContract(g, outputs);
+    if (!violations.empty()) {
+      std::string msg = "output contract violated (" +
+                        std::to_string(violations.size()) + " clause(s)):";
+      size_t shown = 0;
+      for (const auto& v : violations) {
+        if (shown++ == 12) {
+          msg += "\n  - ... and " +
+                 std::to_string(violations.size() - shown + 1) + " more";
+          break;
+        }
+        msg += "\n  - " + (v.rel.empty() ? std::string("(generator)") : v.rel) +
+               ": " + v.detail;
+      }
+      result->error = msg;
+      state->status = "failed";
+      state->error = msg;
+      // Append to the generator log for post-mortem.
+      std::error_code lec;
+      if (fs::exists(log_path, lec)) {
+        std::string log;
+        if (ReadFileBytes(log_path.string(), &log))
+          WriteFileAtomic(log_path.string(), log + "\n[CONTRACT] " + msg +
+                                                      "\n");
+      }
+      return false;
+    }
+  }
   std::map<std::string, std::string> new_outputs;
   for (const auto& [rel, staging_path] : outputs) {
     std::string hash = cas_->PutFile(staging_path);
@@ -976,16 +1032,121 @@ CodegenRunReport CodegenEngine::Run(const CodegenStateStore& prior,
   return report;
 }
 
+// ---------------------------------------------------------------- contract --
+// MW-6d: output-contract checking. Shared by RunGenerator (staged files,
+// before CAS/state) and Verify (materialized files, after the fact).
+std::vector<CodegenEngine::ContractViolation> CodegenEngine::CheckContract(
+    const CodegenGenerator& g,
+    const std::vector<std::pair<std::string, std::string>>& files) const {
+  std::vector<ContractViolation> violations;
+  const GenContract& c = g.contract;
+  if (!c.enabled) return violations;
+
+  if (files.size() < c.min_files) {
+    violations.push_back({"", "produced " + std::to_string(files.size()) +
+                                  " output(s); contract requires >= " +
+                                  std::to_string(c.min_files)});
+  }
+  std::set<std::string> have;
+  for (const auto& [rel, path] : files) have.insert(rel);
+  for (const auto& e : c.expect) {
+    if (have.count(e)) continue;
+    // Suffix match: run-time keys are generator-relative, Verify keys are
+    // repo-relative (gen/... prefix) — accept either namespace.
+    std::string suffix = "/" + e;
+    bool found = false;
+    for (const auto& h : have)
+      if (h.size() >= suffix.size() &&
+          h.compare(h.size() - suffix.size(), suffix.size(), suffix) == 0) {
+        found = true;
+        break;
+      }
+    if (!found)
+      violations.push_back({e, "declared expected output was not produced"});
+  }
+
+  // Decode the magic clause once (invalid hex is itself a contract error).
+  std::string magic;
+  bool magic_bad = false;
+  if (!c.magic_hex.empty()) {
+    if (c.magic_hex.size() % 2 != 0) {
+      magic_bad = true;
+    } else {
+      for (size_t i = 0; i + 1 < c.magic_hex.size(); i += 2) {
+        int hi = -1, lo = -1;
+        char a = c.magic_hex[i], b = c.magic_hex[i + 1];
+        auto hv = [](char ch) -> int {
+          if (ch >= '0' && ch <= '9') return ch - '0';
+          if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
+          if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+          return -1;
+        };
+        hi = hv(a);
+        lo = hv(b);
+        if (hi < 0 || lo < 0) {
+          magic_bad = true;
+          break;
+        }
+        magic.push_back(static_cast<char>(hi * 16 + lo));
+      }
+    }
+  }
+  if (magic_bad)
+    violations.push_back({"", "contract magic_hex is not valid hex: \"" +
+                                  c.magic_hex + "\""});
+
+  for (const auto& [rel, path] : files) {
+    std::string bytes;
+    if (!ReadFileBytes(path, &bytes)) {
+      violations.push_back({rel, "output file is unreadable"});
+      continue;
+    }
+    if (bytes.size() < c.min_bytes) {
+      violations.push_back({rel, std::to_string(bytes.size()) +
+                                     " bytes < contract min_bytes " +
+                                     std::to_string(c.min_bytes)});
+    }
+    if (!magic_bad && !magic.empty() &&
+        bytes.compare(0, magic.size(), magic) != 0) {
+      violations.push_back({rel, "leading bytes != contract magic_hex " +
+                                     c.magic_hex});
+    }
+    for (const auto& m : c.contains) {
+      if (bytes.find(m) == std::string::npos)
+        violations.push_back({rel, "missing marker \"" + m + "\""});
+    }
+  }
+  return violations;
+}
+
 std::vector<CodegenEngine::VerifyIssue> CodegenEngine::Verify(
     const CodegenStateStore& state, const std::string& only) const {
   std::vector<VerifyIssue> issues;
   for (const auto& [name, st] : state.generators) {
     if (!only.empty() && name != only) continue;
-    if (!registry_.index.count(name)) continue;
+    auto git = registry_.index.find(name);
+    if (git == registry_.index.end()) continue;
+    const CodegenGenerator& g = registry_.generators[git->second];
+    std::vector<std::pair<std::string, std::string>> contract_files;
     for (const auto& [p, h] : st.outputs) {
       FileStamp s = HashFile((fs::path(options_.repo_root) / p).string());
-      if (!s.exists) issues.push_back({name, p, "missing"});
-      else if (s.sha256 != h) issues.push_back({name, p, "drift"});
+      if (!s.exists) {
+        issues.push_back({name, p, "missing", ""});
+        continue;
+      }
+      if (s.sha256 != h) {
+        issues.push_back({name, p, "drift",
+                          "on-disk sha256 differs from recorded output"});
+        continue;
+      }
+      // Generator-relative key for contract reporting: state keys are
+      // repo-relative; strip the gen dir prefix when present.
+      contract_files.push_back({p, (fs::path(options_.repo_root) / p).string()});
+    }
+    if (g.contract.enabled) {
+      auto violations = CheckContract(g, contract_files);
+      for (const auto& v : violations)
+        issues.push_back({name, v.rel, "contract", v.detail});
     }
   }
   return issues;

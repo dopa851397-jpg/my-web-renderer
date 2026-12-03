@@ -62,7 +62,9 @@
       },
       "outputs": {
         "base": "mojo/public/tools/bindings",
-        "files": ["cpp_templates.zip"],
+        "files": [
+          "cpp_templates.zip"
+        ],
         "scan": []
       },
       "pythonpath": [
@@ -75,7 +77,15 @@
         "mojo/public/tools/bindings"
       ],
       "timeout_sec": 300,
-      "notes": "Upstream action precompile_cpp_templates (mojo/public/tools/bindings/BUILD.gn): jinja templates precompiled into cpp_templates.zip; the generate actions read it via --bytecode_path."
+      "notes": "Upstream action precompile_cpp_templates (mojo/public/tools/bindings/BUILD.gn): jinja templates precompiled into cpp_templates.zip; the generate actions read it via --bytecode_path.",
+      "contract": {
+        "min_bytes": 500000,
+        "magic_hex": "504b0304",
+        "expect": [
+          "cpp_templates.zip"
+        ],
+        "notes": "zip local-file-header magic PK\\x03\\x04; audited 562634 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "mojom_parse_base",
@@ -102,7 +112,9 @@
       "outputs": {
         "base": "mojo/public/mojom/base",
         "files": [],
-        "scan": ["."],
+        "scan": [
+          "."
+        ],
         "scan_exclude": []
       },
       "pythonpath": [
@@ -115,7 +127,13 @@
         "mojo/public/tools/bindings"
       ],
       "timeout_sec": 300,
-      "notes": "Upstream parser action (mojom.gni): compiles each .mojom into <relpath>-module data. Upstream also passes --input-root <root_gen_dir> and --check-imports <build_metadata>; the gen root is unnecessary for base (no generated imports) and build_metadata is GN-only, so both are omitted (documented deviation). The 42 base mojoms come from tools/codegen/mojom_lists/base.txt (find -L mojo/public/mojom/base -name '*.mojom' at the pinned commit)."
+      "notes": "Upstream parser action (mojom.gni): compiles each .mojom into <relpath>-module data. Upstream also passes --input-root <root_gen_dir> and --check-imports <build_metadata>; the gen root is unnecessary for base (no generated imports) and build_metadata is GN-only, so both are omitted (documented deviation). The 42 base mojoms come from tools/codegen/mojom_lists/base.txt (find -L mojo/public/mojom/base -name '*.mojom' at the pinned commit).",
+      "contract": {
+        "min_files": 42,
+        "min_bytes": 400,
+        "magic_hex": "800595",
+        "notes": "42 compiled parser modules (.mojom-module); leading bytes 80 05 95 = pickle protocol 5 frame header (empirically verified, Python 3.11 host); smallest audited 444 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "mojom_cpp_message_ids",
@@ -161,8 +179,12 @@
       "outputs": {
         "base": "mojo/public/mojom/base",
         "files": [],
-        "scan": ["."],
-        "scan_exclude": ["-module"]
+        "scan": [
+          "."
+        ],
+        "scan_exclude": [
+          "-module"
+        ]
       },
       "pythonpath": [
         "third_party/jinja2",
@@ -174,7 +196,15 @@
         "mojo/public/tools/bindings"
       ],
       "timeout_sec": 600,
-      "notes": "Upstream generator_cpp_message_ids action: per-mojom <base>-shared-message-ids.h. Upstream args order: common_generator_args + --filelist + --generate_non_variant_code --generate_message_ids -g c++; MW uses separate argv entries for --filelist (argparse-equivalent)."
+      "notes": "Upstream generator_cpp_message_ids action: per-mojom <base>-shared-message-ids.h. Upstream args order: common_generator_args + --filelist + --generate_non_variant_code --generate_message_ids -g c++; MW uses separate argv entries for --filelist (argparse-equivalent).",
+      "contract": {
+        "min_files": 546,
+        "min_bytes": 200,
+        "contains": [
+          "do not edit"
+        ],
+        "notes": "546/546 audited bindings carry the generator's 'do not edit' banner (exact case); smallest audited 251 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "mojom_cpp_shared",
@@ -219,8 +249,12 @@
       "outputs": {
         "base": "mojo/public/mojom/base",
         "files": [],
-        "scan": ["."],
-        "scan_exclude": ["-module"]
+        "scan": [
+          "."
+        ],
+        "scan_exclude": [
+          "-module"
+        ]
       },
       "pythonpath": [
         "third_party/jinja2",
@@ -232,7 +266,15 @@
         "mojo/public/tools/bindings"
       ],
       "timeout_sec": 600,
-      "notes": "Upstream generator_shared action: per-mojom -data-view.h, -features.h, -params-data.h, -send-validation.h, -shared-internal.h, -shared.cc, -shared.h."
+      "notes": "Upstream generator_shared action: per-mojom -data-view.h, -features.h, -params-data.h, -send-validation.h, -shared-internal.h, -shared.cc, -shared.h.",
+      "contract": {
+        "min_files": 546,
+        "min_bytes": 200,
+        "contains": [
+          "do not edit"
+        ],
+        "notes": "546/546 audited bindings carry the 'do not edit' banner; smallest audited 251 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "mojom_generate_base_cpp",
@@ -276,8 +318,12 @@
       "outputs": {
         "base": "mojo/public/mojom/base",
         "files": [],
-        "scan": ["."],
-        "scan_exclude": ["-module"]
+        "scan": [
+          "."
+        ],
+        "scan_exclude": [
+          "-module"
+        ]
       },
       "pythonpath": [
         "third_party/jinja2",
@@ -289,9 +335,16 @@
         "mojo/public/tools/bindings"
       ],
       "timeout_sec": 600,
-      "notes": "Upstream main generator action (-g c++): per-mojom <base>.h, <base>.cc, <base>-forward.h, <base>-import-headers.h, <base>-test-utils.h. Upstream also passes --typemap when the target has type mappings; base has none (verified: generation succeeds without it)."
+      "notes": "Upstream main generator action (-g c++): per-mojom <base>.h, <base>.cc, <base>-forward.h, <base>-import-headers.h, <base>-test-utils.h. Upstream also passes --typemap when the target has type mappings; base has none (verified: generation succeeds without it).",
+      "contract": {
+        "min_files": 546,
+        "min_bytes": 200,
+        "contains": [
+          "do not edit"
+        ],
+        "notes": "546/546 audited bindings carry the 'do not edit' banner; smallest audited 251 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
-
     {
       "name": "mojom_precompile_java_templates",
       "enabled": false,
@@ -307,12 +360,19 @@
       ],
       "deps": [],
       "inputs": {
-        "files": ["mojo/public/tools/bindings/mojom_bindings_generator.py"],
-        "tool_dirs": ["mojo/public/tools/bindings", "third_party/jinja2"]
+        "files": [
+          "mojo/public/tools/bindings/mojom_bindings_generator.py"
+        ],
+        "tool_dirs": [
+          "mojo/public/tools/bindings",
+          "third_party/jinja2"
+        ]
       },
       "outputs": {
         "base": "mojo/public/tools/bindings",
-        "files": ["java_templates.zip"],
+        "files": [
+          "java_templates.zip"
+        ],
         "scan": []
       },
       "pythonpath": [],
@@ -334,12 +394,19 @@
       ],
       "deps": [],
       "inputs": {
-        "files": ["mojo/public/tools/bindings/mojom_bindings_generator.py"],
-        "tool_dirs": ["mojo/public/tools/bindings", "third_party/jinja2"]
+        "files": [
+          "mojo/public/tools/bindings/mojom_bindings_generator.py"
+        ],
+        "tool_dirs": [
+          "mojo/public/tools/bindings",
+          "third_party/jinja2"
+        ]
       },
       "outputs": {
         "base": "mojo/public/tools/bindings",
-        "files": ["js_templates.zip"],
+        "files": [
+          "js_templates.zip"
+        ],
         "scan": []
       },
       "pythonpath": [],
@@ -361,12 +428,19 @@
       ],
       "deps": [],
       "inputs": {
-        "files": ["mojo/public/tools/bindings/mojom_bindings_generator.py"],
-        "tool_dirs": ["mojo/public/tools/bindings", "third_party/jinja2"]
+        "files": [
+          "mojo/public/tools/bindings/mojom_bindings_generator.py"
+        ],
+        "tool_dirs": [
+          "mojo/public/tools/bindings",
+          "third_party/jinja2"
+        ]
       },
       "outputs": {
         "base": "mojo/public/tools/bindings",
-        "files": ["ts_templates.zip"],
+        "files": [
+          "ts_templates.zip"
+        ],
         "scan": []
       },
       "pythonpath": [],
@@ -390,12 +464,18 @@
       ],
       "deps": [],
       "inputs": {
-        "files": ["mojo/public/tools/bindings/generate_type_mappings.py"],
-        "tool_dirs": ["mojo/public/tools/bindings"]
+        "files": [
+          "mojo/public/tools/bindings/generate_type_mappings.py"
+        ],
+        "tool_dirs": [
+          "mojo/public/tools/bindings"
+        ]
       },
       "outputs": {
         "base": "mojo/public/tools/bindings",
-        "files": ["type-mappings.h"],
+        "files": [
+          "type-mappings.h"
+        ],
         "scan": []
       },
       "pythonpath": [],
@@ -429,13 +509,19 @@
       "inputs": {
         "files": [],
         "resolve_list": "tools/codegen/mojom_lists/base.txt",
-        "tool_dirs": ["mojo/public/tools/bindings"]
+        "tool_dirs": [
+          "mojo/public/tools/bindings"
+        ]
       },
       "outputs": {
         "base": "mojo/public/mojom/base",
         "files": [],
-        "scan": ["."],
-        "scan_exclude": ["-module"]
+        "scan": [
+          "."
+        ],
+        "scan_exclude": [
+          "-module"
+        ]
       },
       "pythonpath": [],
       "timeout_sec": 600,
@@ -468,13 +554,19 @@
       "inputs": {
         "files": [],
         "resolve_list": "tools/codegen/mojom_lists/base.txt",
-        "tool_dirs": ["mojo/public/tools/bindings"]
+        "tool_dirs": [
+          "mojo/public/tools/bindings"
+        ]
       },
       "outputs": {
         "base": "mojo/public/mojom/base",
         "files": [],
-        "scan": ["."],
-        "scan_exclude": ["-module"]
+        "scan": [
+          "."
+        ],
+        "scan_exclude": [
+          "-module"
+        ]
       },
       "pythonpath": [],
       "timeout_sec": 600,
@@ -507,13 +599,19 @@
       "inputs": {
         "files": [],
         "resolve_list": "tools/codegen/mojom_lists/base.txt",
-        "tool_dirs": ["mojo/public/tools/bindings"]
+        "tool_dirs": [
+          "mojo/public/tools/bindings"
+        ]
       },
       "outputs": {
         "base": "mojo/public/mojom/base",
         "files": [],
-        "scan": ["."],
-        "scan_exclude": ["-module"]
+        "scan": [
+          "."
+        ],
+        "scan_exclude": [
+          "-module"
+        ]
       },
       "pythonpath": [],
       "timeout_sec": 600,

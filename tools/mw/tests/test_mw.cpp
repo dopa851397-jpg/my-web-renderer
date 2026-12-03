@@ -1017,6 +1017,278 @@ void TestCodegenStagedInputs() {
 
 }  // namespace
 
+// ---------------------------------------------------------------- MW-6d ----
+// Output contracts: "exit code 0" is never sufficient. A generator that
+// exits 0 but produces missing/empty/marker-less/magic-less outputs is a
+// FAILURE: nothing reaches CAS/state, and Verify re-checks recorded outputs
+// against the contract (including contracts added after a run).
+void TestCodegenContracts() {
+  g_test = "codegen.contracts";
+  std::string root = MakeSandbox("cgc");
+  CHECK(!root.empty());
+  fs::path r(root);
+  fs::path gen = r / "gen";
+  fs::path mwr = r / ".mw";
+  mw::Cas cas((r / ".mw-cache").string());
+
+  // ---- generator scripts (sh; arg = staging dir) ----
+  WriteText(r / "gen_ok.sh",
+            "#!/bin/sh\n"
+            "s=\"$1\"\n"
+            "mkdir -p \"$s/ok\"\n"
+            "printf 'AAA marker one\\n' > \"$s/ok/a1.txt\"\n"
+            "printf 'AAA marker two\\n' > \"$s/ok/a2.txt\"\n");
+  WriteText(r / "gen_short.sh",  // produces 1 file, contract wants >= 2
+            "#!/bin/sh\n"
+            "s=\"$1\"\n"
+            "mkdir -p \"$s/short\"\n"
+            "printf 'only one\\n' > \"$s/short/s1.txt\"\n");
+  WriteText(r / "gen_empty.sh",  // produces a 0-byte file
+            "#!/bin/sh\n"
+            "s=\"$1\"\n"
+            "mkdir -p \"$s/empty\"\n"
+            ": > \"$s/empty/e1.txt\"\n");
+  WriteText(r / "gen_nomarker.sh",  // file exists, marker missing
+            "#!/bin/sh\n"
+            "s=\"$1\"\n"
+            "mkdir -p \"$s/nomarker\"\n"
+            "printf 'nothing special here\\n' > \"$s/nomarker/n1.txt\"\n");
+  WriteText(r / "gen_magic.sh",  // wrong leading bytes for magic clause
+            "#!/bin/sh\n"
+            "s=\"$1\"\n"
+            "mkdir -p \"$s/magic\"\n"
+            "printf 'XY not a zip\\n' > \"$s/magic/m1.bin\"\n");
+  WriteText(r / "gen_expect.sh",  // produces only the 2nd expected file
+            "#!/bin/sh\n"
+            "s=\"$1\"\n"
+            "mkdir -p \"$s/expect\"\n"
+            "printf 'second half\\n' > \"$s/expect/x2.txt\"\n");
+  WriteText(r / "gen_noc.sh",  // phase 1: no contract; later phases: added
+            "#!/bin/sh\n"
+            "s=\"$1\"\n"
+            "mkdir -p \"$s/noc\"\n"
+            "printf 'plain content\\n' > \"$s/noc/p1.txt\"\n"
+            ": > \"$s/noc/p0.txt\"\n");
+
+  auto write_registry = [&](const std::string& json) {
+    WriteText(r / "registry.json", json);
+    std::string err;
+    mw::CodegenRegistry registry;
+    bool loaded = mw::CodegenRegistry::LoadFile((r / "registry.json").string(),
+                                                &registry, &err);
+    CHECK(loaded);
+    CHECK(err.empty());
+    return registry;
+  };
+  auto make_engine = [&](const mw::CodegenRegistry& reg) {
+    mw::CodegenOptions o;
+    o.repo_root = root;
+    o.gen_dir = gen.string();
+    o.mw_root = mwr.string();
+    return mw::CodegenEngine(reg, o, &cas);
+  };
+
+  // ---- Phase 1: everything runs. gen_ok passes its contract; the six
+  // violating generators FAIL even though every script exits 0.
+  std::string reg1 = R"({"generators":[
+    {"name":"gen_ok","script":"gen_ok.sh","interpreter":"sh","args":["@stage@"],
+     "inputs":{"files":["gen_ok.sh"]},
+     "outputs":{"base":"ok","files":["a1.txt","a2.txt"],"scan":[]},
+     "contract":{"min_files":2,"min_bytes":3,"contains":["AAA"],
+                 "expect":["a1.txt","a2.txt"],"notes":"test fixture"},
+     "timeout_sec":30},
+    {"name":"gen_short","script":"gen_short.sh","interpreter":"sh","args":["@stage@"],
+     "inputs":{"files":["gen_short.sh"]},
+     "outputs":{"base":"short","files":[],"scan":["."] },
+     "contract":{"min_files":2,"notes":"writes 1 file, wants >= 2"},
+     "timeout_sec":30},
+    {"name":"gen_empty","script":"gen_empty.sh","interpreter":"sh","args":["@stage@"],
+     "inputs":{"files":["gen_empty.sh"]},
+     "outputs":{"base":"empty","files":["e1.txt"],"scan":[]},
+     "contract":{"min_bytes":1,"notes":"0-byte file must fail"},
+     "timeout_sec":30},
+    {"name":"gen_nomarker","script":"gen_nomarker.sh","interpreter":"sh","args":["@stage@"],
+     "inputs":{"files":["gen_nomarker.sh"]},
+     "outputs":{"base":"nomarker","files":["n1.txt"],"scan":[]},
+     "contract":{"contains":["MARKER"],"notes":"marker clause"},
+     "timeout_sec":30},
+    {"name":"gen_magic","script":"gen_magic.sh","interpreter":"sh","args":["@stage@"],
+     "inputs":{"files":["gen_magic.sh"]},
+     "outputs":{"base":"magic","files":["m1.bin"],"scan":[]},
+     "contract":{"magic_hex":"504b0304","notes":"zip magic clause"},
+     "timeout_sec":30},
+    {"name":"gen_badmagic","script":"gen_magic.sh","interpreter":"sh","args":["@stage@"],
+     "inputs":{"files":["gen_magic.sh"]},
+     "outputs":{"base":"magic","files":["m1.bin"],"scan":[]},
+     "contract":{"magic_hex":"zz","notes":"invalid hex is a contract error"},
+     "timeout_sec":30},
+    {"name":"gen_expect","script":"gen_expect.sh","interpreter":"sh","args":["@stage@"],
+     "inputs":{"files":["gen_expect.sh"]},
+     "outputs":{"base":"expect","files":["x2.txt"],"scan":[]},
+     "contract":{"expect":["x1.txt","x2.txt"],"notes":"x1 never produced"},
+     "timeout_sec":30},
+    {"name":"gen_noc","script":"gen_noc.sh","interpreter":"sh","args":["@stage@"],
+     "inputs":{"files":["gen_noc.sh"]},
+     "outputs":{"base":"noc","files":["p0.txt","p1.txt"],"scan":[]},
+     "timeout_sec":30}]})";
+  mw::CodegenRegistry registry1 = write_registry(reg1);
+  CHECK_EQ(registry1.generators.size(), size_t(8));
+
+  std::string state_path = (mwr / "state" / "codegen.json").string();
+  {
+    mw::CodegenEngine engine = make_engine(registry1);
+    mw::CodegenStateStore prior;
+    auto report = engine.Run(prior, "", true);
+    CHECK(!report.ok);  // contract violations abort the report
+    std::map<std::string, mw::GeneratorRunResult> by;
+    for (const auto& rr : report.results) by[rr.name] = rr;
+    CHECK(by.count("gen_ok"));
+    CHECK(by["gen_ok"].ok);
+    CHECK(by["gen_ok"].ran);
+    const char* violators[] = {"gen_short", "gen_empty", "gen_nomarker",
+                               "gen_magic", "gen_badmagic", "gen_expect"};
+    for (const char* n : violators) {
+      CHECK(by.count(n));
+      CHECK(!by[n].ok);
+      CHECK(by[n].ran);  // script DID run and exit 0 — contract caught it
+      CHECK(by[n].error.find("output contract violated") !=
+            std::string::npos);
+    }
+    CHECK(by["gen_short"].error.find(">= 2") != std::string::npos);
+    CHECK(by["gen_empty"].error.find("min_bytes") != std::string::npos);
+    CHECK(by["gen_nomarker"].error.find("MARKER") != std::string::npos);
+    CHECK(by["gen_magic"].error.find("magic_hex") != std::string::npos);
+    CHECK(by["gen_badmagic"].error.find("not valid hex") !=
+          std::string::npos);
+    CHECK(by["gen_expect"].error.find("x1.txt") != std::string::npos);
+    // gen_noc has no contract yet: succeeds even with its 0-byte file.
+    CHECK(by["gen_noc"].ok);
+    CHECK(by["gen_noc"].ran);
+
+    // Violating outputs must NOT be materialized into the gen dir.
+    CHECK(!fs::exists(gen / "short" / "s1.txt"));
+    CHECK(!fs::exists(gen / "empty" / "e1.txt"));
+    CHECK(!fs::exists(gen / "nomarker" / "n1.txt"));
+    CHECK(!fs::exists(gen / "magic" / "m1.bin"));
+    CHECK(!fs::exists(gen / "expect" / "x2.txt"));
+    // Passing generators' outputs must be there.
+    CHECK(fs::exists(gen / "ok" / "a1.txt"));
+    CHECK(fs::exists(gen / "ok" / "a2.txt"));
+    CHECK(fs::exists(gen / "noc" / "p0.txt"));
+  }
+
+  // ---- State: violators recorded as failed with nothing recorded;
+  // gen_ok/gen_noc built.
+  mw::CodegenStateStore state;
+  CHECK(state.Load(state_path));
+  {
+    CHECK_EQ(state.generators["gen_ok"].status, std::string("built"));
+    CHECK_EQ(state.generators["gen_ok"].outputs.size(), size_t(2));
+    const char* violators[] = {"gen_short", "gen_empty", "gen_nomarker",
+                               "gen_magic", "gen_badmagic", "gen_expect"};
+    for (const char* n : violators) {
+      auto it = state.generators.find(n);
+      CHECK(it != state.generators.end());
+      CHECK_EQ(it->second.status, std::string("failed"));
+      CHECK(it->second.outputs.empty());
+      CHECK(it->second.error.find("output contract violated") !=
+            std::string::npos);
+    }
+  }
+
+  // ---- Verify (phase-1 state): gen_ok satisfies its contract -> clean.
+  {
+    mw::CodegenEngine engine = make_engine(registry1);
+    auto issues = engine.Verify(state, "gen_ok");
+    CHECK_EQ(issues.size(), size_t(0));
+  }
+
+  // ---- Truncation after a good run: drift AND contract count fire.
+  {
+    std::string a1(gen / "ok" / "a1.txt");
+    CHECK(mw::WriteFileAtomic(a1, std::string(1, 'A')));
+    mw::CodegenEngine engine = make_engine(registry1);
+    auto issues = engine.Verify(state, "gen_ok");
+    bool drift = false, contract = false;
+    for (const auto& i : issues) {
+      if (i.problem == "drift") drift = true;
+      if (i.problem == "contract") contract = true;
+    }
+    CHECK(drift);
+    CHECK(contract);  // only 1 of 2 outputs verifies -> below min_files
+    // Restore for later phases.
+    CHECK(mw::WriteFileAtomic(a1, std::string("AAA marker one\n")));
+  }
+
+  // ---- Phase 2: contract ADDED to gen_noc after its contract-less run.
+  // Verify must flag the recorded 0-byte file; Run must NOT rerun (the
+  // contract is audit policy, excluded from the semantic identity).
+  std::string reg2 = R"({"generators":[
+    {"name":"gen_noc","script":"gen_noc.sh","interpreter":"sh","args":["@stage@"],
+     "inputs":{"files":["gen_noc.sh"]},
+     "outputs":{"base":"noc","files":["p0.txt","p1.txt"],"scan":[]},
+     "contract":{"min_bytes":1,"contains":["plain"],"notes":"added post-hoc"},
+     "timeout_sec":30}]})";
+  mw::CodegenRegistry registry2 = write_registry(reg2);
+  {
+    mw::CodegenEngine engine = make_engine(registry2);
+    mw::CodegenStateStore st2;
+    CHECK(st2.Load(state_path));
+    auto issues = engine.Verify(st2, "gen_noc");
+    bool too_small = false, no_marker = false;
+    for (const auto& i : issues) {
+      if (i.problem != "contract") continue;
+      if (i.detail.find("min_bytes") != std::string::npos) too_small = true;
+      if (i.detail.find("marker") != std::string::npos) no_marker = true;
+    }
+    CHECK(too_small);   // p0.txt is 0 bytes
+    CHECK(no_marker);   // p0.txt also lacks the 'plain' marker
+    auto report = engine.Run(st2, "", true);
+    CHECK(report.ok);
+    for (const auto& rr : report.results) {
+      if (rr.name == "gen_noc") {
+        CHECK(rr.ok);
+        CHECK(!rr.ran);  // identity unchanged -> up-to-date, no rerun
+      }
+    }
+  }
+
+  // ---- Phase 3: script fixed (no empty file) + contract kept. Input
+  // changed -> rerun; stale p0.txt removed from disk and state; verify clean.
+  WriteText(r / "gen_noc.sh",
+            "#!/bin/sh\n"
+            "s=\"$1\"\n"
+            "mkdir -p \"$s/noc\"\n"
+            "printf 'plain content fixed\\n' > \"$s/noc/p1.txt\"\n");
+  std::string reg3 = R"({"generators":[
+    {"name":"gen_noc","script":"gen_noc.sh","interpreter":"sh","args":["@stage@"],
+     "inputs":{"files":["gen_noc.sh"]},
+     "outputs":{"base":"noc","files":["p1.txt"],"scan":[]},
+     "contract":{"min_bytes":1,"contains":["plain"],"expect":["p1.txt"],
+                 "notes":"fixed"},
+     "timeout_sec":30}]})";
+  mw::CodegenRegistry registry3 = write_registry(reg3);
+  {
+    mw::CodegenEngine engine = make_engine(registry3);
+    mw::CodegenStateStore st3;
+    CHECK(st3.Load(state_path));
+    auto report = engine.Run(st3, "", true);
+    CHECK(report.ok);
+    bool reran = false;
+    for (const auto& rr : report.results)
+      if (rr.name == "gen_noc") {
+        CHECK(rr.ok);
+        reran = rr.ran;
+      }
+    CHECK(reran);
+    CHECK(!fs::exists(gen / "noc" / "p0.txt"));  // stale output cleaned
+    mw::CodegenStateStore st4;
+    CHECK(st4.Load(state_path));
+    auto issues = engine.Verify(st4, "");
+    CHECK_EQ(issues.size(), size_t(0));
+  }
+}
+
 // ---------------------------------------------------------------- MW-4 ----
 // BuildEngine: real compile + archive + link + run in a sandbox, incremental
 // rules, CAS cache restore, tamper healing, determinism, failure/retry.
@@ -1358,6 +1630,7 @@ int main() {
   TestProcess();
   TestCodegenSynthetic();
   TestCodegenStagedInputs();
+  TestCodegenContracts();
   TestBuildEngine();
 #endif
   std::cout << (g_failures ? "FAILED" : "PASSED") << ": " << (g_checks - g_failures)

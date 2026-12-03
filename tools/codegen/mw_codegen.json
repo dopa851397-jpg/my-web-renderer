@@ -59,7 +59,18 @@
         "tools"
       ],
       "timeout_sec": 300,
-      "notes": "Upstream //third_party/blink/renderer/core:generated_testing_idl_internal_settings. Input includes runtime_enabled_features.json5 because the maker imports the feature list."
+      "notes": "Upstream //third_party/blink/renderer/core:generated_testing_idl_internal_settings. Input includes runtime_enabled_features.json5 because the maker imports the feature list.",
+      "contract": {
+        "min_bytes": 10000,
+        "contains": [
+          "internal_settings_generated.idl.tmpl",
+          "settings.json5"
+        ],
+        "expect": [
+          "internal_settings_generated.idl"
+        ],
+        "notes": "make_internal_settings.py cites its template + settings.json5 input in the file header (audited: present). Floor 10000 B; audited size 12842 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "test_idl_internal_runtime_flags",
@@ -98,7 +109,17 @@
         "tools"
       ],
       "timeout_sec": 300,
-      "notes": "Upstream //third_party/blink/renderer/core:generated_testing_idl_internal_runtime_flags."
+      "notes": "Upstream //third_party/blink/renderer/core:generated_testing_idl_internal_runtime_flags.",
+      "contract": {
+        "min_bytes": 80000,
+        "contains": [
+          "internal_runtime_flags.idl.tmpl"
+        ],
+        "expect": [
+          "internal_runtime_flags.idl"
+        ],
+        "notes": "make_internal_runtime_flags.py cites its template in the file header (audited: present). Floor 80000 B; audited size 91995 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "collect_core",
@@ -141,7 +162,18 @@
         "tools"
       ],
       "timeout_sec": 1800,
-      "notes": "Upstream web_idl_in_core action. core.txt is derived from upstream idl_in_core.gni."
+      "notes": "Upstream web_idl_in_core action. core.txt is derived from upstream idl_in_core.gni.",
+      "contract": {
+        "min_bytes": 1000000,
+        "contains": [
+          "web_idl"
+        ],
+        "magic_hex": "800495",
+        "expect": [
+          "web_idl_in_core.pickle"
+        ],
+        "notes": "pickle protocol 4 frame header (80 04 95) + 'web_idl' module references; audited 2470025 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "collect_core_for_testing",
@@ -191,7 +223,18 @@
         "tools"
       ],
       "timeout_sec": 1800,
-      "notes": "Upstream web_idl_in_core_for_testing. The two generated testing IDLs are appended to the static list (upstream adds them as extra action inputs), so changing either IDL invalidates this task via content hash."
+      "notes": "Upstream web_idl_in_core_for_testing. The two generated testing IDLs are appended to the static list (upstream adds them as extra action inputs), so changing either IDL invalidates this task via content hash.",
+      "contract": {
+        "min_bytes": 300000,
+        "contains": [
+          "web_idl"
+        ],
+        "magic_hex": "800495",
+        "expect": [
+          "web_idl_in_core_for_testing.pickle"
+        ],
+        "notes": "pickle protocol 4 frame header + 'web_idl' references; audited 633276 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "collect_modules",
@@ -234,7 +277,18 @@
         "tools"
       ],
       "timeout_sec": 1800,
-      "notes": "Upstream web_idl_in_modules action."
+      "notes": "Upstream web_idl_in_modules action.",
+      "contract": {
+        "min_bytes": 1500000,
+        "contains": [
+          "web_idl"
+        ],
+        "magic_hex": "800495",
+        "expect": [
+          "web_idl_in_modules.pickle"
+        ],
+        "notes": "pickle protocol 4 frame header + 'web_idl' references; audited 3664493 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "collect_modules_for_testing",
@@ -278,7 +332,18 @@
         "tools"
       ],
       "timeout_sec": 1800,
-      "notes": "Upstream web_idl_in_modules_for_testing action. No generated inputs (upstream adds none)."
+      "notes": "Upstream web_idl_in_modules_for_testing action. No generated inputs (upstream adds none).",
+      "contract": {
+        "min_bytes": 20000,
+        "contains": [
+          "web_idl"
+        ],
+        "magic_hex": "800495",
+        "expect": [
+          "web_idl_in_modules_for_testing.pickle"
+        ],
+        "notes": "pickle protocol 4 frame header + 'web_idl' references; audited 37797 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "web_idl_database",
@@ -332,7 +397,18 @@
         "tools"
       ],
       "timeout_sec": 1800,
-      "notes": "Upstream build_web_idl_database action: --output <db> --runtime_enabled_features <json5> -- <4 pickles>. Reads materialized pickles from gen/; writes to staging."
+      "notes": "Upstream build_web_idl_database action: --output <db> --runtime_enabled_features <json5> -- <4 pickles>. Reads materialized pickles from gen/; writes to staging.",
+      "contract": {
+        "min_bytes": 5000000,
+        "contains": [
+          "web_idl"
+        ],
+        "magic_hex": "800495",
+        "expect": [
+          "web_idl_database.pickle"
+        ],
+        "notes": "pickle protocol 4 frame header + 'web_idl' references; audited 11682270 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "generate_bindings",
@@ -395,7 +471,16 @@
         "tools"
       ],
       "timeout_sec": 3600,
-      "notes": "Single generate_bindings.py invocation with all 11 upstream task classes (the exact invocation proven end-to-end: 5,859 C++ files). Upstream GN splits this into 11 actions; because every task reads the SAME database pickle, per-task caching would not add incremental hits without per-task databases, so MW keeps one task with full CAS/state/materialization. Splitting can be revisited with diff-based output attribution."
+      "notes": "Single generate_bindings.py invocation with all 11 upstream task classes (the exact invocation proven end-to-end: 5,859 C++ files). Upstream GN splits this into 11 actions; because every task reads the SAME database pickle, per-task caching would not add incremental hits without per-task databases, so MW keeps one task with full CAS/state/materialization. Splitting can be revisited with diff-based output attribution.",
+      "contract": {
+        "min_files": 5856,
+        "min_bytes": 500,
+        "contains": [
+          "DO NOT EDIT",
+          "generate_bindings.py"
+        ],
+        "notes": "5856/5856 audited files carry the generator's own 'DO NOT EDIT ... generate_bindings.py' banner; smallest audited file 703 B (init_idl_interfaces_for_testing.cc). MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     },
     {
       "name": "validate_web_idl",
@@ -439,7 +524,18 @@
         "tools"
       ],
       "timeout_sec": 600,
-      "notes": "Upstream validate_web_idl action. Results must contain 'No new error' (checked by mw codegen-verify callers / CI)."
+      "notes": "Upstream validate_web_idl action. Results must contain 'No new error' (checked by mw codegen-verify callers / CI).",
+      "contract": {
+        "min_bytes": 300,
+        "contains": [
+          "This file was created just for the purpose",
+          "Command line arguments:"
+        ],
+        "expect": [
+          "validate_web_idl_results.txt"
+        ],
+        "notes": "validator result file: upstream header comment + 'Command line arguments:' section; audited 398 B. This generator IS the WebIDL chain's validator. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
     }
   ]
 }
