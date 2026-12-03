@@ -17,7 +17,7 @@ SHA-256 المضمّنة داخليًا) لضمان بناء هرمسي (hermeti
 مدير حزم. تُبقى أدوات Python القائمة (خط أنابيب WebIDL في `tools/codegen/`)
 حتى يثبت بديل موثوق — الاستبدال تدريجي وبعد المقارنة، وليس حذفًا جماعيًا.
 
-## 2. الوضع الحالي (v0.3.0 — نواة + MW-2/MW-3 codegen)
+## 2. الوضع الحالي (v0.4.0 — نواة + MW-2/MW-3 codegen + MW-4 ترجمة C++)
 
 ```
 tools/mw/
@@ -32,18 +32,41 @@ tools/mw/
                           (يستثني __pycache__ و*.pyc) + كتابة ذرية
   src/cas.{h,cpp}         مخزن محتوى-عنواني (CAS): objects/<2hex>/<sha>،
                           إزالة تكرار، Materialize حسب المحتوى
-  src/process.{h,cpp}     مشغّل عمليات POSIX (fork/exec + pipes + timeout)؛
-                          نافذة MSVC مع MW-4 (هيكل صريح غير مكتمل بعد)
+  src/process.{h,cpp}     مشغّل عمليات POSIX (fork/exec + pipes) بختم وقت
+                          monotonic وتصريف حتى EOF عند POLLHUP/ERR/NVAL و
+                          SIGKILL عند المهلة ونوم تعاوني 1ms (بلا spin يحرم
+                          الطفل من المعالج تحت cgroups ضيقة)؛ نافذة MSVC
+                          مع نسخة Windows (هيكل صريح غير مكتمل بعد)
   src/codegen.{h,cpp}     MW-2/3: سجل المولّدات، ختم المدخلات، قاعدة حالة،
                           تخطٍ تدريجي، build cache، CAS materialization،
                           إزالة مخرجات بايتة، stage_copy (مدخلات مرحلية
                           مشتركة)، scan_exclude، مولّدات catalog فقط
                           (enabled=false)، verify/clean
+  src/compile.{h,cpp}     MW-4: backend ترجمة C++ — اكتشاف المكنّات
+                          ($MW_CXX ثم cl.exe ثم clang++ ثم g++)، مانيفست
+                          mw-build-v1، ختم لكل object (المصدر + الأعلام +
+                          هوية المكنّات + مجموعات الاعتماديات من ملفات .d)،
+                          مساحة objects + كاش CAS (objects/مكتبات/تنفيذي/
+                          محتوى .d نفسه)، ترجمة تزايية (وحدة مترجمة واحدة
+                          تتغير ⇒ يُعاد ترجمتها فقط)، مكتبات ثابتة
+                          (ar rcsD حتمية مع fallback rcs)، ربط، استعادة من
+                          الكاش (مخرج مفقود/معبث به ⇒ materialize بلا أي
+                          تشغيل مكنّات)، حراسة اعتماديات الأهداف + تشخيصات
+                          المترجم، --force/--target/--only وخطة dry-run.
+                          أشكال أوامر MSVC منفذة وفق المواثيق الموثقة لكن
+                          **لا يُدّى بها إلى التحقق حتى تُشغَّل فعليًا على
+                          Windows**
   src/main.cpp            CLI: version | plan | fingerprint | doctor |
-                          codegen | codegen-plan | codegen-verify | codegen-clean
-  tests/test_mw.cpp       اختبارات الوحدة — 265 فحصًا (make test)
+                          codegen | codegen-plan | codegen-verify | codegen-clean |
+                          build | build-plan
+  tests/test_mw.cpp       اختبارات الوحدة — 392 فحصًا (make test)
   examples/               registry مبدئي يعكس RUNTIME_ARCHITECTURE.md + تطبيق مثال
   Makefile                bootstrap لثنائي mw نفسه فقط (ليس نظام بناء ثانيًا)
+
+mw_build.json + examples/hello_mw/   أول أهداف المستودع المُترجَمة فعليًا:
+                                     mw_demo_lib (مكتبة ثابتة) + mw_demo_app
+                                     (تنفيذي يُترجم ويُربط ويُشغَّل ويتحقق
+                                     من مخرجه) — هدف MW-4 المستقل الصغير
 
 tools/codegen/mw_codegen.json          سجل مولّدات WebIDL (9 مولدات، كل واحد
                                        يحاكي استدعاءً رسميًا واحدًا من Chromium
@@ -73,6 +96,19 @@ tools/codegen/mojom_lists/base.txt     قائمة الـ 42 ملف .mojom الأ
   الموصولة حاليًا: سلسلة `//mojo/public/mojom/base` (precompile → parse →
   message-ids/shared/generate) — 589 ملفًا في `gen/mojo/` (462 .h + 84 .cc
   + 42 ‏`-module` + zip القوالب).
+- **`mw build` / `mw build-plan` (MW-4)** — يملك دورة حياة الترجمة كاملة:
+  يكتشف المكنّات (‎`$MW_CXX`‏ ثم cl.exe على Windows ثم clang++ ثم g++)،
+  يحمّل مانيفست `mw-build-v1` (أهداف executable/static_library بمصادر
+  وincludes وdefines وdeps ومعيار C++)، يحسب ختمًا أساسيًا لكل وحدة
+  ترجمة (محتوى المصدر + الأعلام + هوية المكنّات)، يترجم فقط الوحدات
+  المتغيرة (‏`.d` من المترجم نفسه لتتبع الرؤوس — تغيير ترويسة يعيد ترجمة
+  كل الوحدات التي تشملها)، يخزن كل object في CAS، يبني المكتبات الثابتة
+  ‏(`ar rcsD` — أعضاء بوقت epoch صفر ⇒ أرشيف حتمي متطابق بايتيًا) ويربط
+  التنفيذيات، يخزن مخرجات الأهداف في CAS ويستعيدها عند الفقد/العبث **دون
+  تشغيل أي مكنّات**، يسجل الحالة في `.mw/state/build.json`، ويمنع بناء أي
+  هدف يعتمد على هدف فاشل (نفس دلالة ninja: ‏`dependency did not build`).
+  الهدف الأول المُثبَت: ‏`examples/hello_mw` — مكتبة + تنفيذي حقيقيان
+  يُترجمان ويُربطان ويُشغَّلان ويتحقق بناء من مخرجهما.
 
 قواعد السلامة المطبقة في المحلّل (حسب ميثاق القسم السادس):
 1. لا يمكن استبعاد وحدة **إلزامية** (غير موسومة optional).
@@ -89,6 +125,21 @@ tools/codegen/mojom_lists/base.txt     قائمة الـ 42 ملف .mojom الأ
 3. المخرجات الفاشلة لا تُنشر أبدًا (تبقى في staging ثم تُحذف؛ gen/ لا يلمس).
 4. كل حالة/كاش حتمي: نفس المدخلات ⇒ نفس الهاشات عبر التشغيلات والعمليات.
 
+قواعد السلامة المطبقة في البناء (MW-4):
+1. المكنّات والمربطات الخارجية **أدوات يستدعيها MW** — لا GN/Ninja/Make
+   كسطر أوامر بناء داخل المستودع (‏`tools/mw/Makefile` هو bootstrap لثنائي
+   mw نفسه فقط، موثق).
+2. لا نجاح ربط/ترجمة بلا إثبات: كل هدف يُتحقق من مخرجه الفعلي (توقيع
+   الأرشيف `!<arch>`، تشغيل التنفيذي ومطابقة مخرجه) — في الاختبارات
+   والتشغيل الحقيقي على حد سواء.
+3. لا نجاح MSVC بلا تشغيل على Windows (قيد الميثاق) — أشكال الأوامر
+   موثقة كغير متحقق منها صراحة في الكود والوثائق.
+4. الحتمية: نفس المدخلات ⇒ بايتات متطابقة (‏`ar rcsD`، هويات مكنّات في
+   كل ختم، كاش محتوى-عنواني) — مُختبَر بإعادة بناء قسرية ومقارنة الهاشات.
+5. فشل هدف يعلّق الاعتماديات: الهدف التابع لا يُبنى ولا يُبلَّغ
+   up-to-date؛ الحالة الفاشلة مسجلة والتشغيل التالي إعادة محاولة
+   تزايية (لا إعادة بناء كاملة).
+
 ## 3. المسار (Roadmap) — بالاعتماديات
 
 | المرحلة | المحتوى | الاعتمادية |
@@ -96,8 +147,8 @@ tools/codegen/mojom_lists/base.txt     قائمة الـ 42 ملف .mojom الأ
 | ~~**MW-2**~~ | **منجز ✅ (v0.2.0)**: `mw codegen` يملك WebIDL codegen كاملًا — سجل مولّدات معلني (`tools/codegen/mw_codegen.json`)، ختم مدخلات content-hash، CAS، build cache، تخطٍ تدريجي، إزالة بايت، verify/clean، دمج في البصمة (v2). `webidl_pipeline.py` بقي كمرجع مستقل لكن `mw codegen` هو المسار الرسمي | v0.1.0 ✅ |
 | ~~**MW-3**~~ | **منجز ✅ (v0.3.0)**: سلسلة `//mojo/public/mojom/base` موصولة في `mw codegen` (5 مولدات تحاكي استدعاءات `mojom.gni` الرسمية) + 7 مولّدات أخرى مسجلة catalog-only للتعديل دون حذف. التكامل عبر `stage_copy` (بديل محايد لـ `root_gen_dir` المشترك) و`scan_exclude` — بلا نقل منطق GN/Ninja. مُختبر: 265 فحصًا + تشغيل حقيقي (589 مخرجًا) | MW-2 ✅ |
 | **MW-3b** | توسيع mojom: أهداف إضافية (component/mojom_type_helpers…) وقوائم IDL أوسع عند الحاجة الفعلية لمولّدات Blink | MW-3 ✅ |
-| **MW-4** | أداة ترجمة C++ للمضيف: driver يستدعي MSVC (cl.exe) على Windows وclang/g++ على المضيف، مع response files وdependency tracking (.d) + كاش object files | MW-2 ✅ |
-| **MW-5** | Build cache + incremental: تخزين مخرجات حسب البصمة، إعادة استخدام عند تطابق المحتوى | MW-4 |
+| ~~**MW-4**~~ | **منجز ✅ (v0.4.0)**: backend ترجمة C++ داخل MW — اكتشاف مكنّات، مانيفست `mw-build-v1`، ترجمة تزايية per-TU مع تتبع رؤوس عبر `.d`، كاش CAS للأجسام والمخرجات و`.d`، استعادة من الكاش بلا مكنّات، مكتبات ثابتة حتمية + ربط، حراسة اعتماديات + تشخيصات، `--force/--target` وخطة dry-run. مُثبت بهدف حقيقي (`examples/hello_mw`: مكتبة + تنفيذي يُشغَّل ويُتحقق منه) — 392 فحصًا. MSVC: أشكال الأوامر منفذة، **بلا تحقق على Windows بعد** | MW-2 ✅ |
+| **MW-5** | build cache متقدم: كاش مشترك عبر الآلات/الجذور (remote cache)، مفاتيح بصمة عابرة للأهداف، سياسة إبقاء/تنقيب (GC). *الجزء الأساسي (كاش المحتوى + البناء التزايدي + الاستعادة) سُلّم ضمن MW-4* | MW-4 ✅ |
 | **MW-6** | Graph ترجمة الوحدات من `examples/module_registry.json` الحقيقي: مسارات مصدر كل وحدة من الشجرة (blink/v8/skia/…) بدل الأسماء المجردة | MW-4 |
 | **MW-7** | Packaging: إنتاج تطبيق Windows مستقل (bundle + entry point + أيقونة) | MW-5/6 |
 | **MW-8** | Reports: أحجام، اعتماديات، fingerprint diff بين بناءين | MW-5 |
@@ -110,7 +161,9 @@ tools/codegen/mojom_lists/base.txt     قائمة الـ 42 ملف .mojom الأ
 
 `tools/mw/Makefile` يبني **ثنائي mw نفسه فقط** على المضيف (نفس فلسفة
 bootstrapping GN في upstream). بعد البناء، أي مهمة بناء داخل المستودع تمر
-بـ `mw`. على Windows: `cl.exe` عبر Developer Command Prompt (يدعمه MW-4).
+بـ `mw`. على Windows: `cl.exe` عبر Developer Command Prompt — أشكال الأوامر
+منفذة في MW-4 وفق المواثيق، **لكن التحقق الفعلي على Windows ما زال معلقًا**
+(لا نجاح يُدّعى قبل التشغيل).
 
 ## 5. ما لا يفعله MW (حدود واضحة)
 

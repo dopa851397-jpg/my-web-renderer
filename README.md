@@ -2,7 +2,14 @@
 
 مستودع مصدري مبني على **Chromium 158.0.8127.89** (`1de57fa19722fa6d6841d4f596c394d015580656`) / V8 **15.8.62.31**، مُعدّ ليكون قاعدة **Runtime مستقل لتشغيل تطبيقات الويب الحديثة** (React, Vue, Angular, Svelte, Next.js, Nuxt, SolidJS, Astro, Web Components, Canvas/WebGL/WebGPU) **دون واجهة متصفح تقليدية** (لا تبويبات، لا شريط عنوان، لا إشارات، لا سجل تصفح). المشروع موجّه مستقبلاً لبناء **Ultra Desktop Framework**.
 
-> **حالة هذه المهمة:** فحص + تنظيف + استكمال مكونات + توثيق. **لم يُنفّذ أي Build أو Compile، ولم يُنشأ نظام بناء بديل، ولم تُنتج ملفات تنفيذية.** أُزيلت منظومة بناء Chromium بالكامل.
+> **حالة هذه المهمة:** فحص + تنظيف + استكمال مكونات + توثيق، ثم **نظام
+> البناء الموحد MW (v0.4.0)**: أُزيلت منظومة بناء Chromium بالكامل ولا يوجد
+> أي نظام بناء بديل — MW يملك الآن سلسلة توليد WebIDL/mojom
+> (‏`mw codegen`)، **ويترجم ويربط ويشغّل فعليًا** أهداف C++ حقيقية
+> (‏`mw build` على `examples/hello_mw` + ‏`mw_build.json`). شجرة
+> Chromium نفسها (Blink/V8) **لم تُبنَ بعد** — تلك المرحلة القادمة (MW-6)
+> وليست ادعاءً حاليًا. التفاصيل في [`BUILD_SYSTEM.md`](BUILD_SYSTEM.md)
+> و[`PROGRESS.md`](PROGRESS.md).
 
 ---
 
@@ -19,6 +26,8 @@
 | [`WEB_PLATFORM_SUPPORT.md`](WEB_PLATFORM_SUPPORT.md) | مصفوفة دعم واجهات الويب |
 | [`BUILD_SYSTEM_REMOVAL.md`](BUILD_SYSTEM_REMOVAL.md) | توثيق إزالة منظومة بناء Chromium |
 | [`CODEGEN.md`](CODEGEN.md) | حالة سلسلة توليد WebIDL/Codegen (مستعادة + مُشغّلة + متحقق منها) |
+| [`BUILD_SYSTEM.md`](BUILD_SYSTEM.md) | نظام البناء الموحد MW: المبدأ، الوضع الحالي (v0.4.0)، المسار، الحدود |
+| [`tools/mw/`](tools/mw/) | ثنائي MW (C++17 بلا تبعيات): plan/fingerprint/doctor/codegen/build + الاختبارات |
 | [`PROGRESS.md`](PROGRESS.md) | سجل دورات العمل (سجل حي) |
 | [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) | تراخيص المكونات والمكتبات |
 | [`docs/logs/`](docs/logs/) | السجلات الخام (JSON): حذف/إضافة/تنزيل/فحص |
