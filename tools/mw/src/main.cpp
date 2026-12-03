@@ -35,7 +35,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr const char* kMwVersion = "0.2.0";
+constexpr const char* kMwVersion = "0.3.0";
 
 std::string ReadFile(const std::string& path, bool* ok) {
   std::ifstream f(path, std::ios::binary);
@@ -254,13 +254,16 @@ int CmdDoctor(int argc, char** argv) {
 
 struct CodegenPaths {
   std::string repo_root;
-  std::string registry_path;
+  std::vector<std::string> registry_paths;  // repeatable --registry
   std::string gen_dir;
   std::string mw_root;
   std::string cas_root;
   std::string state_path;
 };
 
+// Collects every occurrence of --registry (repeatable). When absent, the
+// default registries are used: the WebIDL pipeline registry and the mojom
+// registry (MW owns all registered codegen from one command).
 bool LoadCodegenPaths(int argc, char** argv, CodegenPaths* p) {
   std::string root = ".";
   HasFlag(argc, argv, "root", &root);
@@ -270,8 +273,19 @@ bool LoadCodegenPaths(int argc, char** argv, CodegenPaths* p) {
     std::cerr << "error: bad --root: " << root << "\n";
     return false;
   }
-  p->registry_path = p->repo_root + "/tools/codegen/mw_codegen.json";
-  HasFlag(argc, argv, "registry", &p->registry_path);
+  const std::string flag = "--registry";
+  for (int i = 0; i < argc; ++i) {
+    std::string a = argv[i];
+    if (a == flag && i + 1 < argc) p->registry_paths.push_back(argv[++i]);
+    else if (a.rfind(flag + "=", 0) == 0)
+      p->registry_paths.push_back(a.substr(flag.size() + 1));
+  }
+  if (p->registry_paths.empty()) {
+    p->registry_paths.push_back(
+        p->repo_root + "/tools/codegen/mw_codegen.json");
+    p->registry_paths.push_back(
+        p->repo_root + "/tools/codegen/mw_codegen_mojom.json");
+  }
   p->gen_dir = p->repo_root + "/gen";
   HasFlag(argc, argv, "gen-dir", &p->gen_dir);
   p->mw_root = p->repo_root + "/.mw";
@@ -279,6 +293,47 @@ bool LoadCodegenPaths(int argc, char** argv, CodegenPaths* p) {
   p->cas_root = p->repo_root + "/.mw-cache";
   HasFlag(argc, argv, "cas-root", &p->cas_root);
   p->state_path = p->mw_root + "/state/codegen.json";
+  return true;
+}
+
+// Loads and merges all registries (generator names are globally unique;
+// dependency order = load order, deps must appear earlier).
+bool LoadMergedRegistry(const CodegenPaths& paths, mw::CodegenRegistry* out,
+                        std::string* err) {
+  out->generators.clear();
+  out->index.clear();
+  for (const auto& rp : paths.registry_paths) {
+    mw::CodegenRegistry single;
+    if (!mw::CodegenRegistry::LoadFile(rp, &single, err)) return false;
+    for (auto& g : single.generators) {
+      if (out->index.count(g.name)) {
+        *err = "duplicate generator \"" + g.name + "\" across registries";
+        return false;
+      }
+      out->index[g.name] = out->generators.size();
+      out->generators.push_back(g);
+    }
+  }
+  // Cross-registry validation.
+  for (const auto& g : out->generators) {
+    for (const auto& d : g.deps) {
+      auto it = out->index.find(d);
+      if (it == out->index.end()) {
+        *err = "generator \"" + g.name + "\" depends on unknown \"" + d + "\"";
+        return false;
+      }
+      if (g.enabled && !out->generators[it->second].enabled) {
+        *err = "generator \"" + g.name + "\" depends on catalog-only \"" + d +
+               "\" (not wired)";
+        return false;
+      }
+      if (it->second > out->index.at(g.name)) {
+        *err = "generator \"" + g.name + "\" depends on \"" + d +
+               "\" which is ordered later";
+        return false;
+      }
+    }
+  }
   return true;
 }
 
@@ -320,7 +375,7 @@ int CmdCodegen(int argc, char** argv, bool plan_only) {
 
   mw::CodegenRegistry registry;
   std::string err;
-  if (!mw::CodegenRegistry::LoadFile(paths.registry_path, &registry, &err)) {
+  if (!LoadMergedRegistry(paths, &registry, &err)) {
     std::cerr << "error: " << err << "\n";
     return 2;
   }
@@ -346,7 +401,12 @@ int CmdCodegen(int argc, char** argv, bool plan_only) {
     auto plan = engine.PlanAll(state, task);
     std::map<std::string, mw::Json> root;
     root["repo_root"] = mw::Json::String(paths.repo_root);
-    root["registry"] = mw::Json::String(paths.registry_path);
+    {
+      std::string rps;
+      for (const auto& rp : paths.registry_paths)
+        rps += (rps.empty() ? "" : ",") + rp;
+      root["registries"] = mw::Json::String(rps);
+    }
     root["gen_dir"] = mw::Json::String(paths.gen_dir);
     root["mw_root"] = mw::Json::String(paths.mw_root);
     root["cas_root"] = mw::Json::String(paths.cas_root);
@@ -403,7 +463,12 @@ int CmdCodegen(int argc, char** argv, bool plan_only) {
   std::map<std::string, mw::Json> root;
   root["ok"] = mw::Json::Bool(report.ok);
   root["repo_root"] = mw::Json::String(paths.repo_root);
-  root["registry"] = mw::Json::String(paths.registry_path);
+  {
+    std::string rps;
+    for (const auto& rp : paths.registry_paths)
+      rps += (rps.empty() ? "" : ",") + rp;
+    root["registries"] = mw::Json::String(rps);
+  }
   root["gen_dir"] = mw::Json::String(paths.gen_dir);
   root["mw_root"] = mw::Json::String(paths.mw_root);
   root["cas_root"] = mw::Json::String(paths.cas_root);
@@ -426,7 +491,7 @@ int CmdCodegenVerify(int argc, char** argv) {
 
   mw::CodegenRegistry registry;
   std::string err;
-  if (!mw::CodegenRegistry::LoadFile(paths.registry_path, &registry, &err)) {
+  if (!LoadMergedRegistry(paths, &registry, &err)) {
     std::cerr << "error: " << err << "\n";
     return 2;
   }
@@ -485,7 +550,7 @@ int CmdCodegenClean(int argc, char** argv) {
 
   mw::CodegenRegistry registry;
   std::string err;
-  if (!mw::CodegenRegistry::LoadFile(paths.registry_path, &registry, &err)) {
+  if (!LoadMergedRegistry(paths, &registry, &err)) {
     std::cerr << "error: " << err << "\n";
     return 2;
   }

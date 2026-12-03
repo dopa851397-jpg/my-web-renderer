@@ -77,6 +77,7 @@ const char* DecisionName(GenDecision d) {
     case GenDecision::kNoState: return "no-state";
     case GenDecision::kInputMissing: return "input-missing";
     case GenDecision::kDepFailed: return "dep-failed";
+    case GenDecision::kCatalog: return "catalog (not wired)";
   }
   return "unknown";
 }
@@ -149,6 +150,7 @@ CodegenGenerator CodegenGenerator::FromJson(const Json& j, std::string* err) {
   for (const Json& d : j.get_array("deps"))
     if (d.is_string()) g.deps.push_back(d.string_value());
   g.interpreter = j.get_string("interpreter", "python3");
+  g.enabled = j.get_bool("enabled", true);
   g.timeout_sec = static_cast<int>(
       j.has("timeout_sec") && j.at("timeout_sec").is_number()
           ? j.at("timeout_sec").number_value()
@@ -162,6 +164,8 @@ CodegenGenerator CodegenGenerator::FromJson(const Json& j, std::string* err) {
     if (f.is_string()) g.inputs.list_extra_files.push_back(f.string_value());
   for (const Json& d : in.get_array("tool_dirs"))
     if (d.is_string()) g.inputs.tool_dirs.push_back(d.string_value());
+  for (const Json& d : in.get_array("stage_copy"))
+    if (d.is_string()) g.inputs.stage_copy.push_back(d.string_value());
   const Json& out = j.at("outputs");
   g.outputs.base = out.get_string("base");
   if (g.outputs.base.empty()) {
@@ -172,6 +176,8 @@ CodegenGenerator CodegenGenerator::FromJson(const Json& j, std::string* err) {
     if (f.is_string()) g.outputs.files.push_back(f.string_value());
   for (const Json& d : out.get_array("scan"))
     if (d.is_string()) g.outputs.scan.push_back(d.string_value());
+  for (const Json& d : out.get_array("scan_exclude"))
+    if (d.is_string()) g.outputs.scan_exclude.push_back(d.string_value());
   for (const Json& p : j.get_array("pythonpath"))
     if (p.is_string()) g.pythonpath.push_back(p.string_value());
   return g;
@@ -188,10 +194,12 @@ Json CodegenGenerator::ToIdentityJson() const {
   in["resolve_list"] = Json::String(inputs.resolve_list);
   in["list_extra_files"] = strv(inputs.list_extra_files);
   in["tool_dirs"] = strv(inputs.tool_dirs);
+  in["stage_copy"] = strv(inputs.stage_copy);
   std::map<std::string, Json> out;
   out["base"] = Json::String(outputs.base);
   out["files"] = strv(outputs.files);
   out["scan"] = strv(outputs.scan);
+  out["scan_exclude"] = strv(outputs.scan_exclude);
   std::map<std::string, Json> root;
   root["name"] = Json::String(name);
   root["script"] = Json::String(script);
@@ -235,12 +243,17 @@ bool CodegenRegistry::LoadFile(const std::string& path, CodegenRegistry* out,
     out->index[g.name] = out->generators.size();
     out->generators.push_back(g);
   }
-  // Validate deps reference known generators.
+  // Validate deps reference known, wired generators.
   for (const auto& g : out->generators) {
     for (const auto& d : g.deps) {
       if (!out->index.count(d)) {
         *err = path + ": generator \"" + g.name + "\" depends on unknown \"" +
                d + "\"";
+        return false;
+      }
+      if (g.enabled && !out->generators[out->index[d]].enabled) {
+        *err = path + ": generator \"" + g.name + "\" depends on catalog-only \"" +
+               d + "\" (not wired)";
         return false;
       }
       // Deps must appear earlier in execution order.
@@ -404,6 +417,27 @@ std::string CodegenEngine::ComputeInputsHash(
     for (const auto& extra : g.inputs.list_extra_files) add(extra);
   }
 
+  // stage_copy entries are inputs: stamp what will be copied into staging.
+  for (const auto& entry : g.inputs.stage_copy) {
+    std::string src = entry;
+    size_t sep = entry.find("::");
+    if (sep != std::string::npos) src = entry.substr(0, sep);
+    fs::path p = fs::path(options_.repo_root) / src;
+    std::error_code sec;
+    if (fs::is_directory(p, sec)) {
+      FileStamp ds = HashDir(p.string());
+      paths.push_back(src + "#copydir");
+      stamps.push_back(ds);
+      if (file_count_out) {
+        std::vector<std::string> rels;
+        ListFilesRecursive(p.string(), &rels);
+        *file_count_out += rels.size();
+      }
+    } else {
+      add(src + "#copy");
+    }
+  }
+
   if (stamps_out) *stamps_out = stamps;
 
   std::ostringstream payload;
@@ -489,6 +523,14 @@ std::vector<GenPlanEntry> CodegenEngine::PlanAll(
   std::map<std::string, bool> dep_ok;
   for (const auto& g : registry_.generators) {
     if (!only.empty() && g.name != only) continue;
+    if (!g.enabled) {
+      GenPlanEntry e;
+      e.name = g.name;
+      e.decision = GenDecision::kCatalog;
+      e.reason = "registered for audit; not wired for execution (enabled=false)";
+      plan.push_back(e);
+      continue;
+    }
     GenPlanEntry e = PlanGenerator(g, state);
     bool deps_good = true;
     for (const auto& d : g.deps) {
@@ -540,8 +582,15 @@ CodegenEngine::EnumerateStagingOutputs(const CodegenGenerator& g,
   for (const auto& d : g.outputs.scan) {
     std::vector<std::string> rels;
     ListFilesRecursive((base / d).string(), &rels);
-    for (const auto& r : rels)
+    for (const auto& r : rels) {
+      bool excluded = false;
+      for (const auto& suf : g.outputs.scan_exclude)
+        if (r.size() >= suf.size() &&
+            r.compare(r.size() - suf.size(), suf.size(), suf) == 0)
+          excluded = true;
+      if (excluded) continue;
       out.emplace_back(RelGeneric(base / d / r, base), (base / d / r).string());
+    }
   }
   std::sort(out.begin(), out.end());
   return out;
@@ -625,16 +674,24 @@ bool CodegenEngine::RunGenerator(const CodegenGenerator& g,
       fs::create_directories(target.parent_path(), dec);
   }
 
-  // Materialize merged IDL list when extras are declared (@LIST@ token).
+  // Materialize the input list into staging (@LIST@ token). When
+  // list_extra_files are declared (e.g. generated testing IDLs) they are
+  // appended, mirroring upstream GN's extra action inputs.
   std::string list_arg;
-  if (!g.inputs.resolve_list.empty() && !g.inputs.list_extra_files.empty()) {
+  if (!g.inputs.resolve_list.empty()) {
     std::ostringstream merged;
     std::string text;
-    ReadFileBytes((fs::path(options_.repo_root) / g.inputs.resolve_list).string(),
-                  &text);
+    if (!ReadFileBytes(
+            (fs::path(options_.repo_root) / g.inputs.resolve_list).string(),
+            &text)) {
+      result->error = "cannot read list " + g.inputs.resolve_list;
+      state->status = "failed";
+      state->error = result->error;
+      return false;
+    }
     merged << text;
     for (const auto& extra : g.inputs.list_extra_files) merged << extra << "\n";
-    fs::path list_out = stage / (g.name + "_idl_list.txt");
+    fs::path list_out = stage / (g.name + "_list.txt");
     if (!WriteFileAtomic(list_out.string(), merged.str())) {
       result->error = "cannot write merged list " + list_out.string();
       state->status = "failed";
@@ -642,6 +699,51 @@ bool CodegenEngine::RunGenerator(const CodegenGenerator& g,
       return false;
     }
     list_arg = list_out.string();
+  }
+
+  // stage_copy: mirror declared input paths into staging (upstream GN's
+  // shared target_gen_dir semantics, e.g. mojom parser modules).
+  for (const auto& entry : g.inputs.stage_copy) {
+    std::string src = entry, dest = entry;
+    size_t sep = entry.find("::");
+    if (sep != std::string::npos) {
+      src = entry.substr(0, sep);
+      dest = entry.substr(sep + 2);
+    }
+    fs::path s = fs::path(options_.repo_root) / src;
+    fs::path d = stage / dest;
+    std::error_code cc;
+    if (fs::is_directory(s, cc)) {
+      std::vector<std::string> rels;
+      if (!ListFilesRecursive(s.string(), &rels)) {
+        result->error = "stage_copy: cannot list " + src;
+        state->status = "failed";
+        state->error = result->error;
+        return false;
+      }
+      for (const auto& r : rels) {
+        fs::path sp = s / r, dp = d / r;
+        std::error_code pc;
+        fs::create_directories(dp.parent_path(), pc);
+        fs::copy_file(sp, dp, fs::copy_options::overwrite_existing, pc);
+        if (pc) {
+          result->error = "stage_copy failed: " + sp.string();
+          state->status = "failed";
+          state->error = result->error;
+          return false;
+        }
+      }
+    } else {
+      std::error_code pc;
+      fs::create_directories(d.parent_path(), pc);
+      fs::copy_file(s, d, fs::copy_options::overwrite_existing, pc);
+      if (pc) {
+        result->error = "stage_copy failed: " + s.string();
+        state->status = "failed";
+        state->error = result->error;
+        return false;
+      }
+    }
   }
 
   // Build argv.
@@ -788,10 +890,11 @@ CodegenRunReport CodegenEngine::Run(const CodegenStateStore& prior,
     fs::create_directories(fs::path(options_.mw_root) / "state", ec);
   }
 
-  // Working order: registry order, filtered by |only|.
+  // Working order: registry order, filtered by |only|. Catalog-only
+  // generators are never selected for execution.
   std::vector<const CodegenGenerator*> selected;
   for (const auto& g : registry_.generators)
-    if (only.empty() || g.name == only) selected.push_back(&g);
+    if (g.enabled && (only.empty() || g.name == only)) selected.push_back(&g);
 
   std::map<std::string, bool> dep_ok;
   bool aborted = false;

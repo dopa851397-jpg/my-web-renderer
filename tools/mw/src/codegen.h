@@ -38,18 +38,32 @@ struct GeneratorInputs {
                                         // appended to the resolved list when
                                         // the engine materializes @LIST@
   std::vector<std::string> tool_dirs;   // repo-relative dirs hashed whole
+  // repo-relative paths copied into the generator's staging dir before the
+  // script runs (files as-is; directories recursively). Entry syntax:
+  //   "<src-rel>"                 -> copied to <stage>/<src-rel>
+  //   "<src-rel>::<dest-rel>"     -> copied to <stage>/<dest-rel>
+  // Copied paths are content-stamped as inputs. Mirrors upstream GN's
+  // shared target_gen_dir semantics (e.g. mojom parser modules feeding the
+  // bindings generator) without losing hermetic staging.
+  std::vector<std::string> stage_copy;
 };
 
 struct GeneratorOutputs {
-  std::string base;                     // repo-relative output base dir
+  std::string base;                     // gen-root-relative output base dir
   std::vector<std::string> files;       // explicit files under base
   std::vector<std::string> scan;        // dirs under base, enumerated after run
+  // Suffixes skipped when enumerating scan dirs (e.g. "-module" for the
+  // mojom parsers' compiled-module files that stage_copy brings into the
+  // generator's staging tree but which belong to another generator).
+  std::vector<std::string> scan_exclude;
 };
 
 struct CodegenGenerator {
   std::string name;
   std::string script;                   // repo-relative
   std::string interpreter = "python3";
+  bool enabled = true;                  // false => catalog-only registration
+                                        // (described for audit, never run)
   std::vector<std::string> args;        // placeholders: @repo@ @gen@ @stage@
                                         // @mw@ @LIST@
   std::vector<std::string> deps;        // generator names (run first)
@@ -131,6 +145,7 @@ enum class GenDecision {
   kNoState,
   kInputMissing,
   kDepFailed,
+  kCatalog,   // registered but not wired (enabled=false): described, never run
 };
 
 const char* DecisionName(GenDecision d);

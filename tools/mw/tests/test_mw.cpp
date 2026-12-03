@@ -810,6 +810,208 @@ void TestCodegenSynthetic() {
 
   fs::remove_all(r);
 }
+
+// MW-3: stage_copy (shared target_gen_dir semantics), scan_exclude, and
+// catalog-only (enabled=false) generators.
+void TestCodegenStagedInputs() {
+  g_test = "codegen.staged";
+  std::string root = MakeSandbox("cgst");
+  CHECK(!root.empty());
+  fs::path r(root);
+  fs::path gen = r / "gen";
+  fs::path mwr = r / ".mw";
+
+  // Producer writes gen/out/x.txt (materialized by MW after the run).
+  WriteText(r / "gen_up.sh",
+            "#!/bin/sh\n"
+            "stage=\"$1\"\n"
+            "mkdir -p \"$stage/out\"\n"
+            "echo produced > \"$stage/out/x.txt\"\n");
+  // Consumer reads the producer's output from its staging tree (mirrored in
+  // by stage_copy) and emits outputs, including a "-module"-suffixed file
+  // that scan_exclude must keep out of the materialized output set.
+  WriteText(r / "gen_down.sh",
+            "#!/bin/sh\n"
+            "stage=\"$1\"\n"
+            "mkdir -p \"$stage/out2/sub\"\n"
+            "cp \"$stage/copied/x.txt\" \"$stage/out2/y.txt\"\n"
+            "echo kept > \"$stage/out2/keep.txt\"\n"
+            "echo aux > \"$stage/out2/sub/thing-module\"\n"
+            "echo aux2 > \"$stage/out2/sub/thing.txt\"\n");
+  // Catalog-only script: must never execute.
+  WriteText(r / "gen_cat.sh", "#!/bin/sh\nexit 3\n");
+
+  std::string registry_json = R"({
+    "generators": [
+      {"name":"up","script":"gen_up.sh","interpreter":"sh","args":["@stage@"],
+       "inputs":{"files":["gen_up.sh"]},
+       "outputs":{"base":"out","files":["x.txt"],"scan":[]},
+       "timeout_sec":30},
+      {"name":"down","script":"gen_down.sh","interpreter":"sh","deps":["up"],
+       "args":["@stage@"],
+       "inputs":{"files":["gen_down.sh"],
+                 "stage_copy":["gen/out::copied"]},
+       "outputs":{"base":"out2","files":[],"scan":["."],
+                  "scan_exclude":["-module"]},
+       "timeout_sec":30},
+      {"name":"catonly","enabled":false,"script":"gen_cat.sh",
+       "interpreter":"sh","args":["@stage@"],
+       "inputs":{"files":["gen_cat.sh"]},
+       "outputs":{"base":"catout","files":[],"scan":[]},
+       "timeout_sec":30}
+    ]})";
+  std::string err;
+  WriteText(r / "registry.json", registry_json);
+  mw::CodegenRegistry registry;
+  CHECK(mw::CodegenRegistry::LoadFile((r / "registry.json").string(),
+                                      &registry, &err));
+  CHECK(err.empty());
+  CHECK_EQ(registry.generators.size(), size_t(3));
+  CHECK(!registry.generators[2].enabled);
+
+  // A wired generator may not depend on a catalog-only one; a catalog
+  // generator may depend on another catalog generator.
+  {
+    std::string bad = R"({"generators":[
+      {"name":"catA","enabled":false,"script":"gen_cat.sh","interpreter":"sh",
+       "args":[],"inputs":{"files":[]},
+       "outputs":{"base":"o","files":[],"scan":[]},"timeout_sec":30},
+      {"name":"catB","enabled":false,"script":"gen_cat.sh","interpreter":"sh",
+       "deps":["catA"],"args":[],"inputs":{"files":[]},
+       "outputs":{"base":"o","files":[],"scan":[]},"timeout_sec":30},
+      {"name":"wired","script":"gen_up.sh","interpreter":"sh","deps":["catA"],
+       "args":["@stage@"],"inputs":{"files":["gen_up.sh"]},
+       "outputs":{"base":"out","files":["x.txt"],"scan":[]},"timeout_sec":30}]})";
+    WriteText(r / "registry_bad.json", bad);
+    mw::CodegenRegistry badreg;
+    CHECK(!mw::CodegenRegistry::LoadFile((r / "registry_bad.json").string(),
+                                         &badreg, &err));
+    CHECK(err.find("catalog-only") != std::string::npos);
+  }
+
+  mw::Cas cas((r / ".mw-cache").string());
+  auto make_engine = [&]() {
+    mw::CodegenOptions o;
+    o.repo_root = root;
+    o.gen_dir = gen.string();
+    o.mw_root = mwr.string();
+    return mw::CodegenEngine(registry, o, &cas);
+  };
+  std::string state_path = (mwr / "state" / "codegen.json").string();
+
+  // ---- Run 1: up + down run (in order); catonly is never selected.
+  {
+    mw::CodegenEngine e = make_engine();
+    mw::CodegenStateStore prior;
+    auto report = e.Run(prior, "", true);
+    CHECK(report.ok);
+    CHECK_EQ(report.results.size(), size_t(2));  // catalog excluded
+    CHECK_EQ(report.plan.size(), size_t(2));
+    for (const auto& rr : report.results) {
+      CHECK(rr.ok);
+      CHECK(rr.ran);
+    }
+    std::string y;
+    CHECK(mw::ReadFileBytes((gen / "out2" / "y.txt").string(), &y));
+    CHECK_EQ(y, std::string("produced\n"));  // stage_copy fed producer -> consumer
+    CHECK(fs::exists(gen / "out2" / "keep.txt"));
+    CHECK(fs::exists(gen / "out2" / "sub" / "thing.txt"));
+    // scan_exclude: the -module file was never materialized.
+    CHECK(!fs::exists(gen / "out2" / "sub" / "thing-module"));
+    // Catalog generator left no trace.
+    CHECK(!fs::exists(gen / "catout"));
+    mw::CodegenStateStore st;
+    CHECK(st.Load(state_path));
+    CHECK_EQ(st.generators.count("catonly"), size_t(0));
+  }
+
+  // ---- PlanAll describes the catalog entry with a kCatalog decision.
+  {
+    mw::CodegenEngine e = make_engine();
+    mw::CodegenStateStore st;
+    CHECK(st.Load(state_path));
+    auto plan = e.PlanAll(st, "");
+    CHECK_EQ(plan.size(), size_t(3));
+    bool saw_catalog = false;
+    for (const auto& p : plan) {
+      if (p.name == "catonly") {
+        saw_catalog = true;
+        CHECK(p.decision == mw::GenDecision::kCatalog);
+      }
+    }
+    CHECK(saw_catalog);
+  }
+
+  // ---- Run 2: steady state — nothing runs.
+  {
+    mw::CodegenEngine e = make_engine();
+    mw::CodegenStateStore st;
+    CHECK(st.Load(state_path));
+    auto report = e.Run(st, "", true);
+    CHECK(report.ok);
+    for (const auto& rr : report.results) {
+      CHECK(rr.ok);
+      CHECK(!rr.ran);
+    }
+  }
+
+  // ---- Run 3: producer output changes -> stage_copy hash changes ->
+  // consumer re-runs and sees the new content.
+  {
+    WriteText(r / "gen_up.sh",
+              "#!/bin/sh\n"
+              "stage=\"$1\"\n"
+              "mkdir -p \"$stage/out\"\n"
+              "echo produced2 > \"$stage/out/x.txt\"\n");
+    mw::CodegenEngine e = make_engine();
+    mw::CodegenStateStore st;
+    CHECK(st.Load(state_path));
+    auto report = e.Run(st, "", true);
+    CHECK(report.ok);
+    bool up_ran = false, down_ran = false;
+    for (const auto& rr : report.results) {
+      if (rr.name == "up") {
+        CHECK(rr.ran);
+        up_ran = true;
+      }
+      if (rr.name == "down") {
+        CHECK(rr.ran);
+        down_ran = true;
+      }
+    }
+    CHECK(up_ran);
+    CHECK(down_ran);  // stage_copy source stamp invalidated the consumer
+    std::string y;
+    CHECK(mw::ReadFileBytes((gen / "out2" / "y.txt").string(), &y));
+    CHECK_EQ(y, std::string("produced2\n"));
+  }
+
+  // ---- Run 4: restore producer -> consumer cache-hits the original build.
+  {
+    WriteText(r / "gen_up.sh",
+              "#!/bin/sh\n"
+              "stage=\"$1\"\n"
+              "mkdir -p \"$stage/out\"\n"
+              "echo produced > \"$stage/out/x.txt\"\n");
+    mw::CodegenEngine e = make_engine();
+    mw::CodegenStateStore st;
+    CHECK(st.Load(state_path));
+    auto report = e.Run(st, "", true);
+    CHECK(report.ok);
+    bool down_cached = false;
+    for (const auto& rr : report.results)
+      if (rr.name == "down") {
+        CHECK(rr.ok);
+        down_cached = rr.from_cache;
+      }
+    CHECK(down_cached);  // inputs_hash back to the run-1 value
+    std::string y;
+    CHECK(mw::ReadFileBytes((gen / "out2" / "y.txt").string(), &y));
+    CHECK_EQ(y, std::string("produced\n"));
+  }
+
+  fs::remove_all(r);
+}
 #endif  // ! _WIN32
 
 }  // namespace
@@ -831,6 +1033,7 @@ int main() {
   TestCas();
   TestProcess();
   TestCodegenSynthetic();
+  TestCodegenStagedInputs();
 #endif
   std::cout << (g_failures ? "FAILED" : "PASSED") << ": " << (g_checks - g_failures)
             << "/" << g_checks << " checks passed\n";
