@@ -48,10 +48,16 @@ jobs:
         if: failure() && steps.bootstrap.outcome == 'failure'
         shell: cmd
         run: |
-          where cl.exe > dbg_cl_where.txt 2>&1
-          cl.exe > dbg_cl_bare.txt 2>&1
-          cl /nologo /std:c++17 /EHsc /O2 /W3 /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /Itools\mw\src /Fotools\mw\obj\ tools\mw\dbg1.cpp > dbg_cl_compile.txt 2>&1
-          echo compile_exit=%ERRORLEVEL%>> dbg_cl_compile.txt
+          echo ::error::DIAG where cl.exe>> diag.txt
+          where cl.exe >> diag.txt 2>&1
+          echo ::error::DIAG cl bare banner>> diag.txt
+          cl.exe >> diag.txt 2>&1
+          echo ::error::DIAG single-TU compile>> diag.txt
+          cl /nologo /std:c++17 /EHsc /O2 /W3 /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /Itools\mw\src /Fotools\mw\obj\ tools\mw\dbg1.cpp >> diag.txt 2>&1
+          echo ::error::DIAG compile_exit=%ERRORLEVEL%>> diag.txt
+          echo ::error::DIAG bootstrap log>> diag.txt
+          type tools\mw\mw_build_log.txt >> diag.txt 2>&1
+          echo ::error::DIAG bootstrap log ends>> diag.txt
 
       - name: Upload MSVC failure logs
         if: always()
