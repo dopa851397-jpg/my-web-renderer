@@ -27,6 +27,7 @@
 
 #include "../src/cas.h"
 #include "../src/codegen.h"
+#include "../src/compile.h"
 #include "../src/filehash.h"
 #include "../src/process.h"
 #endif  // ! _WIN32
@@ -1016,6 +1017,329 @@ void TestCodegenStagedInputs() {
 
 }  // namespace
 
+// ---------------------------------------------------------------- MW-4 ----
+// BuildEngine: real compile + archive + link + run in a sandbox, incremental
+// rules, CAS cache restore, tamper healing, determinism, failure/retry.
+void TestBuildEngine() {
+  g_test = "build.engine";
+  std::string root = MakeSandbox("bld");
+  CHECK(!root.empty());
+  fs::path r(root);
+
+  // ---- Fixture: tlib(a,b) + tlib2(c) -> tapp(main). a/b include common.h.
+  WriteText(r / "lib" / "common.h",
+            "#pragma once\ninline int common_value() { return 42; }\n");
+  WriteText(r / "lib" / "a.cpp",
+            "#include \"common.h\"\nint value_a() { return common_value(); }\n");
+  WriteText(r / "lib" / "b.cpp",
+            "#include \"common.h\"\nint value_b() { return common_value() * 2; }\n");
+  WriteText(r / "lib" / "c.cpp", "int value_c() { return 7; }\n");
+  WriteText(r / "app" / "main.cpp",
+            "#include <cstdio>\n#include \"common.h\"\n"
+            "int value_a(); int value_b(); int value_c();\n"
+            "int main() { std::printf(\"%d %d %d\\n\", value_a(), value_b(), "
+            "value_c()); return 0; }\n");
+
+  std::string manifest_json = R"({
+    "schema": "mw-build-v1",
+    "targets": [
+      {"name":"tlib","type":"static_library",
+       "sources":["lib/a.cpp","lib/b.cpp"],
+       "includes":["lib"],"defines":[],"deps":[],"std":"c++17"},
+      {"name":"tlib2","type":"static_library","sources":["lib/c.cpp"],
+       "includes":[],"defines":[],"deps":[],"std":"c++17"},
+      {"name":"tapp","type":"executable","sources":["app/main.cpp"],
+       "includes":["lib"],"defines":[],"deps":["tlib","tlib2"],"std":"c++17"}
+    ]})";
+  WriteText(r / "build.json", manifest_json);
+  mw::BuildManifest manifest;
+  std::string err;
+  CHECK(manifest.LoadFile((r / "build.json").string(), &err));
+  CHECK(err.empty());
+  CHECK_EQ(manifest.targets.size(), size_t(3));
+  CHECK_EQ(manifest.index.size(), size_t(3));
+
+  // ---- Manifest validation.
+  auto bad_manifest = [&](const std::string& json, const std::string& needle) {
+    WriteText(r / "bad.json", json);
+    mw::BuildManifest m;
+    std::string e;
+    CHECK(!m.LoadFile((r / "bad.json").string(), &e));
+    CHECK(e.find(needle) != std::string::npos);
+  };
+  bad_manifest(R"({"schema":"mw-build-v0","targets":[]})",
+               "unsupported schema");
+  bad_manifest(R"({"schema":"mw-build-v1","targets":[
+      {"name":"x","type":"static_library","sources":["lib/a.cpp"]},
+      {"name":"x","type":"static_library","sources":["lib/b.cpp"]}]})",
+               "duplicate target");
+  bad_manifest(R"({"schema":"mw-build-v1","targets":[
+      {"name":"x","type":"static_library","sources":["lib/a.cpp"],
+       "deps":["nope"]}]})",
+               "depends on unknown");
+  bad_manifest(R"({"schema":"mw-build-v1","targets":[
+      {"name":"x","type":"static_library","sources":["lib/a.cpp"],
+       "deps":["y"]},
+      {"name":"y","type":"static_library","sources":["lib/b.cpp"],
+       "deps":["x"]}]})",
+               "cycle");
+  bad_manifest(R"({"schema":"mw-build-v1","targets":[
+      {"name":"x","type":"static_library","sources":[]}]})",
+               "no sources");
+  bad_manifest(R"({"schema":"mw-build-v1","targets":[
+      {"name":"x","type":"shared_library","sources":["lib/a.cpp"]}]})",
+               "bad type");
+
+  // ---- Engine fixture.
+  mw::Cas cas((r / ".mw-cache").string());
+  auto make_options = [&]() {
+    mw::BuildOptions o;
+    o.repo_root = root;
+    o.out_dir = (r / "out").string();
+    o.mw_root = (r / ".mw").string();
+    o.cas_root = (r / ".mw-cache").string();
+    o.timeout_sec = 120;
+    return o;
+  };
+  std::string exe = (r / "out" / "tapp" / "tapp").string();
+  std::string archive = (r / "out" / "tlib" / "libtlib.a").string();
+  std::string state_file = (r / ".mw" / "state" / "build.json").string();
+  mw::BuildEngine engine(manifest, make_options(), &cas);
+  CHECK(engine.EnsureToolchain(&err));
+  CHECK(err.empty());
+  CHECK(engine.toolchain_ok());
+
+  auto find_res = [](const mw::BuildReport& rep, const std::string& name)
+      -> const mw::BuildResult* {
+    for (const auto& x : rep.results)
+      if (x.name == name) return &x;
+    return nullptr;
+  };
+  auto run_exe = [&](const std::string& expected) -> bool {
+    mw::ProcessOptions po;
+    po.timeout_sec = 30;
+    mw::ProcessResult pr = mw::RunProcess({exe}, po);
+    if (!pr.ok()) return false;
+    return pr.output.find(expected) != std::string::npos;
+  };
+
+  // ---- Dry-run plan with empty state: nothing built, all kNoState.
+  mw::BuildStateStore empty_state;
+  {
+    auto plan = engine.PlanAll(empty_state);
+    CHECK_EQ(plan.size(), size_t(3));
+    CHECK(plan[0].decision == mw::BuildDecision::kNoState);
+    CHECK(plan[1].decision == mw::BuildDecision::kNoState);
+    CHECK(plan[2].decision == mw::BuildDecision::kNoState);
+    CHECK_EQ(plan[0].sources_total, size_t(2));
+    CHECK_EQ(plan[0].sources_stale, size_t(2));
+    CHECK_EQ(plan[2].sources_total, size_t(1));
+  }
+
+  // ---- Build 1: real compile + archive + link; artifacts verified.
+  mw::BuildReport rep1 = engine.Build(empty_state, "", true);
+  CHECK(rep1.ok);
+  CHECK_EQ(rep1.results.size(), size_t(3));
+  {
+    const mw::BuildResult* rl = find_res(rep1, "tlib");
+    CHECK(rl && rl->ok && rl->ran);
+    CHECK_EQ(rl->compiled.size(), size_t(2));
+    const mw::BuildResult* r2 = find_res(rep1, "tlib2");
+    CHECK(r2 && r2->ok && r2->ran);
+    const mw::BuildResult* ra = find_res(rep1, "tapp");
+    CHECK(ra && ra->ok && ra->ran);
+    CHECK_EQ(ra->compiled.size(), size_t(1));
+    CHECK(ra->output_path == "out/tapp/tapp");
+  }
+  {
+    std::string arch;
+    CHECK(mw::ReadFileBytes(archive, &arch));
+    CHECK(arch.compare(0, 8, "!<arch>\n") == 0);
+  }
+  CHECK(run_exe("42 84 7"));
+
+  // ---- State on disk: schemas, CAS object + .d stamps.
+  mw::BuildStateStore st1;
+  CHECK(st1.Load(state_file));
+  CHECK_EQ(st1.targets.size(), size_t(3));
+  CHECK(st1.targets["tapp"].status == "built");
+  CHECK(!st1.targets["tapp"].output_sha.empty());
+  CHECK_EQ(st1.targets["tlib"].objects.size(), size_t(2));
+  CHECK(!st1.targets["tlib"].objects[0].dep_d_sha.empty());
+  CHECK(cas.Has(st1.targets["tapp"].output_sha));
+
+  // ---- Steady state: no toolchain runs, plan says up-to-date.
+  mw::BuildReport rep2 = engine.Build(st1, "", true);
+  CHECK(rep2.ok);
+  for (const auto& x : rep2.results) CHECK(x.ok && !x.ran);
+  {
+    auto plan = engine.PlanAll(st1);
+    for (const auto& p : plan)
+      CHECK(p.decision == mw::BuildDecision::kUpToDate && p.sources_stale == 0);
+  }
+
+  // ---- Determinism: forced full rebuild reproduces byte-identical outputs.
+  std::string app_sha = st1.targets["tapp"].output_sha;
+  std::string lib_sha = st1.targets["tlib"].output_sha;
+  mw::BuildStateStore st3;
+  {
+    mw::BuildOptions fo = make_options();
+    fo.force = true;
+    mw::BuildEngine fengine(manifest, fo, &cas);
+    CHECK(fengine.EnsureToolchain(&err));
+    mw::BuildReport rep3 = fengine.Build(st1, "", true);
+    CHECK(rep3.ok);
+    for (const auto& x : rep3.results) CHECK(x.ok && x.ran);
+    CHECK(st3.Load(state_file));
+    CHECK_EQ(st3.targets["tapp"].output_sha, app_sha);
+    CHECK_EQ(st3.targets["tlib"].output_sha, lib_sha);
+  }
+
+  // ---- Incremental: change ONE source; only its TU recompiles, the
+  // unaffected library is untouched, the app relinks without recompiling.
+  WriteText(r / "lib" / "a.cpp",
+            "#include \"common.h\"\nint value_a() { return 43; }\n");
+  mw::BuildReport rep4 = engine.Build(st3, "", true);
+  CHECK(rep4.ok);
+  {
+    const mw::BuildResult* rl = find_res(rep4, "tlib");
+    CHECK(rl && rl->ok && rl->ran);
+    CHECK_EQ(rl->compiled.size(), size_t(1));
+    if (rl->compiled.size() == 1) CHECK(rl->compiled[0] == "lib/a.cpp");
+    CHECK_EQ(rl->reused.size(), size_t(1));
+    const mw::BuildResult* r2 = find_res(rep4, "tlib2");
+    CHECK(r2 && r2->ok && !r2->ran);  // untouched target NOT rebuilt
+    const mw::BuildResult* ra = find_res(rep4, "tapp");
+    CHECK(ra && ra->ok && ra->ran);
+    CHECK_EQ(ra->compiled.size(), size_t(0));  // relink only
+    CHECK_EQ(ra->reused.size(), size_t(1));
+  }
+  CHECK(run_exe("43 84 7"));
+
+  // ---- Header change: every TU that includes it recompiles (via .d).
+  WriteText(r / "lib" / "common.h",
+            "#pragma once\n// touched\ninline int common_value() { return 42; }\n");
+  mw::BuildReport rep5 = engine.Build(st3, "", true);
+  CHECK(rep5.ok);
+  {
+    const mw::BuildResult* rl = find_res(rep5, "tlib");
+    CHECK(rl && rl->ran);
+    CHECK_EQ(rl->compiled.size(), size_t(2));
+    const mw::BuildResult* ra = find_res(rep5, "tapp");
+    CHECK(ra && ra->ran);
+    CHECK_EQ(ra->compiled.size(), size_t(1));  // main.cpp includes common.h
+  }
+  CHECK(run_exe("43 84 7"));
+  mw::BuildStateStore st5;
+  CHECK(st5.Load(state_file));
+
+  // ---- Cache restore: outputs + object workspace deleted, state + CAS kept
+  // => pure CAS materialization, no toolchain runs, executable still works.
+  fs::remove_all(r / "out");
+  fs::remove_all(r / ".mw" / "build");
+  mw::BuildReport rep6 = engine.Build(st5, "", true);
+  CHECK(rep6.ok);
+  for (const auto& x : rep6.results) CHECK(x.ok && !x.ran);
+  CHECK(fs::exists(exe));
+  CHECK(run_exe("43 84 7"));
+  mw::BuildStateStore st6;
+  CHECK(st6.Load(state_file));
+  CHECK_EQ(st6.targets["tapp"].output_sha, st5.targets["tapp"].output_sha);
+  // Steady state must return after a CAS restore (dep_d_sha persistence).
+  mw::BuildReport rep6b = engine.Build(st6, "", true);
+  CHECK(rep6b.ok);
+  for (const auto& x : rep6b.results) CHECK(x.ok && !x.ran);
+
+  // ---- Tamper healing: corrupted output is restored from CAS, untouched
+  // by the toolchain.
+  {
+    std::ofstream f(archive, std::ios::binary | std::ios::app);
+    f << "garbage";
+  }
+  mw::BuildReport rep7 = engine.Build(st6, "", true);
+  CHECK(rep7.ok);
+  {
+    const mw::BuildResult* rl = find_res(rep7, "tlib");
+    CHECK(rl && rl->ok && !rl->ran);  // restored, not rebuilt
+    std::string arch;
+    CHECK(mw::ReadFileBytes(archive, &arch));
+    CHECK(arch.compare(0, 8, "!<arch>\n") == 0);
+    CHECK(arch.find("garbage") == std::string::npos);
+  }
+  CHECK(run_exe("43 84 7"));
+
+  // ---- Failure: syntax error fails the target, gates dependents, records
+  // diagnostics; fix -> incremental retry succeeds.
+  WriteText(r / "lib" / "b.cpp",
+            "#include \"common.h\"\nint value_b() { return ; }\n");
+  mw::BuildReport rep8 = engine.Build(st6, "", true);
+  CHECK(!rep8.ok);
+  {
+    const mw::BuildResult* rl = find_res(rep8, "tlib");
+    CHECK(rl && !rl->ok);
+    CHECK(rl->error.find("compile failed") != std::string::npos);
+    CHECK(rl->diagnostics.find("error") != std::string::npos);
+    const mw::BuildResult* r2 = find_res(rep8, "tlib2");
+    CHECK(r2 && r2->ok && !r2->ran);
+    const mw::BuildResult* ra = find_res(rep8, "tapp");
+    CHECK(ra && !ra->ok);
+    CHECK(ra->error.find("dependency did not build") != std::string::npos);
+  }
+  mw::BuildStateStore st8;
+  CHECK(st8.Load(state_file));
+  CHECK(st8.targets["tlib"].status == "failed");
+  CHECK(st8.targets["tlib"].output_sha.empty());
+  // The fix changes bytes (not a pure revert): the archive hash changes, so
+  // the dependent must relink even though its own TU is unchanged.
+  WriteText(r / "lib" / "b.cpp",
+            "#include \"common.h\"\nint value_b() { return common_value() * 2 + 1; }\n");
+  mw::BuildReport rep9 = engine.Build(st8, "", true);
+  CHECK(rep9.ok);
+  {
+    const mw::BuildResult* rl = find_res(rep9, "tlib");
+    CHECK(rl && rl->ok && rl->ran);
+    CHECK_EQ(rl->compiled.size(), size_t(1));
+    if (rl->compiled.size() == 1)
+      CHECK(rl->compiled[0] == "lib/b.cpp");  // only the fixed TU
+    CHECK_EQ(rl->reused.size(), size_t(1));
+    const mw::BuildResult* ra = find_res(rep9, "tapp");
+    CHECK(ra && ra->ok && ra->ran);
+    CHECK_EQ(ra->compiled.size(), size_t(0));  // relink only
+  }
+  CHECK(run_exe("43 85 7"));
+
+  // ---- only=<target> restricts the run; state round-trips through disk.
+  {
+    mw::BuildStateStore st9;
+    CHECK(st9.Load(state_file));
+    mw::BuildReport rep10 = engine.Build(st9, "tlib2", true);
+    CHECK(rep10.ok);
+    CHECK_EQ(rep10.results.size(), size_t(1));
+    const mw::BuildResult* r2 = find_res(rep10, "tlib2");
+    CHECK(r2 && r2->ok && !r2->ran);
+
+    // Dependency gating: a dependent without its library built fails.
+    mw::BuildStateStore fresh;
+    mw::BuildReport rep11 = engine.Build(fresh, "tapp", false);
+    CHECK(!rep11.ok);
+    CHECK_EQ(rep11.results.size(), size_t(1));
+    const mw::BuildResult* g = find_res(rep11, "tapp");
+    CHECK(g && !g->ok);
+    CHECK(g->error.find("dependency not built") != std::string::npos);
+
+    // State store round-trip.
+    std::string rt_path = (r / ".mw" / "state" / "build_rt.json").string();
+    CHECK(st9.Save(rt_path));
+    mw::BuildStateStore rt;
+    CHECK(rt.Load(rt_path));
+    CHECK_EQ(rt.targets.size(), size_t(3));
+    CHECK_EQ(rt.targets["tapp"].output_sha, st9.targets["tapp"].output_sha);
+    CHECK_EQ(rt.targets["tlib"].objects.size(), size_t(2));
+    CHECK_EQ(rt.targets["tlib"].objects[1].dep_d_sha,
+             st9.targets["tlib"].objects[1].dep_d_sha);
+  }
+}
+
 int main() {
   TestJsonRoundTrip();
   TestJsonErrors();
@@ -1034,6 +1358,7 @@ int main() {
   TestProcess();
   TestCodegenSynthetic();
   TestCodegenStagedInputs();
+  TestBuildEngine();
 #endif
   std::cout << (g_failures ? "FAILED" : "PASSED") << ": " << (g_checks - g_failures)
             << "/" << g_checks << " checks passed\n";

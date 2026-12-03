@@ -25,6 +25,7 @@
 
 #include "cas.h"
 #include "codegen.h"
+#include "compile.h"
 #include "fingerprint.h"
 #include "json.h"
 #include "manifest.h"
@@ -35,7 +36,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr const char* kMwVersion = "0.3.0";
+constexpr const char* kMwVersion = "0.4.0";
 
 std::string ReadFile(const std::string& path, bool* ok) {
   std::ifstream f(path, std::ios::binary);
@@ -79,7 +80,10 @@ void Usage() {
       "  mw codegen-plan [--root <repo>] [same options as codegen]\n"
       "  mw codegen-verify [--root <repo>] [--task <name>] [--json-out F|-]\n"
       "  mw codegen-clean [--root <repo>] [--outputs] [--state] [--cas]\n"
-      "                  [--staging] [--logs] [--all]\n";
+      "                  [--staging] [--logs] [--all]\n"
+      "  mw build       [--root <repo>] [--manifest <mw_build.json>] [--target <name>]\n"
+      "                 [--force] [--out F|-]\n"
+      "  mw build-plan  [--root <repo>] [--manifest <mw_build.json>] [--out F|-]\n";
 }
 
 bool HasFlag(int argc, char** argv, const char* name, std::string* value) {
@@ -581,6 +585,151 @@ int CmdCodegenClean(int argc, char** argv) {
   return 0;
 }
 
+// MW-4: C/C++ compile & link backend CLI.
+int CmdBuild(int argc, char** argv, bool plan_only) {
+  std::string root = ".";
+  HasFlag(argc, argv, "root", &root);
+  std::error_code ec;
+  std::string repo_root = fs::absolute(root, ec).string();
+  if (ec) {
+    std::cerr << "error: bad --root: " << root << "\n";
+    return 2;
+  }
+  std::string manifest = repo_root + "/mw_build.json";
+  HasFlag(argc, argv, "manifest", &manifest);
+  std::string target;
+  HasFlag(argc, argv, "target", &target);
+  std::string out = "-";
+  HasFlag(argc, argv, "out", &out);
+  HasFlag(argc, argv, "json-out", &out);
+  bool force = false;
+  for (int i = 0; i < argc; ++i)
+    if (std::string(argv[i]) == "--force") force = true;
+
+  mw::BuildManifest bm;
+  std::string err;
+  if (!bm.LoadFile(manifest, &err)) {
+    std::cerr << "error: " << err << "\n";
+    return 2;
+  }
+  if (!target.empty() && !bm.index.count(target)) {
+    std::cerr << "error: unknown build target \"" << target << "\"\n";
+    return 2;
+  }
+
+  mw::BuildOptions options;
+  options.repo_root = repo_root;
+  options.out_dir = repo_root + "/out";
+  HasFlag(argc, argv, "out-dir", &options.out_dir);
+  options.mw_root = repo_root + "/.mw";
+  HasFlag(argc, argv, "mw-root", &options.mw_root);
+  options.cas_root = repo_root + "/.mw-cache";
+  HasFlag(argc, argv, "cas-root", &options.cas_root);
+  options.force = force;
+
+  mw::Cas cas(options.cas_root);
+  mw::BuildEngine engine(bm, options, &cas);
+
+  mw::BuildStateStore state;
+  state.Load((fs::path(options.mw_root) / "state" / "build.json").string());
+
+  if (plan_only) {
+    std::string tc_err;
+    if (!engine.EnsureToolchain(&tc_err)) {
+      std::cerr << "error: " << tc_err << "\n";
+      return 2;
+    }
+    auto plan = engine.PlanAll(state);
+    std::vector<mw::Json> planj;
+    for (const auto& p : plan) {
+      std::map<std::string, mw::Json> m;
+      m["name"] = mw::Json::String(p.name);
+      const char* dn = "build";
+      switch (p.decision) {
+        case mw::BuildDecision::kUpToDate: dn = "up-to-date"; break;
+        case mw::BuildDecision::kBuild: dn = "build"; break;
+        case mw::BuildDecision::kBuildForced: dn = "build (forced)"; break;
+        case mw::BuildDecision::kFailedPrev:
+          dn = "build (retry after failure)";
+          break;
+        case mw::BuildDecision::kDepFailed: dn = "dep-failed"; break;
+        case mw::BuildDecision::kInputMissing: dn = "input-missing"; break;
+        case mw::BuildDecision::kNoState: dn = "build (no state)"; break;
+      }
+      m["decision"] = mw::Json::String(dn);
+      m["reason"] = mw::Json::String(p.reason);
+      m["sources_total"] = mw::Json::Number(
+          static_cast<double>(p.sources_total), std::to_string(p.sources_total));
+      m["sources_stale"] = mw::Json::Number(
+          static_cast<double>(p.sources_stale), std::to_string(p.sources_stale));
+      planj.push_back(mw::Json::Object(m));
+    }
+    std::map<std::string, mw::Json> rootj;
+    rootj["ok"] = mw::Json::Bool(true);
+    rootj["repo_root"] = mw::Json::String(repo_root);
+    rootj["manifest"] = mw::Json::String(manifest);
+    rootj["state_path"] = mw::Json::String(
+        (fs::path(options.mw_root) / "state" / "build.json").string());
+    rootj["toolchain"] = mw::Json::String(engine.toolchain().identity());
+    rootj["plan"] = mw::Json::Array(planj);
+    int rc = WriteOut(mw::Json::Object(rootj).Dump(2), out);
+    return rc;
+  }
+
+  auto report = engine.Build(state, target, true);
+  std::vector<mw::Json> results;
+  for (const auto& r : report.results) {
+    std::map<std::string, mw::Json> m;
+    m["name"] = mw::Json::String(r.name);
+    m["ok"] = mw::Json::Bool(r.ok);
+    m["ran"] = mw::Json::Bool(r.ran);
+    m["duration_ms"] = mw::Json::Number(
+        static_cast<double>(r.duration_ms), std::to_string(r.duration_ms));
+    m["output_path"] = mw::Json::String(r.output_path);
+    std::vector<mw::Json> compiled, reused;
+    for (const auto& s : r.compiled) compiled.push_back(mw::Json::String(s));
+    for (const auto& s : r.reused) reused.push_back(mw::Json::String(s));
+    m["compiled"] = mw::Json::Array(compiled);
+    m["reused"] = mw::Json::Array(reused);
+    if (!r.error.empty()) m["error"] = mw::Json::String(r.error);
+    if (!r.diagnostics.empty())
+      m["diagnostics"] = mw::Json::String(r.diagnostics);
+    results.push_back(mw::Json::Object(m));
+  }
+  std::vector<mw::Json> planj;
+  for (const auto& p : report.plan) {
+    std::map<std::string, mw::Json> m;
+    m["name"] = mw::Json::String(p.name);
+    const char* dn = "build";
+    switch (p.decision) {
+      case mw::BuildDecision::kUpToDate: dn = "up-to-date"; break;
+      case mw::BuildDecision::kBuild: dn = "build"; break;
+      case mw::BuildDecision::kBuildForced: dn = "build (forced)"; break;
+      case mw::BuildDecision::kFailedPrev: dn = "build (retry after failure)"; break;
+      case mw::BuildDecision::kDepFailed: dn = "dep-failed"; break;
+      case mw::BuildDecision::kInputMissing: dn = "input-missing"; break;
+      case mw::BuildDecision::kNoState: dn = "build (no state)"; break;
+    }
+    m["decision"] = mw::Json::String(dn);
+    m["reason"] = mw::Json::String(p.reason);
+    m["sources_total"] = mw::Json::Number(
+        static_cast<double>(p.sources_total), std::to_string(p.sources_total));
+    m["sources_stale"] = mw::Json::Number(
+        static_cast<double>(p.sources_stale), std::to_string(p.sources_stale));
+    planj.push_back(mw::Json::Object(m));
+  }
+  std::map<std::string, mw::Json> rootj;
+  rootj["ok"] = mw::Json::Bool(report.ok);
+  rootj["repo_root"] = mw::Json::String(repo_root);
+  rootj["manifest"] = mw::Json::String(manifest);
+  rootj["state_path"] = mw::Json::String(report.state_path);
+  rootj["toolchain"] = mw::Json::String(report.toolchain.identity());
+  rootj["plan"] = mw::Json::Array(planj);
+  rootj["results"] = mw::Json::Array(results);
+  int rc = WriteOut(mw::Json::Object(rootj).Dump(2), out);
+  return rc == 0 ? (report.ok ? 0 : 1) : rc;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -600,6 +749,8 @@ int main(int argc, char** argv) {
   if (cmd == "codegen-plan") return CmdCodegen(argc - 2, argv + 2, true);
   if (cmd == "codegen-verify") return CmdCodegenVerify(argc - 2, argv + 2);
   if (cmd == "codegen-clean") return CmdCodegenClean(argc - 2, argv + 2);
+  if (cmd == "build") return CmdBuild(argc - 2, argv + 2, false);
+  if (cmd == "build-plan") return CmdBuild(argc - 2, argv + 2, true);
   if (cmd == "help" || cmd == "--help" || cmd == "-h") {
     Usage();
     return 0;

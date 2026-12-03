@@ -1,0 +1,30 @@
+{
+  "schema": "mw-build-v1",
+  "description": [
+    "MW build manifest (mw build / mw build-plan).",
+    "MW-4 starts with a small standalone target (examples/hello_mw) that is",
+    "actually compiled, archived, linked and run by MW itself. Engine module",
+    "targets (mojo/public/cpp, blink, v8, ...) are added as MW-4 grows —",
+    "see BUILD_SYSTEM.md roadmap."
+  ],
+  "targets": [
+    {
+      "name": "mw_demo_lib",
+      "type": "static_library",
+      "sources": ["examples/hello_mw/greeter.cpp"],
+      "includes": ["examples/hello_mw"],
+      "defines": ["MW_BUILD_STAMP=\"mw-4\""],
+      "deps": [],
+      "std": "c++17"
+    },
+    {
+      "name": "mw_demo_app",
+      "type": "executable",
+      "sources": ["examples/hello_mw/main.cpp"],
+      "includes": ["examples/hello_mw"],
+      "defines": [],
+      "deps": ["mw_demo_lib"],
+      "std": "c++17"
+    }
+  ]
+}
