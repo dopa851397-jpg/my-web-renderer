@@ -12,9 +12,10 @@
 //
 // Platform status (honest):
 //   - POSIX (Linux/macOS): implemented (fork/exec + pipes + timeout).
-//   - Windows: returns kNotImplemented until MW-4 lands the CreateProcess
-//     backend (cl.exe response files, job objects). Design is platform-
-//     neutral; only this translation unit is platform-specific.
+//   - Windows: implemented (MW-9) - CreateProcessW + merged stdout/stderr
+//     pipe + reader thread + KILL_ON_JOB_CLOSE job object. Semantics mirror
+//     the POSIX path exactly. Design is platform-neutral; only this
+//     translation unit is platform-specific.
 
 #ifndef MW_SRC_PLATFORM_PROCESS_H_
 #define MW_SRC_PLATFORM_PROCESS_H_
@@ -48,4 +49,4 @@ bool PlatformProcessSupported();
 
 }  // namespace mw
 
-#endif  // MW_SRC_PROCESS_H_
+#endif  // MW_SRC_PLATFORM_PROCESS_H_

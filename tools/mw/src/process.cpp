@@ -8,17 +8,279 @@
 
 #ifdef _WIN32
 
+// MW-9: the Windows process backend (this was the stub that made every
+// `mw build` on windows-latest fail the instant bootstrap finally produced
+// an mw.exe - run 47190524684, step "Build Windows V8 targets").
+//
+// Design mirrors the POSIX path below, semantics for semantics:
+//  - one anonymous pipe, child stdout+stderr merged (compile.cpp parses
+//    /showIncludes notes from |output| to build .d files);
+//  - a reader THREAD does the blocking ReadFile drain so the wait loop can
+//    poll the process handle on a 20 ms tick with a monotonic deadline -
+//    the same anti-starvation rules the POSIX wait loop learned the hard
+//    way (no iteration-counter budgets, no tight spins);
+//  - timeout = TerminateProcess on the direct child, plus a KILL_ON_JOB_CLOSE
+//    job object so grandchildren (mt.exe, cl.exe children) cannot outlive
+//    the timeout;
+//  - the environment is the inherited block with ProcessOptions::env applied
+//    case-insensitively (Windows env vars are case-insensitive);
+//  - argv[0] PATH resolution is CreateProcessW's own search order, matching
+//    the execvp-then-execv fallback on POSIX.
+//
+// std::thread is safe to use here precisely because src/platform_process.h
+// is no longer named process.h (the CRT-shadowing bug fixed in 36caefcd9).
+
+#include <windows.h>
+
+#include <algorithm>
+#include <cstring>
+#include <sstream>
+#include <string.h>
+#include <thread>
+
 namespace mw {
+namespace {
 
-bool PlatformProcessSupported() { return false; }
+std::wstring Utf8ToWide(const std::string& s) {
+  if (s.empty()) return std::wstring();
+  int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()),
+                              nullptr, 0);
+  if (n <= 0) return std::wstring();
+  std::wstring w(static_cast<size_t>(n), L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()),
+                      w.data(), n);
+  return w;
+}
 
-ProcessResult RunProcess(const std::vector<std::string>&,
-                         const ProcessOptions&) {
-  ProcessResult r;
-  r.error =
-      "Windows process backend not yet implemented (lands with MW-4; "
-      "CreateProcess + response files + job objects).";
-  return r;
+std::string WideToUtf8(const std::wstring& w) {
+  if (w.empty()) return std::string();
+  int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()),
+                              nullptr, 0, nullptr, nullptr);
+  if (n <= 0) return std::string();
+  std::string s(static_cast<size_t>(n), '\0');
+  WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), s.data(),
+                      n, nullptr, nullptr);
+  return s;
+}
+
+// CreateProcess command-line quoting (the CommandLineToArgvW rules): wrap in
+// quotes when the argument holds whitespace or a quote; double every
+// backslash run that precedes a quote and escape embedded quotes.
+std::wstring QuoteArg(const std::wstring& a) {
+  if (a.find_first_of(L" \t\n\v\"") == std::wstring::npos) return a;
+  std::wstring out;
+  out.push_back(L'"');
+  size_t bs = 0;
+  for (wchar_t ch : a) {
+    if (ch == L'\\') {
+      bs++;
+      continue;
+    }
+    if (ch == L'"') {
+      out.append(bs * 2, L'\\');
+      out.push_back(L'"');
+      bs = 0;
+      continue;
+    }
+    out.append(bs, L'\\');
+    out.push_back(ch);
+    bs = 0;
+  }
+  out.append(bs * 2, L'\\');
+  out.push_back(L'"');
+  return out;
+}
+
+std::string FormatLastError(const char* what) {
+  wchar_t* msg = nullptr;
+  DWORD err = GetLastError();
+  FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
+                     FORMAT_MESSAGE_IGNORE_INSERTS,
+                 nullptr, err, 0, reinterpret_cast<wchar_t*>(&msg), 0, nullptr);
+  std::wstring w = msg ? msg : L"";
+  if (msg) LocalFree(msg);
+  while (!w.empty() && (w.back() == L'\r' || w.back() == L'\n')) w.pop_back();
+  std::ostringstream os;
+  os << what << " (err " << err << "): " << WideToUtf8(w);
+  return os.str();
+}
+
+}  // namespace
+
+bool PlatformProcessSupported() { return true; }
+
+ProcessResult RunProcess(const std::vector<std::string>& argv,
+                         const ProcessOptions& options) {
+  ProcessResult result;
+  if (argv.empty()) {
+    result.error = "empty argv";
+    return result;
+  }
+
+  // ---- Command line (UTF-16; CreateProcessW may modify it in place).
+  std::wstring cmd;
+  for (size_t i = 0; i < argv.size(); ++i) {
+    if (i) cmd.push_back(L' ');
+    cmd += QuoteArg(Utf8ToWide(argv[i]));
+  }
+  std::wstring cwd_w = options.cwd.empty() ? std::wstring()
+                                           : Utf8ToWide(options.cwd);
+
+  // ---- Environment block: inherited entries with overrides applied, then
+  // serialized with the documented termination: each entry NUL-terminated
+  // AND one extra trailing NUL (double-NUL block) for CreateProcessW.
+  std::vector<std::wstring> env_entries;
+  {
+    LPWSTR src = GetEnvironmentStringsW();
+    if (src) {
+      for (LPWSTR e = src; *e != L'\0';) {
+        env_entries.emplace_back(e);
+        e += wcslen(e) + 1;
+      }
+      FreeEnvironmentStringsW(src);
+    }
+  }
+  for (const auto& kv : options.env) {
+    std::wstring wk = Utf8ToWide(kv.first);
+    std::wstring entry = wk + L"=" + Utf8ToWide(kv.second);
+    size_t eq = entry.find(L'=');
+    bool replaced = false;
+    for (size_t i = 0; i < env_entries.size(); ++i) {
+      size_t e2 = env_entries[i].find(L'=');
+      if (e2 != std::wstring::npos && e2 > 0 &&
+          _wcsicmp(env_entries[i].substr(0, e2).c_str(), wk.c_str()) == 0) {
+        env_entries[i] = entry;
+        replaced = true;
+        break;
+      }
+    }
+    if (!replaced) env_entries.push_back(entry);
+  }
+  std::wstring env_block;
+  for (const std::wstring& e : env_entries) {
+    env_block += e;
+    env_block.push_back(L'\0');
+  }
+  env_block.push_back(L'\0');  // the documented second terminator
+  LPWSTR env_ptr = env_entries.empty() ? nullptr : &env_block[0];
+
+  // ---- Output pipe: child stdout+stderr -> read handle.
+  SECURITY_ATTRIBUTES sa;
+  sa.nLength = sizeof(sa);
+  sa.lpSecurityDescriptor = nullptr;
+  sa.bInheritHandle = TRUE;
+  HANDLE rd = nullptr;
+  HANDLE wr = nullptr;
+  if (!CreatePipe(&rd, &wr, &sa, 0)) {
+    result.error = FormatLastError("CreatePipe failed");
+    return result;
+  }
+  SetHandleInformation(rd, HANDLE_FLAG_INHERIT, 0);
+
+  // ---- Job object: KILL_ON_JOB_CLOSE so a timeout cannot orphan
+  // grandchildren (cl.exe/mt.exe children) that still hold the write end.
+  HANDLE job = CreateJobObjectW(nullptr, nullptr);
+  bool job_ok = false;
+  if (job) {
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION jeli;
+    memset(&jeli, 0, sizeof(jeli));
+    jeli.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    job_ok = SetInformationJobObject(job, JobObjectExtendedLimitInformation,
+                                     &jeli, sizeof(jeli)) != FALSE;
+    if (!job_ok) {
+      CloseHandle(job);
+      job = nullptr;
+    }
+  }
+
+  // stdin: the NUL device (the child must never block reading the console).
+  HANDLE nul_in = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                              nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+  if (nul_in == INVALID_HANDLE_VALUE) nul_in = nullptr;
+
+  STARTUPINFOW si;
+  memset(&si, 0, sizeof(si));
+  si.cb = sizeof(si);
+  si.dwFlags = STARTF_USESTDHANDLES;
+  si.hStdInput = nul_in ? nul_in : GetStdHandle(STD_INPUT_HANDLE);
+  si.hStdOutput = wr;
+  si.hStdError = wr;
+
+  PROCESS_INFORMATION pi;
+  memset(&pi, 0, sizeof(pi));
+  BOOL spawned = CreateProcessW(
+      nullptr, &cmd[0], nullptr, nullptr, TRUE, CREATE_NO_WINDOW, env_ptr,
+      cwd_w.empty() ? nullptr : &cwd_w[0], &si, &pi);
+  DWORD spawn_err = GetLastError();
+
+  if (nul_in) CloseHandle(nul_in);
+  // The parent's copy of the write end MUST go before anyone waits on EOF.
+  CloseHandle(wr);
+  wr = nullptr;
+
+  if (!spawned) {
+    if (job) CloseHandle(job);
+    CloseHandle(rd);
+    SetLastError(spawn_err);
+    result.error = FormatLastError("CreateProcess failed");
+    return result;
+  }
+  if (job) AssignProcessToJobObject(job, pi.hProcess);
+  CloseHandle(pi.hThread);
+  result.started = true;
+
+  // ---- Reader thread: blocking drain until EOF (child exit closes the
+  // last write handle). The wait loop only polls the process handle.
+  std::string drained;
+  std::thread reader([&rd, &drained]() {
+    char buf[4096];
+    DWORD n = 0;
+    while (ReadFile(rd, buf, sizeof(buf), &n, nullptr) && n > 0)
+      drained.append(buf, n);
+  });
+
+  // ---- Wait loop (monotonic deadline, 20 ms ticks - POSIX lessons).
+  auto monotonic_ms = []() -> long long {
+    return static_cast<long long>(GetTickCount64());
+  };
+  const long long started_ms = monotonic_ms();
+  const long long deadline_ms =
+      options.timeout_sec > 0
+          ? started_ms + static_cast<long long>(options.timeout_sec) * 1000
+          : 0;
+  bool timed_out = false;
+  for (;;) {
+    DWORD w = WaitForSingleObject(pi.hProcess, 20);
+    if (w == WAIT_OBJECT_0) break;
+    if (deadline_ms && monotonic_ms() > deadline_ms) {
+      timed_out = true;
+      TerminateProcess(pi.hProcess, 1);
+      WaitForSingleObject(pi.hProcess, 5000);
+      break;
+    }
+  }
+
+  if (!timed_out) {
+    DWORD ec = 0;
+    if (GetExitCodeProcess(pi.hProcess, &ec)) result.exit_code = static_cast<int>(ec);
+  }
+  result.timed_out = timed_out;
+
+  CloseHandle(pi.hProcess);
+  // Close the job handle FIRST: KILL_ON_JOB_CLOSE then reaps any
+  // grandchild that still holds the pipe's write end, guaranteeing EOF so
+  // the reader cannot block the join below (a raced CancelSynchronousIo
+  // alone would not).
+  if (job) CloseHandle(job);
+  // Wake the reader if no EOF arrived yet (CancelSynchronousIo is the
+  // documented way to fail a pending synchronous ReadFile), then join so
+  // |drained| is complete before it is moved into the result.
+  CancelSynchronousIo(rd);
+  reader.join();
+  result.output = std::move(drained);
+
+  CloseHandle(rd);
+  return result;
 }
 
 }  // namespace mw
