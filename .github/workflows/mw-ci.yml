@@ -58,7 +58,7 @@ jobs:
           "DIAG compile_exit=$LASTEXITCODE" | ForEach-Object { "::error::$_" }
           "DIAG bootstrap log (tools\mw\mw_build_log.txt)" | ForEach-Object { "::error::$_" }
           if (Test-Path tools\mw\mw_build_log.txt) {
-            ((Get-Content tools\mw\mw_build_log.txt) | Select-Object -First 10) -join "`n" | ForEach-Object { "::error::$_" }
+            ((Get-Content tools\mw\mw_build_log.txt) -join "`n") | ForEach-Object { "::error::$_" }
           } else { "DIAG bootstrap log missing" | ForEach-Object { "::error::$_" } }
 
       - name: Upload MSVC failure logs
