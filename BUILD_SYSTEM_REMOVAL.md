@@ -1,8 +1,10 @@
 # BUILD_SYSTEM_REMOVAL.md — إزالة منظومة بناء Chromium بالكامل
 
-> **تحديث 2026-12-03:** أُنشئ لاحقًا نظام البناء البديل **MW** (نواة v0.1.0 في `tools/mw/` —
-> تخطيط Precision Build + Build Fingerprint + تدقيق بيئة، مع اختبارات). لا يوجد أي أثر
-> لـ GN/Ninja/GYP/gclient/depot_tools. المعمارية والخارطة: [`BUILD_SYSTEM.md`](BUILD_SYSTEM.md).
+> **تحديث 2026-12-03 (2):** أُنشئ لاحقًا نظام البناء البديل **MW** (v0.2.0 في `tools/mw/` —
+> تخطيط Precision Build + Build Fingerprint + تدقيق بيئة + **إدارة كاملة لدورة
+> توليد WebIDL ‏`mw codegen`**: سجل مولّدات، CAS، build cache، تخطٍ تدريجي،
+> 219/219 فحصًا). لا يوجد أي أثر لـ GN/Ninja/GYP/gclient/depot_tools.
+> المعمارية والخارطة: [`BUILD_SYSTEM.md`](BUILD_SYSTEM.md).
 > الجملة أدناه تعبر عن حالة المرحلة الأولى فقط.
 
 > المرحلة الثالثة (شرط أساسي غير قابل للتفاوض). **لم تُنفّذ أي عملية Build أو Compile، ولم يُنشأ نظام بناء بديل.**

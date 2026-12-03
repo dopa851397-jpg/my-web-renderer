@@ -17,31 +17,52 @@ SHA-256 المضمّنة داخليًا) لضمان بناء هرمسي (hermeti
 مدير حزم. تُبقى أدوات Python القائمة (خط أنابيب WebIDL في `tools/codegen/`)
 حتى يثبت بديل موثوق — الاستبدال تدريجي وبعد المقارنة، وليس حذفًا جماعيًا.
 
-## 2. الوضع الحالي (v0.1.0 — نواة)
+## 2. الوضع الحالي (v0.2.0 — نواة + MW-2 codegen)
 
 ```
 tools/mw/
-  src/json.{h,cpp}        JSON صارم +_dump قانوني (مفاتيح مرتبة) للهاشينغ
+  src/json.{h,cpp}        JSON صارم + dump قانوني (مفاتيح مرتبة) للهاشينغ
   src/sha256.{h,cpp}      SHA-256 (متجهات FIPS 180-4 مختبَرة)
   src/manifest.{h,cpp}    نموذج mw.json + Module Registry
   src/resolve.{h,cpp}     محلل Precision Build: اختيار من الميزات، إغلاق
                           الاعتماديات الانتقالي، قواعد أمان الاستبعاد،
                           ترتيب طوبولوجي حتمي، كشف الدورات
-  src/fingerprint.{h,cpp} Build Fingerprint حتمي (mw-fingerprint-v1)
-  src/main.cpp            CLI: version | plan | fingerprint | doctor
-  tests/test_mw.cpp       اختبارات الوحدة (make test)
+  src/fingerprint.{h,cpp} Build Fingerprint حتمي (v1) + دمج حالة codegen (v2)
+  src/filehash.{h,cpp}    هاشات محتوى: ملفات/مجلدات/مجموعات/قوائم IDL
+                          (يستثني __pycache__ و*.pyc) + كتابة ذرية
+  src/cas.{h,cpp}         مخزن محتوى-عنواني (CAS): objects/<2hex>/<sha>،
+                          إزالة تكرار، Materialize حسب المحتوى
+  src/process.{h,cpp}     مشغّل عمليات POSIX (fork/exec + pipes + timeout)؛
+                          نافذة MSVC مع MW-4 (هيكل صريح غير مكتمل بعد)
+  src/codegen.{h,cpp}     MW-2: سجل المولّدات، ختم المدخلات، قاعدة حالة،
+                          تخطٍ تدريجي، build cache، CAS materialization،
+                          إزالة مخرجات بايتة، verify/clean
+  src/main.cpp            CLI: version | plan | fingerprint | doctor |
+                          codegen | codegen-plan | codegen-verify | codegen-clean
+  tests/test_mw.cpp       اختبارات الوحدة — 219 فحصًا (make test)
   examples/               registry مبدئي يعكس RUNTIME_ARCHITECTURE.md + تطبيق مثال
   Makefile                bootstrap لثنائي mw نفسه فقط (ليس نظام بناء ثانيًا)
+
+tools/codegen/mw_codegen.json   سجل مولّدات WebIDL (9 مولدات، كل واحد يحاكي
+                                استدعاءً رسميًا واحدًا من Chromium 158 حرفيًا)
 ```
 
 ما ينفذه فعليًا الآن:
 - `mw plan` — يحل اختيار الوحدات من الميزات المطلوبة، يسجل **سبب تضمين/استبعاد
   كل وحدة**، ويرتب أوامر البناء طوبولوجيًا بحتمية.
 - `mw fingerprint` — بصمة بناء حتمية: SHA-256 على (بايتات المانيفست + بايتات
-  الـ registry + الخطة القانونية). أي تغيير في الاختيار أو الميزات أو الترتيب
-  يغيّر البصمة.
+  الـ registry + الخطة القانونية)، ومع `--codegen-state` تدمج بصمة حالة
+  codegen (المخطط v2).
 - `mw doctor` — تدقيق بيئة/مصادر (المجلدات الجذرية، سكربتات codegen، أدوات
   المسار، ومخرجات `gen/`).
+- **`mw codegen` (MW-2)** — يملك دورة حياة WebIDL codegen كاملة: يشغّل
+  المولّدات التسعة المسجلة في `tools/codegen/mw_codegen.json` بترتيب
+  الاعتماديات، يختم مدخلات كل مولّد (قوائم IDL الكاملة + السكربتات + المجلدات
+  الأدواتية + المخرجات الوسيطة)، يكتب في مجلد staging معزول، يخزن كل مخرج
+  في CAS، ثم materialize فقط الملفات المتغيرة إلى `gen/` (الملفات المتطابقة
+  محتفظًا بـ mtime)، يزيل المخرجات الباتة، يسجل الحالة في
+  `.mw/state/codegen.json`، ويتخطى أي مولّد لم تتغير مدخلاته — مع build
+  cache يعيد البناء من الكاش دون تشغيل السكربتات إطلاقًا.
 
 قواعد السلامة المطبقة في المحلّل (حسب ميثاق القسم السادس):
 1. لا يمكن استبعاد وحدة **إلزامية** (غير موسومة optional).
@@ -51,13 +72,20 @@ tools/mw/
 5. الدورات تُكشف وتُبلّغ بأسماء الوحدات الداخلة فيها.
 6. كل إدخال/استبعاد يحمل سببًا مقروءًا.
 
+قواعد السلامة المطبقة في codegen (MW-2):
+1. استدعاءات المولّدات الأصلية **لا تُعدَّل أبدًا** — MW يدير الحالة
+   والاعتماديات والكاش والنتائج فقط.
+2. فشل مولّد يلوّث سلسلة الاعتماديات (لا يُبلَّغ عنها up-to-date).
+3. المخرجات الفاشلة لا تُنشر أبدًا (تبقى في staging ثم تُحذف؛ gen/ لا يلمس).
+4. كل حالة/كاش حتمي: نفس المدخلات ⇒ نفس الهاشات عبر التشغيلات والعمليات.
+
 ## 3. المسار (Roadmap) — بالاعتماديات
 
 | المرحلة | المحتوى | الاعتمادية |
 |---|---|---|
-| **MW-2** | تنسيق codegen: تشغيل `tools/codegen/webidl_pipeline.py` كخطوة build مع كاش content-hash + tracking للمدخلات (IDL list, json5, scripts) | v0.1.0 ✅ |
-| **MW-3** | مولّدات mojom/metagen: دراسة استدعاءاتها من BUILD.gn الرسمية (مرجع، لا يُلتزم) ودمجها في الخط | WebIDL ✅ |
-| **MW-4** | أداة ترجمة C++ للمضيف: driver يستدعي MSVC (cl.exe) على Windows وclang/g++ على المضيف، مع response files وdependency tracking (.d) | MW-2 |
+| ~~**MW-2**~~ | **منجز ✅ (v0.2.0)**: `mw codegen` يملك WebIDL codegen كاملًا — سجل مولّدات معلني (`tools/codegen/mw_codegen.json`)، ختم مدخلات content-hash، CAS، build cache، تخطٍ تدريجي، إزالة بايت، verify/clean، دمج في البصمة (v2). `webidl_pipeline.py` بقي كمرجع مستقل لكن `mw codegen` هو المسار الرسمي | v0.1.0 ✅ |
+| **MW-3** | مولّدات mojom/metagen: دراسة استدعاءاتها من BUILD.gn الرسمية (مرجع، لا يُلتزم) ووصف محايد وتسجيلها في سجل MW — بدون نقل منطق GN/Ninja | MW-2 ✅ |
+| **MW-4** | أداة ترجمة C++ للمضيف: driver يستدعي MSVC (cl.exe) على Windows وclang/g++ على المضيف، مع response files وdependency tracking (.d) + كاش object files | MW-2 ✅ |
 | **MW-5** | Build cache + incremental: تخزين مخرجات حسب البصمة، إعادة استخدام عند تطابق المحتوى | MW-4 |
 | **MW-6** | Graph ترجمة الوحدات من `examples/module_registry.json` الحقيقي: مسارات مصدر كل وحدة من الشجرة (blink/v8/skia/…) بدل الأسماء المجردة | MW-4 |
 | **MW-7** | Packaging: إنتاج تطبيق Windows مستقل (bundle + entry point + أيقونة) | MW-5/6 |
