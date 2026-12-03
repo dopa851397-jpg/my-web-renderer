@@ -1,0 +1,13 @@
+Vendored pure-Python Jinja2 (PyPI), required by template_expander.py used by
+the Blink code generators (make_internal_settings.py, make_internal_runtime_flags.py,
+and other json5-based makers).
+
+Provenance (see docs/provenance/pypi_vendored.json):
+  package:    Jinja2
+  version:    3.1.6
+  source:     https://pypi.org/pypi/Jinja2/json
+  artifact:   jinja2-3.1.6.tar.gz (sdist, src layout)
+  sha256:     0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d
+  extracted:  src/jinja2/* (26 files) + LICENSE.txt
+
+Runtime dependency: MarkupSafe (vendored at third_party/markupsafe).

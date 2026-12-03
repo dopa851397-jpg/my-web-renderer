@@ -1,0 +1,195 @@
+{
+  "registry_version": 1,
+  "description": "MW Module Registry (initial skeleton). Modules mirror the architecture in RUNTIME_ARCHITECTURE.md. Feature ids and dependency edges are deliberately coarse at this stage; they will be refined as modules gain real build configurations. optional=true means Precision Build may exclude the module when the app does not need it.",
+  "modules": [
+    {
+      "id": "core_engine",
+      "path": "base",
+      "provides": [
+        "event_loop",
+        "memory",
+        "task_scheduler",
+        "ipc",
+        "logging"
+      ],
+      "deps": [],
+      "notes": "Memory, threading, scheduler, IPC, resource mgmt, diagnostics. Foundation for every other module (base/ + mojo/)."
+    },
+    {
+      "id": "js_engine",
+      "path": "v8",
+      "provides": [
+        "javascript",
+        "webassembly",
+        "microtasks"
+      ],
+      "deps": [
+        "core_engine"
+      ],
+      "notes": "V8 15.8.62.31 + gin bindings + event loop. Kept as-is by architectural decision (no JS->C++ translation). MW-6c proven build targets (mw_build.json): v8_base, v8_platform, v8_strings + external libs simdutf, absl_sync (38-TU link closure), googletest headers (restored, blob-verified). Deferred: ICU-dependent and metagen-dependent TUs (PROGRESS.md cycle 8)."
+    },
+    {
+      "id": "html_engine",
+      "path": "third_party/blink",
+      "provides": [
+        "html",
+        "dom",
+        "events",
+        "fetch_api",
+        "xhr"
+      ],
+      "deps": [
+        "core_engine",
+        "js_engine"
+      ],
+      "notes": "Blink parser/DOM/mutations/events. Generated V8 bindings come from the WebIDL codegen pipeline (CODEGEN.md)."
+    },
+    {
+      "id": "css_engine",
+      "path": "third_party/blink",
+      "provides": [
+        "css",
+        "cssom",
+        "selectors",
+        "cascade"
+      ],
+      "deps": [
+        "html_engine"
+      ],
+      "notes": "CSS parser/CSSOM/selectors/cascade/variables/animations."
+    },
+    {
+      "id": "layout_engine",
+      "path": "third_party/blink",
+      "provides": [
+        "layout",
+        "flexbox",
+        "grid",
+        "text_layout"
+      ],
+      "deps": [
+        "css_engine",
+        "html_engine"
+      ],
+      "notes": "Block/inline/flex/grid layout + LayoutNG text."
+    },
+    {
+      "id": "rendering_engine",
+      "path": "cc",
+      "provides": [
+        "paint",
+        "compositing",
+        "display_list"
+      ],
+      "deps": [
+        "layout_engine",
+        "graphics_engine"
+      ],
+      "notes": "cc/viz: display lists, layers, invalidation, incremental rendering."
+    },
+    {
+      "id": "graphics_engine",
+      "path": "skia",
+      "provides": [
+        "canvas2d",
+        "skia",
+        "webgl",
+        "webgpu"
+      ],
+      "deps": [
+        "core_engine"
+      ],
+      "optional": true,
+      "notes": "Skia + ANGLE + Dawn + GPU command buffer. Optional: apps that never draw can exclude it (rare in practice)."
+    },
+    {
+      "id": "networking_engine",
+      "path": "net",
+      "provides": [
+        "fetch",
+        "websocket",
+        "http",
+        "tls",
+        "dns"
+      ],
+      "deps": [
+        "core_engine"
+      ],
+      "notes": "net stack incl. TLS cert validation (net/cert restored)."
+    },
+    {
+      "id": "storage_engine",
+      "path": "storage",
+      "provides": [
+        "local_storage",
+        "indexeddb",
+        "cache_storage",
+        "opfs"
+      ],
+      "deps": [
+        "core_engine",
+        "networking_engine"
+      ],
+      "notes": "storage/ + sql/SQLite + LevelDB + components/services/storage."
+    },
+    {
+      "id": "media_engine",
+      "path": "media",
+      "provides": [
+        "audio",
+        "video",
+        "webcodecs",
+        "image_decoding"
+      ],
+      "deps": [
+        "core_engine"
+      ],
+      "optional": true,
+      "notes": "FFmpeg/libvpx/dav1d/opus etc. Excludable for headless/utility apps."
+    },
+    {
+      "id": "realtime_engine",
+      "path": "third_party/webrtc",
+      "provides": [
+        "peerconnection",
+        "webrtc"
+      ],
+      "deps": [
+        "networking_engine",
+        "media_engine"
+      ],
+      "optional": true,
+      "notes": "WebRTC stack (restored in Phase 1)."
+    },
+    {
+      "id": "platform_engine",
+      "path": "ui",
+      "provides": [
+        "window",
+        "input",
+        "clipboard",
+        "dialogs",
+        "dpi"
+      ],
+      "deps": [
+        "core_engine",
+        "rendering_engine"
+      ],
+      "notes": "Windows integration, native surfaces, window management (ui/ + content/)."
+    },
+    {
+      "id": "myui",
+      "path": "tools/myui",
+      "provides": [
+        "myui_components"
+      ],
+      "deps": [
+        "html_engine",
+        "css_engine",
+        "layout_engine",
+        "rendering_engine"
+      ],
+      "notes": "UDF's own HTML/CSS/JS UI layer, rendered directly by the engine (no intermediary browser)."
+    }
+  ]
+}

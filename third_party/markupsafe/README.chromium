@@ -1,0 +1,14 @@
+Vendored pure-Python subset of MarkupSafe (PyPI), required by the vendored
+Mako template engine used by Blink code generators.
+
+Provenance (see docs/provenance/pypi_vendored.json):
+  package:    MarkupSafe
+  version:    3.0.4
+  source:     https://pypi.org/pypi/MarkupSafe/json
+  artifact:   markupsafe-3.0.4.tar.gz (sdist)
+  sha256:     2e9ad7dd851bf45fab9f75cbff4cb493fee9979e8d8c7c9c3ee119022518edd6
+  extracted:  src/markupsafe/{__init__.py,_native.py,py.typed} + LICENSE.txt
+
+The optional C extension (_speedups.c) is intentionally NOT vendored:
+markupsafe/__init__.py falls back to the pure-Python _native implementation
+when the extension is unavailable, which is functionally equivalent.

@@ -1,0 +1,541 @@
+{
+  "schema": "mw-codegen-registry-v1",
+  "description": [
+    "MW-2 codegen registry: declarative description of the WebIDL -> C++ V8",
+    "bindings pipeline as owned by MW. Each generator mirrors EXACTLY one",
+    "upstream invocation defined by //third_party/blink/renderer/bindings",
+    "/BUILD.gn and //third_party/blink/renderer/core/BUILD.gn at Chromium",
+    "158.0.8127.89 (1de57fa19722fa6d6841d4f596c394d015580656); MW manages",
+    "state, dependencies, content-hash caching, staging, CAS materialization,",
+    "stale detection and fingerprints - the generator scripts and their",
+    "arguments are never altered.",
+    "",
+    "Placeholders in args: @repo@ = repository root, @gen@ = generated-code",
+    "root (materialized outputs), @stage@ = per-generator staging dir",
+    "(hermetic write target), @mw@ = MW state root, @LIST@ = merged IDL list.",
+    "",
+    "Outputs are declared as repo-relative paths under outputs.base; MW",
+    "enumerates the staging dir after each run, stores every blob in the CAS,",
+    "and materializes only changed files into gen/ (unchanged outputs keep",
+    "their mtime). Files listed under outputs.scan are enumerated recursively."
+  ],
+  "pythonpath_defaults_note": "Each generator declares its own pythonpath (repo-relative dirs) matching what upstream GN py_library deps provide; see tools/codegen/webidl_pipeline.py build_env() for the derivation.",
+  "generators": [
+    {
+      "name": "test_idl_internal_settings",
+      "script": "third_party/blink/renderer/build/scripts/make_internal_settings.py",
+      "interpreter": "python3",
+      "args": [
+        "third_party/blink/renderer/core/frame/settings.json5",
+        "--output_dir",
+        "@stage@/third_party/blink/renderer/core/testing"
+      ],
+      "deps": [],
+      "inputs": {
+        "files": [
+          "third_party/blink/renderer/core/frame/settings.json5",
+          "third_party/blink/renderer/build/scripts/make_internal_settings.py",
+          "third_party/blink/renderer/platform/runtime_enabled_features.json5"
+        ],
+        "tool_dirs": [
+          "third_party/blink/renderer/build/scripts"
+        ]
+      },
+      "outputs": {
+        "base": "third_party/blink/renderer/core/testing",
+        "files": [
+          "internal_settings_generated.idl"
+        ],
+        "scan": []
+      },
+      "pythonpath": [
+        "third_party/blink/renderer/bindings/scripts",
+        "third_party/blink/renderer/build/scripts",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party/markupsafe",
+        "third_party/jinja2",
+        "third_party",
+        "tools"
+      ],
+      "timeout_sec": 300,
+      "notes": "Upstream //third_party/blink/renderer/core:generated_testing_idl_internal_settings. Input includes runtime_enabled_features.json5 because the maker imports the feature list.",
+      "contract": {
+        "min_bytes": 10000,
+        "contains": [
+          "internal_settings_generated.idl.tmpl",
+          "settings.json5"
+        ],
+        "expect": [
+          "internal_settings_generated.idl"
+        ],
+        "notes": "make_internal_settings.py cites its template + settings.json5 input in the file header (audited: present). Floor 10000 B; audited size 12842 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "test_idl_internal_runtime_flags",
+      "script": "third_party/blink/renderer/build/scripts/make_internal_runtime_flags.py",
+      "interpreter": "python3",
+      "args": [
+        "third_party/blink/renderer/platform/runtime_enabled_features.json5",
+        "--output_dir",
+        "@stage@/third_party/blink/renderer/core/testing"
+      ],
+      "deps": [],
+      "inputs": {
+        "files": [
+          "third_party/blink/renderer/platform/runtime_enabled_features.json5",
+          "third_party/blink/renderer/build/scripts/make_internal_runtime_flags.py"
+        ],
+        "tool_dirs": [
+          "third_party/blink/renderer/build/scripts"
+        ]
+      },
+      "outputs": {
+        "base": "third_party/blink/renderer/core/testing",
+        "files": [
+          "internal_runtime_flags.idl"
+        ],
+        "scan": []
+      },
+      "pythonpath": [
+        "third_party/blink/renderer/bindings/scripts",
+        "third_party/blink/renderer/build/scripts",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party/markupsafe",
+        "third_party/jinja2",
+        "third_party",
+        "tools"
+      ],
+      "timeout_sec": 300,
+      "notes": "Upstream //third_party/blink/renderer/core:generated_testing_idl_internal_runtime_flags.",
+      "contract": {
+        "min_bytes": 80000,
+        "contains": [
+          "internal_runtime_flags.idl.tmpl"
+        ],
+        "expect": [
+          "internal_runtime_flags.idl"
+        ],
+        "notes": "make_internal_runtime_flags.py cites its template in the file header (audited: present). Floor 80000 B; audited size 91995 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "collect_core",
+      "script": "third_party/blink/renderer/bindings/scripts/collect_idl_files.py",
+      "interpreter": "python3",
+      "args": [
+        "--idl_list_file",
+        "tools/codegen/idl_lists/core.txt",
+        "--component",
+        "core",
+        "--output",
+        "@stage@/third_party/blink/renderer/bindings/web_idl_in_core.pickle"
+      ],
+      "deps": [],
+      "inputs": {
+        "files": [],
+        "resolve_list": "tools/codegen/idl_lists/core.txt",
+        "list_extra_files": [],
+        "tool_dirs": [
+          "third_party/blink/renderer/bindings/scripts",
+          "tools/idl_parser",
+          "third_party/ply"
+        ]
+      },
+      "outputs": {
+        "base": "third_party/blink/renderer/bindings",
+        "files": [
+          "web_idl_in_core.pickle"
+        ],
+        "scan": []
+      },
+      "pythonpath": [
+        "third_party/blink/renderer/bindings/scripts",
+        "third_party/blink/renderer/build/scripts",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party/markupsafe",
+        "third_party/jinja2",
+        "third_party",
+        "tools"
+      ],
+      "timeout_sec": 1800,
+      "notes": "Upstream web_idl_in_core action. core.txt is derived from upstream idl_in_core.gni.",
+      "contract": {
+        "min_bytes": 1000000,
+        "contains": [
+          "web_idl"
+        ],
+        "magic_hex": "800495",
+        "expect": [
+          "web_idl_in_core.pickle"
+        ],
+        "notes": "pickle protocol 4 frame header (80 04 95) + 'web_idl' module references; audited 2470025 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "collect_core_for_testing",
+      "script": "third_party/blink/renderer/bindings/scripts/collect_idl_files.py",
+      "interpreter": "python3",
+      "args": [
+        "--idl_list_file",
+        "@LIST@",
+        "--component",
+        "core",
+        "--for_testing",
+        "--output",
+        "@stage@/third_party/blink/renderer/bindings/web_idl_in_core_for_testing.pickle"
+      ],
+      "deps": [
+        "test_idl_internal_settings",
+        "test_idl_internal_runtime_flags"
+      ],
+      "inputs": {
+        "files": [],
+        "resolve_list": "tools/codegen/idl_lists/core_for_testing.txt",
+        "list_extra_files": [
+          "gen/third_party/blink/renderer/core/testing/internal_runtime_flags.idl",
+          "gen/third_party/blink/renderer/core/testing/internal_settings_generated.idl"
+        ],
+        "tool_dirs": [
+          "third_party/blink/renderer/bindings/scripts",
+          "tools/idl_parser",
+          "third_party/ply"
+        ]
+      },
+      "outputs": {
+        "base": "third_party/blink/renderer/bindings",
+        "files": [
+          "web_idl_in_core_for_testing.pickle"
+        ],
+        "scan": []
+      },
+      "pythonpath": [
+        "third_party/blink/renderer/bindings/scripts",
+        "third_party/blink/renderer/build/scripts",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party/markupsafe",
+        "third_party/jinja2",
+        "third_party",
+        "tools"
+      ],
+      "timeout_sec": 1800,
+      "notes": "Upstream web_idl_in_core_for_testing. The two generated testing IDLs are appended to the static list (upstream adds them as extra action inputs), so changing either IDL invalidates this task via content hash.",
+      "contract": {
+        "min_bytes": 300000,
+        "contains": [
+          "web_idl"
+        ],
+        "magic_hex": "800495",
+        "expect": [
+          "web_idl_in_core_for_testing.pickle"
+        ],
+        "notes": "pickle protocol 4 frame header + 'web_idl' references; audited 633276 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "collect_modules",
+      "script": "third_party/blink/renderer/bindings/scripts/collect_idl_files.py",
+      "interpreter": "python3",
+      "args": [
+        "--idl_list_file",
+        "tools/codegen/idl_lists/modules.txt",
+        "--component",
+        "modules",
+        "--output",
+        "@stage@/third_party/blink/renderer/bindings/web_idl_in_modules.pickle"
+      ],
+      "deps": [],
+      "inputs": {
+        "files": [],
+        "resolve_list": "tools/codegen/idl_lists/modules.txt",
+        "list_extra_files": [],
+        "tool_dirs": [
+          "third_party/blink/renderer/bindings/scripts",
+          "tools/idl_parser",
+          "third_party/ply"
+        ]
+      },
+      "outputs": {
+        "base": "third_party/blink/renderer/bindings",
+        "files": [
+          "web_idl_in_modules.pickle"
+        ],
+        "scan": []
+      },
+      "pythonpath": [
+        "third_party/blink/renderer/bindings/scripts",
+        "third_party/blink/renderer/build/scripts",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party/markupsafe",
+        "third_party/jinja2",
+        "third_party",
+        "tools"
+      ],
+      "timeout_sec": 1800,
+      "notes": "Upstream web_idl_in_modules action.",
+      "contract": {
+        "min_bytes": 1500000,
+        "contains": [
+          "web_idl"
+        ],
+        "magic_hex": "800495",
+        "expect": [
+          "web_idl_in_modules.pickle"
+        ],
+        "notes": "pickle protocol 4 frame header + 'web_idl' references; audited 3664493 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "collect_modules_for_testing",
+      "script": "third_party/blink/renderer/bindings/scripts/collect_idl_files.py",
+      "interpreter": "python3",
+      "args": [
+        "--idl_list_file",
+        "tools/codegen/idl_lists/modules_for_testing.txt",
+        "--component",
+        "modules",
+        "--for_testing",
+        "--output",
+        "@stage@/third_party/blink/renderer/bindings/web_idl_in_modules_for_testing.pickle"
+      ],
+      "deps": [],
+      "inputs": {
+        "files": [],
+        "resolve_list": "tools/codegen/idl_lists/modules_for_testing.txt",
+        "list_extra_files": [],
+        "tool_dirs": [
+          "third_party/blink/renderer/bindings/scripts",
+          "tools/idl_parser",
+          "third_party/ply"
+        ]
+      },
+      "outputs": {
+        "base": "third_party/blink/renderer/bindings",
+        "files": [
+          "web_idl_in_modules_for_testing.pickle"
+        ],
+        "scan": []
+      },
+      "pythonpath": [
+        "third_party/blink/renderer/bindings/scripts",
+        "third_party/blink/renderer/build/scripts",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party/markupsafe",
+        "third_party/jinja2",
+        "third_party",
+        "tools"
+      ],
+      "timeout_sec": 1800,
+      "notes": "Upstream web_idl_in_modules_for_testing action. No generated inputs (upstream adds none).",
+      "contract": {
+        "min_bytes": 20000,
+        "contains": [
+          "web_idl"
+        ],
+        "magic_hex": "800495",
+        "expect": [
+          "web_idl_in_modules_for_testing.pickle"
+        ],
+        "notes": "pickle protocol 4 frame header + 'web_idl' references; audited 37797 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "web_idl_database",
+      "script": "third_party/blink/renderer/bindings/scripts/build_web_idl_database.py",
+      "interpreter": "python3",
+      "args": [
+        "--output",
+        "@stage@/third_party/blink/renderer/bindings/web_idl_database.pickle",
+        "--runtime_enabled_features",
+        "third_party/blink/renderer/platform/runtime_enabled_features.json5",
+        "--",
+        "@gen@/third_party/blink/renderer/bindings/web_idl_in_core.pickle",
+        "@gen@/third_party/blink/renderer/bindings/web_idl_in_core_for_testing.pickle",
+        "@gen@/third_party/blink/renderer/bindings/web_idl_in_modules.pickle",
+        "@gen@/third_party/blink/renderer/bindings/web_idl_in_modules_for_testing.pickle"
+      ],
+      "deps": [
+        "collect_core",
+        "collect_core_for_testing",
+        "collect_modules",
+        "collect_modules_for_testing"
+      ],
+      "inputs": {
+        "files": [
+          "third_party/blink/renderer/platform/runtime_enabled_features.json5",
+          "gen/third_party/blink/renderer/bindings/web_idl_in_core.pickle",
+          "gen/third_party/blink/renderer/bindings/web_idl_in_core_for_testing.pickle",
+          "gen/third_party/blink/renderer/bindings/web_idl_in_modules.pickle",
+          "gen/third_party/blink/renderer/bindings/web_idl_in_modules_for_testing.pickle"
+        ],
+        "tool_dirs": [
+          "third_party/blink/renderer/bindings/scripts",
+          "third_party/pyjson5/src"
+        ]
+      },
+      "outputs": {
+        "base": "third_party/blink/renderer/bindings",
+        "files": [
+          "web_idl_database.pickle"
+        ],
+        "scan": []
+      },
+      "pythonpath": [
+        "third_party/blink/renderer/bindings/scripts",
+        "third_party/blink/renderer/build/scripts",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party/markupsafe",
+        "third_party/jinja2",
+        "third_party",
+        "tools"
+      ],
+      "timeout_sec": 1800,
+      "notes": "Upstream build_web_idl_database action: --output <db> --runtime_enabled_features <json5> -- <4 pickles>. Reads materialized pickles from gen/; writes to staging.",
+      "contract": {
+        "min_bytes": 5000000,
+        "contains": [
+          "web_idl"
+        ],
+        "magic_hex": "800495",
+        "expect": [
+          "web_idl_database.pickle"
+        ],
+        "notes": "pickle protocol 4 frame header + 'web_idl' references; audited 11682270 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "generate_bindings",
+      "script": "third_party/blink/renderer/bindings/scripts/generate_bindings.py",
+      "interpreter": "python3",
+      "args": [
+        "--web_idl_database",
+        "@gen@/third_party/blink/renderer/bindings/web_idl_database.pickle",
+        "--root_src_dir",
+        "@repo@",
+        "--root_gen_dir",
+        "@stage@",
+        "--output_reldir",
+        "core=third_party/blink/renderer/bindings/core/v8",
+        "--output_reldir",
+        "modules=third_party/blink/renderer/bindings/modules/v8",
+        "--single_process",
+        "async_iterator",
+        "callback_function",
+        "callback_interface",
+        "dictionary",
+        "enumeration",
+        "interface",
+        "namespace",
+        "observable_array",
+        "sync_iterator",
+        "typedef",
+        "union"
+      ],
+      "deps": [
+        "web_idl_database"
+      ],
+      "inputs": {
+        "files": [
+          "gen/third_party/blink/renderer/bindings/web_idl_database.pickle"
+        ],
+        "tool_dirs": [
+          "third_party/blink/renderer/bindings/scripts",
+          "third_party/mako/mako",
+          "third_party/jinja2",
+          "third_party/markupsafe"
+        ]
+      },
+      "outputs": {
+        "base": "third_party/blink/renderer/bindings",
+        "files": [],
+        "scan": [
+          "core/v8",
+          "modules/v8"
+        ]
+      },
+      "pythonpath": [
+        "third_party/blink/renderer/bindings/scripts",
+        "third_party/blink/renderer/build/scripts",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party/markupsafe",
+        "third_party/jinja2",
+        "third_party",
+        "tools"
+      ],
+      "timeout_sec": 3600,
+      "notes": "Single generate_bindings.py invocation with all 11 upstream task classes (the exact invocation proven end-to-end: 5,859 C++ files). Upstream GN splits this into 11 actions; because every task reads the SAME database pickle, per-task caching would not add incremental hits without per-task databases, so MW keeps one task with full CAS/state/materialization. Splitting can be revisited with diff-based output attribution.",
+      "contract": {
+        "min_files": 5856,
+        "min_bytes": 500,
+        "contains": [
+          "DO NOT EDIT",
+          "generate_bindings.py"
+        ],
+        "notes": "5856/5856 audited files carry the generator's own 'DO NOT EDIT ... generate_bindings.py' banner; smallest audited file 703 B (init_idl_interfaces_for_testing.cc). MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "validate_web_idl",
+      "script": "third_party/blink/renderer/bindings/scripts/validate_web_idl.py",
+      "interpreter": "python3",
+      "args": [
+        "--web_idl_database",
+        "@gen@/third_party/blink/renderer/bindings/web_idl_database.pickle",
+        "--idl_syntax_known_issues",
+        "third_party/blink/renderer/bindings/idl_syntax_known_issues.txt",
+        "--output",
+        "@stage@/third_party/blink/renderer/bindings/validate_web_idl_results.txt"
+      ],
+      "deps": [
+        "web_idl_database"
+      ],
+      "inputs": {
+        "files": [
+          "third_party/blink/renderer/bindings/idl_syntax_known_issues.txt",
+          "gen/third_party/blink/renderer/bindings/web_idl_database.pickle"
+        ],
+        "tool_dirs": [
+          "third_party/blink/renderer/bindings/scripts"
+        ]
+      },
+      "outputs": {
+        "base": "third_party/blink/renderer/bindings",
+        "files": [
+          "validate_web_idl_results.txt"
+        ],
+        "scan": []
+      },
+      "pythonpath": [
+        "third_party/blink/renderer/bindings/scripts",
+        "third_party/blink/renderer/build/scripts",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party/markupsafe",
+        "third_party/jinja2",
+        "third_party",
+        "tools"
+      ],
+      "timeout_sec": 600,
+      "notes": "Upstream validate_web_idl action. Results must contain 'No new error' (checked by mw codegen-verify callers / CI).",
+      "contract": {
+        "min_bytes": 300,
+        "contains": [
+          "This file was created just for the purpose",
+          "Command line arguments:"
+        ],
+        "expect": [
+          "validate_web_idl_results.txt"
+        ],
+        "notes": "validator result file: upstream header comment + 'Command line arguments:' section; audited 398 B. This generator IS the WebIDL chain's validator. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    }
+  ]
+}

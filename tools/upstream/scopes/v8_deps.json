@@ -1,0 +1,28 @@
+{
+  "name": "v8-base-platform-strings-deps",
+  "description": "MW-6c: the ACTUAL external dependencies for compiling V8 15.8 src/base/platform + src/strings translation units on the host (determined empirically with -fsyntax-only per TU, not theoretically). Pinned identically in V8's DEPS (v8/v8@b601a2347f005e8bfadd32f285df97ffba5cf1bd) and Chromium's DEPS (chromium@1de57fa1972): googletest_revision 0b656495436f57212be8700794a3d5fb14000c5f. V8's platform.h includes 'testing/gtest/include/gtest/gtest_prod.h' — in Chromium that is a tiny forwarding header into third_party/googletest/src/googletest/include (restored here too, both with blob-SHA provenance). Already in the tree from Phase-1 provenance-verified restores and empirically sufficient: third_party/abseil-cpp (absl/numeric/int128.h, absl/synchronization/mutex.h, absl/time/time.h), third_party/highway/src (hwy/highway.h), third_party/simdutf (simdutf.h), v8/third_party/utf8-decoder, v8/third_party/rapidhash-v8, build/build_config.h. Deferred with reasons (PROGRESS.md cycle 8): ICU (only v8/src/strings/char-predicates.cc includes unicode/uchar.h; third_party/icu is an empty husk) and V8 metagen-generated headers (instance-types.h — needs v8/tools/metagen wired into MW codegen first).",
+  "repo": "google/googletest",
+  "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+  "upstream_versions": {
+    "googletest": "0b656495436f57212be8700794a3d5fb14000c5f (googletest_revision in BOTH chromium DEPS and v8 DEPS @ b601a234)",
+    "chromium": "1de57fa19722fa6d6841d4f596c394d015580656 (chromium 158.0.8127.89)"
+  },
+  "licenses": {
+    "googletest": "BSD-3-Clause (third_party/googletest/src/googletest/LICENSE)",
+    "chromium_testing_gtest": "BSD-3-style Chromium license header (per-file)"
+  },
+  "paths": [
+    {
+      "path": "googletest/include",
+      "dest": "third_party/googletest/src/googletest/include",
+      "note": "gtest/gmock headers at the DEPS-pinned revision; the v8 TUs need gtest/gtest_prod.h (self-contained FRIEND_TEST macros)"
+    },
+    {
+      "path": "testing/gtest/include",
+      "repo": "chromium/chromium",
+      "ref": "1de57fa19722fa6d6841d4f596c394d015580656",
+      "dest": "testing/gtest/include",
+      "note": "Chromium's forwarding headers (testing/gtest/include/gtest/gtest_prod.h -> third_party/googletest/src/googletest/include/gtest/gtest_prod.h); part of chromium src, restored verbatim"
+    }
+  ]
+}

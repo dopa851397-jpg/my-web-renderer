@@ -1,0 +1,621 @@
+{
+  "schema": "mw-codegen-registry-v1",
+  "description": [
+    "MW-3 mojom codegen registry (catalog + first wired target).",
+    "",
+    "WIRED (enabled) — the //mojo/public/mojom/base target chain, mirroring",
+    "the upstream mojom() template invocations from",
+    "//mojo/public/tools/bindings/mojom.gni and",
+    "//mojo/public/tools/bindings/BUILD.gn at chromium@1de57fa19722fa6d6841d4f596c394d015580656:",
+    "  mojom_precompile_cpp_templates  (BUILD.gn action precompile_cpp_templates)",
+    "  mojom_parse_base                (mojom.gni parser action, mojom_parser.py)",
+    "  mojom_cpp_message_ids           (mojom.gni generator_cpp_message_ids action)",
+    "  mojom_cpp_shared                (mojom.gni generator_shared action)",
+    "  mojom_generate_base_cpp         (mojom.gni main generator action, -g c++)",
+    "",
+    "CATALOG (enabled=false) — every other upstream mojom generator is",
+    "registered with a neutral description of its inputs/outputs so nothing is",
+    "silently dropped (no generator is removed without proof it is unneeded).",
+    "They are described, audited via `mw codegen-plan`, and never executed",
+    "until wired.",
+    "",
+    "NEUTRAL ADAPTATIONS (documented, semantics-preserving; no GN/Ninja logic",
+    "ported): upstream rebases every path against the out dir (root_build_dir)",
+    "and shares one root_gen_dir between the parser and generator actions.",
+    "MW instead runs each generator in its own staging dir with cwd=repo root:",
+    "  -d \"\" + repo-relative --filelist entries  ==  upstream -d <source-root>",
+    "     (RelativePath resolves inputs against cwd; startswith('') is universal)",
+    "  -I .                                     ==  upstream -I //",
+    "  stage_copy mirrors the parser's <x>-module outputs from gen/ into the",
+    "     generator's staging tree  ==  upstream shared root_gen_dir",
+    "  --check-imports is omitted: it consumes a GN-generated build_metadata",
+    "     file that does not exist outside GN (import checking is disabled,",
+    "     everything else runs verbatim).",
+    "",
+    "Placeholders: @repo@ @gen@ @stage@ @mw@ @LIST@ (see mw_codegen.json)."
+  ],
+  "generators": [
+    {
+      "name": "mojom_precompile_cpp_templates",
+      "script": "mojo/public/tools/bindings/mojom_bindings_generator.py",
+      "interpreter": "python3",
+      "args": [
+        "-o",
+        "@stage@/mojo/public/tools/bindings",
+        "--use_bundled_pylibs",
+        "precompile",
+        "-g",
+        "c++"
+      ],
+      "deps": [],
+      "inputs": {
+        "files": [
+          "mojo/public/tools/bindings/mojom_bindings_generator.py"
+        ],
+        "tool_dirs": [
+          "mojo/public/tools/bindings",
+          "mojo/public/tools/mojom",
+          "third_party/jinja2",
+          "third_party/markupsafe",
+          "third_party/mako/mako"
+        ]
+      },
+      "outputs": {
+        "base": "mojo/public/tools/bindings",
+        "files": [
+          "cpp_templates.zip"
+        ],
+        "scan": []
+      },
+      "pythonpath": [
+        "third_party/jinja2",
+        "third_party/markupsafe",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party",
+        "mojo/public/tools/mojom",
+        "mojo/public/tools/bindings"
+      ],
+      "timeout_sec": 300,
+      "notes": "Upstream action precompile_cpp_templates (mojo/public/tools/bindings/BUILD.gn): jinja templates precompiled into cpp_templates.zip; the generate actions read it via --bytecode_path.",
+      "contract": {
+        "min_bytes": 500000,
+        "magic_hex": "504b0304",
+        "expect": [
+          "cpp_templates.zip"
+        ],
+        "notes": "zip local-file-header magic PK\\x03\\x04; audited 562634 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "mojom_parse_base",
+      "script": "mojo/public/tools/mojom/mojom_parser.py",
+      "interpreter": "python3",
+      "args": [
+        "--input-root",
+        "@repo@",
+        "--output-root",
+        "@stage@",
+        "--mojom-file-list",
+        "@LIST@"
+      ],
+      "deps": [],
+      "inputs": {
+        "files": [],
+        "resolve_list": "tools/codegen/mojom_lists/base.txt",
+        "list_extra_files": [],
+        "tool_dirs": [
+          "mojo/public/tools/mojom",
+          "third_party/ply"
+        ]
+      },
+      "outputs": {
+        "base": "mojo/public/mojom/base",
+        "files": [],
+        "scan": [
+          "."
+        ],
+        "scan_exclude": []
+      },
+      "pythonpath": [
+        "third_party/jinja2",
+        "third_party/markupsafe",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party",
+        "mojo/public/tools/mojom",
+        "mojo/public/tools/bindings"
+      ],
+      "timeout_sec": 300,
+      "notes": "Upstream parser action (mojom.gni): compiles each .mojom into <relpath>-module data. Upstream also passes --input-root <root_gen_dir> and --check-imports <build_metadata>; the gen root is unnecessary for base (no generated imports) and build_metadata is GN-only, so both are omitted (documented deviation). The 42 base mojoms come from tools/codegen/mojom_lists/base.txt (find -L mojo/public/mojom/base -name '*.mojom' at the pinned commit).",
+      "contract": {
+        "min_files": 42,
+        "min_bytes": 400,
+        "magic_hex": "800595",
+        "notes": "42 compiled parser modules (.mojom-module); leading bytes 80 05 95 = pickle protocol 5 frame header (empirically verified, Python 3.11 host); smallest audited 444 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "mojom_cpp_message_ids",
+      "script": "mojo/public/tools/bindings/mojom_bindings_generator.py",
+      "interpreter": "python3",
+      "args": [
+        "--use_bundled_pylibs",
+        "-o",
+        "@stage@",
+        "generate",
+        "-d",
+        "",
+        "-I",
+        ".",
+        "--bytecode_path",
+        "@gen@/mojo/public/tools/bindings",
+        "--filelist",
+        "@LIST@",
+        "--generate_non_variant_code",
+        "--generate_message_ids",
+        "-g",
+        "c++"
+      ],
+      "deps": [
+        "mojom_precompile_cpp_templates",
+        "mojom_parse_base"
+      ],
+      "inputs": {
+        "files": [],
+        "resolve_list": "tools/codegen/mojom_lists/base.txt",
+        "list_extra_files": [],
+        "tool_dirs": [
+          "mojo/public/tools/bindings",
+          "mojo/public/tools/mojom",
+          "third_party/jinja2",
+          "third_party/markupsafe",
+          "third_party/mako/mako"
+        ],
+        "stage_copy": [
+          "gen/mojo/public/mojom/base::mojo/public/mojom/base"
+        ]
+      },
+      "outputs": {
+        "base": "mojo/public/mojom/base",
+        "files": [],
+        "scan": [
+          "."
+        ],
+        "scan_exclude": [
+          "-module"
+        ]
+      },
+      "pythonpath": [
+        "third_party/jinja2",
+        "third_party/markupsafe",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party",
+        "mojo/public/tools/mojom",
+        "mojo/public/tools/bindings"
+      ],
+      "timeout_sec": 600,
+      "notes": "Upstream generator_cpp_message_ids action: per-mojom <base>-shared-message-ids.h. Upstream args order: common_generator_args + --filelist + --generate_non_variant_code --generate_message_ids -g c++; MW uses separate argv entries for --filelist (argparse-equivalent).",
+      "contract": {
+        "min_files": 546,
+        "min_bytes": 200,
+        "contains": [
+          "do not edit"
+        ],
+        "notes": "546/546 audited bindings carry the generator's 'do not edit' banner (exact case); smallest audited 251 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "mojom_cpp_shared",
+      "script": "mojo/public/tools/bindings/mojom_bindings_generator.py",
+      "interpreter": "python3",
+      "args": [
+        "--use_bundled_pylibs",
+        "-o",
+        "@stage@",
+        "generate",
+        "-d",
+        "",
+        "-I",
+        ".",
+        "--bytecode_path",
+        "@gen@/mojo/public/tools/bindings",
+        "--filelist",
+        "@LIST@",
+        "--generate_non_variant_code",
+        "-g",
+        "c++"
+      ],
+      "deps": [
+        "mojom_precompile_cpp_templates",
+        "mojom_parse_base"
+      ],
+      "inputs": {
+        "files": [],
+        "resolve_list": "tools/codegen/mojom_lists/base.txt",
+        "list_extra_files": [],
+        "tool_dirs": [
+          "mojo/public/tools/bindings",
+          "mojo/public/tools/mojom",
+          "third_party/jinja2",
+          "third_party/markupsafe",
+          "third_party/mako/mako"
+        ],
+        "stage_copy": [
+          "gen/mojo/public/mojom/base::mojo/public/mojom/base"
+        ]
+      },
+      "outputs": {
+        "base": "mojo/public/mojom/base",
+        "files": [],
+        "scan": [
+          "."
+        ],
+        "scan_exclude": [
+          "-module"
+        ]
+      },
+      "pythonpath": [
+        "third_party/jinja2",
+        "third_party/markupsafe",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party",
+        "mojo/public/tools/mojom",
+        "mojo/public/tools/bindings"
+      ],
+      "timeout_sec": 600,
+      "notes": "Upstream generator_shared action: per-mojom -data-view.h, -features.h, -params-data.h, -send-validation.h, -shared-internal.h, -shared.cc, -shared.h.",
+      "contract": {
+        "min_files": 546,
+        "min_bytes": 200,
+        "contains": [
+          "do not edit"
+        ],
+        "notes": "546/546 audited bindings carry the 'do not edit' banner; smallest audited 251 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "mojom_generate_base_cpp",
+      "script": "mojo/public/tools/bindings/mojom_bindings_generator.py",
+      "interpreter": "python3",
+      "args": [
+        "--use_bundled_pylibs",
+        "-o",
+        "@stage@",
+        "generate",
+        "-d",
+        "",
+        "-I",
+        ".",
+        "--bytecode_path",
+        "@gen@/mojo/public/tools/bindings",
+        "--filelist",
+        "@LIST@",
+        "-g",
+        "c++"
+      ],
+      "deps": [
+        "mojom_precompile_cpp_templates",
+        "mojom_parse_base"
+      ],
+      "inputs": {
+        "files": [],
+        "resolve_list": "tools/codegen/mojom_lists/base.txt",
+        "list_extra_files": [],
+        "tool_dirs": [
+          "mojo/public/tools/bindings",
+          "mojo/public/tools/mojom",
+          "third_party/jinja2",
+          "third_party/markupsafe",
+          "third_party/mako/mako"
+        ],
+        "stage_copy": [
+          "gen/mojo/public/mojom/base::mojo/public/mojom/base"
+        ]
+      },
+      "outputs": {
+        "base": "mojo/public/mojom/base",
+        "files": [],
+        "scan": [
+          "."
+        ],
+        "scan_exclude": [
+          "-module"
+        ]
+      },
+      "pythonpath": [
+        "third_party/jinja2",
+        "third_party/markupsafe",
+        "third_party/mako/mako",
+        "third_party/pyjson5/src",
+        "third_party",
+        "mojo/public/tools/mojom",
+        "mojo/public/tools/bindings"
+      ],
+      "timeout_sec": 600,
+      "notes": "Upstream main generator action (-g c++): per-mojom <base>.h, <base>.cc, <base>-forward.h, <base>-import-headers.h, <base>-test-utils.h. Upstream also passes --typemap when the target has type mappings; base has none (verified: generation succeeds without it).",
+      "contract": {
+        "min_files": 546,
+        "min_bytes": 200,
+        "contains": [
+          "do not edit"
+        ],
+        "notes": "546/546 audited bindings carry the 'do not edit' banner; smallest audited 251 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+      }
+    },
+    {
+      "name": "mojom_precompile_java_templates",
+      "enabled": false,
+      "script": "mojo/public/tools/bindings/mojom_bindings_generator.py",
+      "interpreter": "python3",
+      "args": [
+        "-o",
+        "@gen@/mojo/public/tools/bindings",
+        "--use_bundled_pylibs",
+        "precompile",
+        "-g",
+        "java"
+      ],
+      "deps": [],
+      "inputs": {
+        "files": [
+          "mojo/public/tools/bindings/mojom_bindings_generator.py"
+        ],
+        "tool_dirs": [
+          "mojo/public/tools/bindings",
+          "third_party/jinja2"
+        ]
+      },
+      "outputs": {
+        "base": "mojo/public/tools/bindings",
+        "files": [
+          "java_templates.zip"
+        ],
+        "scan": []
+      },
+      "pythonpath": [],
+      "timeout_sec": 300,
+      "notes": "CATALOG. Upstream action precompile_java_templates (BUILD.gn). Java bindings serve Android/WebView; the desktop engine target does not consume them. Registered per the no-removal-without-proof rule; wire if a Java consumer appears."
+    },
+    {
+      "name": "mojom_precompile_js_templates",
+      "enabled": false,
+      "script": "mojo/public/tools/bindings/mojom_bindings_generator.py",
+      "interpreter": "python3",
+      "args": [
+        "-o",
+        "@gen@/mojo/public/tools/bindings",
+        "--use_bundled_pylibs",
+        "precompile",
+        "-g",
+        "javascript"
+      ],
+      "deps": [],
+      "inputs": {
+        "files": [
+          "mojo/public/tools/bindings/mojom_bindings_generator.py"
+        ],
+        "tool_dirs": [
+          "mojo/public/tools/bindings",
+          "third_party/jinja2"
+        ]
+      },
+      "outputs": {
+        "base": "mojo/public/tools/bindings",
+        "files": [
+          "js_templates.zip"
+        ],
+        "scan": []
+      },
+      "pythonpath": [],
+      "timeout_sec": 300,
+      "notes": "CATALOG. Upstream action precompile_js_templates. JS mojom bindings feed WebUI-style JS consumers; our JS bindings come from WebIDL/bind_gen (V8). Candidate for later if a mojom-JS consumer is added."
+    },
+    {
+      "name": "mojom_precompile_ts_templates",
+      "enabled": false,
+      "script": "mojo/public/tools/bindings/mojom_bindings_generator.py",
+      "interpreter": "python3",
+      "args": [
+        "-o",
+        "@gen@/mojo/public/tools/bindings",
+        "--use_bundled_pylibs",
+        "precompile",
+        "-g",
+        "typescript"
+      ],
+      "deps": [],
+      "inputs": {
+        "files": [
+          "mojo/public/tools/bindings/mojom_bindings_generator.py"
+        ],
+        "tool_dirs": [
+          "mojo/public/tools/bindings",
+          "third_party/jinja2"
+        ]
+      },
+      "outputs": {
+        "base": "mojo/public/tools/bindings",
+        "files": [
+          "ts_templates.zip"
+        ],
+        "scan": []
+      },
+      "pythonpath": [],
+      "timeout_sec": 300,
+      "notes": "CATALOG. Upstream action precompile_ts_templates. TypeScript mojom bindings (WebUI frontend); not consumed by the C++ desktop engine."
+    },
+    {
+      "name": "mojom_type_mappings",
+      "enabled": false,
+      "script": "mojo/public/tools/bindings/generate_type_mappings.py",
+      "interpreter": "python3",
+      "args": [
+        "--output",
+        "@stage@/mojo/public/tools/bindings/type-mappings.h",
+        "--target",
+        "//mojo/public/mojom/base:base",
+        "--cpp-typemap-config",
+        "mojo/public/tools/bindings/parameters/cpp_typemap_config.json",
+        "--ts-typemap-config",
+        "mojo/public/tools/bindings/parameters/ts_typemap_config.json"
+      ],
+      "deps": [],
+      "inputs": {
+        "files": [
+          "mojo/public/tools/bindings/generate_type_mappings.py"
+        ],
+        "tool_dirs": [
+          "mojo/public/tools/bindings"
+        ]
+      },
+      "outputs": {
+        "base": "mojo/public/tools/bindings",
+        "files": [
+          "type-mappings.h"
+        ],
+        "scan": []
+      },
+      "pythonpath": [],
+      "timeout_sec": 300,
+      "notes": "CATALOG. Upstream type_mappings action (mojom.gni): aggregates per-dependency __type_mappings outputs into one config. The base target carries no custom typemaps (generation verified without --typemap); wire when a wired target declares typemaps. Exact config file names to be confirmed against parameters/ when wired."
+    },
+    {
+      "name": "mojom_generate_js",
+      "enabled": false,
+      "script": "mojo/public/tools/bindings/mojom_bindings_generator.py",
+      "interpreter": "python3",
+      "args": [
+        "--use_bundled_pylibs",
+        "-o",
+        "@stage@",
+        "generate",
+        "-d",
+        "",
+        "-I",
+        ".",
+        "--bytecode_path",
+        "@gen@/mojo/public/tools/bindings",
+        "--filelist",
+        "@LIST@",
+        "-g",
+        "javascript"
+      ],
+      "deps": [
+        "mojom_precompile_js_templates"
+      ],
+      "inputs": {
+        "files": [],
+        "resolve_list": "tools/codegen/mojom_lists/base.txt",
+        "tool_dirs": [
+          "mojo/public/tools/bindings"
+        ]
+      },
+      "outputs": {
+        "base": "mojo/public/mojom/base",
+        "files": [],
+        "scan": [
+          "."
+        ],
+        "scan_exclude": [
+          "-module"
+        ]
+      },
+      "pythonpath": [],
+      "timeout_sec": 600,
+      "notes": "CATALOG. Upstream generator_js action (mojom.gni ~line 1946): per-mojom JS module bindings (mojom.js / lite variants). Depends on the JS templates precompile catalog entry above. Not wired: no JS mojom consumer in the desktop engine yet."
+    },
+    {
+      "name": "mojom_generate_ts",
+      "enabled": false,
+      "script": "mojo/public/tools/bindings/mojom_bindings_generator.py",
+      "interpreter": "python3",
+      "args": [
+        "--use_bundled_pylibs",
+        "-o",
+        "@stage@",
+        "generate",
+        "-d",
+        "",
+        "-I",
+        ".",
+        "--bytecode_path",
+        "@gen@/mojo/public/tools/bindings",
+        "--filelist",
+        "@LIST@",
+        "-g",
+        "typescript"
+      ],
+      "deps": [
+        "mojom_precompile_ts_templates"
+      ],
+      "inputs": {
+        "files": [],
+        "resolve_list": "tools/codegen/mojom_lists/base.txt",
+        "tool_dirs": [
+          "mojo/public/tools/bindings"
+        ]
+      },
+      "outputs": {
+        "base": "mojo/public/mojom/base",
+        "files": [],
+        "scan": [
+          "."
+        ],
+        "scan_exclude": [
+          "-module"
+        ]
+      },
+      "pythonpath": [],
+      "timeout_sec": 600,
+      "notes": "CATALOG. Upstream generator_ts action (mojom.gni ~line 2119): TypeScript definitions for WebUI frontends. Not wired."
+    },
+    {
+      "name": "mojom_generate_java",
+      "enabled": false,
+      "script": "mojo/public/tools/bindings/mojom_bindings_generator.py",
+      "interpreter": "python3",
+      "args": [
+        "--use_bundled_pylibs",
+        "-o",
+        "@stage@",
+        "generate",
+        "-d",
+        "",
+        "-I",
+        ".",
+        "--bytecode_path",
+        "@gen@/mojo/public/tools/bindings",
+        "--filelist",
+        "@LIST@",
+        "-g",
+        "java"
+      ],
+      "deps": [
+        "mojom_precompile_java_templates"
+      ],
+      "inputs": {
+        "files": [],
+        "resolve_list": "tools/codegen/mojom_lists/base.txt",
+        "tool_dirs": [
+          "mojo/public/tools/bindings"
+        ]
+      },
+      "outputs": {
+        "base": "mojo/public/mojom/base",
+        "files": [],
+        "scan": [
+          "."
+        ],
+        "scan_exclude": [
+          "-module"
+        ]
+      },
+      "pythonpath": [],
+      "timeout_sec": 600,
+      "notes": "CATALOG. Upstream java_generator action (mojom.gni ~line 1837) + srcjar zip action (~line 1877, //build/android/gyp/zip.py — not present in this tree). Android/WebView only; not wired."
+    }
+  ]
+}

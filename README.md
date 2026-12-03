@@ -2,7 +2,20 @@
 
 مستودع مصدري مبني على **Chromium 158.0.8127.89** (`1de57fa19722fa6d6841d4f596c394d015580656`) / V8 **15.8.62.31**، مُعدّ ليكون قاعدة **Runtime مستقل لتشغيل تطبيقات الويب الحديثة** (React, Vue, Angular, Svelte, Next.js, Nuxt, SolidJS, Astro, Web Components, Canvas/WebGL/WebGPU) **دون واجهة متصفح تقليدية** (لا تبويبات، لا شريط عنوان، لا إشارات، لا سجل تصفح). المشروع موجّه مستقبلاً لبناء **Ultra Desktop Framework**.
 
-> **حالة هذه المهمة:** فحص + تنظيف + استكمال مكونات + توثيق. **لم يُنفّذ أي Build أو Compile، ولم يُنشأ نظام بناء بديل، ولم تُنتج ملفات تنفيذية.** أُزيلت منظومة بناء Chromium بالكامل.
+> **حالة هذه المهمة:** فحص + تنظيف + استكمال مكونات + توثيق، ثم **نظام
+> البناء الموحد MW (v0.4.0)**: أُزيلت منظومة بناء Chromium بالكامل ولا يوجد
+> أي نظام بناء بديل — MW يملك الآن سلسلة توليد WebIDL/mojom/buildflags
+> (‏`mw codegen`)، **وبعقود مخرجات مدققة لكل مولّد (MW-6d)**، **ويترجم ويربط ويشغّل فعليًا** أهداف C++ حقيقية
+> (‏`mw build`): أهداف العرض (‏`examples/hello_mw`) **وأول كود محرك
+> حقيقي — وحدات من V8 15.8: ‏`v8_base` + `v8_platform` + `v8_strings`
+> + الاعتماديات المشتقة تجريبيًا (‏`absl_sync` 38 TU، ‏`simdutf`،
+> googletest مستعاد blob-verified) وprobe بـ 27 فحصًا VERIFIED —
+> MW-6b/6c، مع **عقود مخرجات مدققة للتوليد (MW-6d)** و**مسار
+> Windows/MSVC مُجهَّز باختبارات CI (MW-7 — بلا أي ادعاء بناء محلي)**. شجرة
+> Chromium نفسها (Blink/base) **لم تُبنَ بعد** — جدار مكتبة C++23 على هذا
+> المضيف موثق بصدق (PROGRESS.md دورة 6)، والتقدم نحو Blink/V8 الكامل يمر
+> عبر V8 أولًا. التفاصيل في [`BUILD_SYSTEM.md`](BUILD_SYSTEM.md)
+> و[`PROGRESS.md`](PROGRESS.md).
 
 ---
 
@@ -18,9 +31,13 @@
 | [`RUNTIME_ARCHITECTURE.md`](RUNTIME_ARCHITECTURE.md) | التصور المعماري للـ Runtime |
 | [`WEB_PLATFORM_SUPPORT.md`](WEB_PLATFORM_SUPPORT.md) | مصفوفة دعم واجهات الويب |
 | [`BUILD_SYSTEM_REMOVAL.md`](BUILD_SYSTEM_REMOVAL.md) | توثيق إزالة منظومة بناء Chromium |
+| [`CODEGEN.md`](CODEGEN.md) | حالة سلسلة توليد WebIDL/Codegen (مستعادة + مُشغّلة + متحقق منها) |
+| [`BUILD_SYSTEM.md`](BUILD_SYSTEM.md) | نظام البناء الموحد MW: المبدأ، الوضع الحالي (v0.4.0)، المسار، الحدود |
+| [`tools/mw/`](tools/mw/) | ثنائي MW (C++17 بلا تبعيات): plan/fingerprint/doctor/codegen/build + الاختبارات |
+| [`PROGRESS.md`](PROGRESS.md) | سجل دورات العمل (سجل حي) |
 | [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) | تراخيص المكونات والمكتبات |
 | [`docs/logs/`](docs/logs/) | السجلات الخام (JSON): حذف/إضافة/تنزيل/فحص |
-| [`docs/provenance/`](docs/provenance/) | لقطة DEPS الأصلية (مرجع الإصدارات) |
+| [`docs/provenance/`](docs/provenance/) | لقطة DEPS الأصلية + سجلات استعادة متحقق منها (blob SHA-1/sha256) |
 
 ### وثائق التقليم السابق (خط الأساس — محفوظة للسجل التاريخي)
 `KEEP_ROOTS.md`, `DOWNLOADS.md`, `NEEDED_DEPS.md`, `CUT_DEPS.md`, `REACHABLE.txt`, `UNREACHABLE.txt`, `REMOVED.txt`, `MISSING_INCLUDES.txt`.

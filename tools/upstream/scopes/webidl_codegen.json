@@ -1,0 +1,33 @@
+{
+  "name": "webidl-codegen-toolchain",
+  "description": "Restore the WebIDL/Codegen toolchain removed in Phase 1 (category chromium_codegen in docs/logs/removal_log.json) plus its vendored Python dependencies (mako, pyjson5, ply) and V8 metagen, from pinned upstream commits. Verified by git blob SHA-1 per file; provenance recorded in docs/provenance/webidl_codegen_restore.json.",
+  "repo": "chromium/chromium",
+  "ref": "1de57fa19722fa6d6841d4f596c394d015580656",
+  "upstream_chromium_version": "158.0.8127.89",
+  "paths": [
+    "third_party/blink/renderer/bindings/scripts",
+    "third_party/blink/renderer/build/scripts",
+    "mojo/public/tools/bindings",
+    "mojo/public/tools/mojom",
+    "gpu/command_buffer/build_cmd_buffer_lib.py",
+    "third_party/mako",
+    "third_party/pyjson5",
+    "third_party/blink/renderer/core/sanitizer/builtins_generate_config.py",
+    "tools/idl_parser",
+    "third_party/ply",
+    {
+      "path": "tools/metagen",
+      "repo": "v8/v8",
+      "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+      "dest": "v8/tools/metagen",
+      "note": "v8_revision pin from docs/provenance/chromium-158.0.8127.89.DEPS.txt (tag 15.8.62.31); v8/ is a separate upstream repo"
+    },
+    {
+      "path": "tools/snapshot/compare_mksnapshot_output.py",
+      "repo": "v8/v8",
+      "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+      "dest": "v8/tools/snapshot/compare_mksnapshot_output.py"
+    }
+  ],
+  "exclusions_note": "BUILD.gn/*.gni/DEPS/OWNERS/DIR_METADATA/PRESUBMIT.py and other Chromium build-infrastructure/governance files are excluded by the fetcher (EXCLUDE_NAMES/EXCLUDE_SUFFIXES); .pydeps files ARE restored as dependency-graph data for MW."
+}

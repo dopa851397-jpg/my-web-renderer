@@ -1,0 +1,40 @@
+{
+ "counts": {
+  "restored": 1,
+  "unchanged": 1
+ },
+ "files": [
+  {
+   "blob": "e2eaf331655d1580d92fb49f74cec24fb7e0e438",
+   "bytes": 3507,
+   "mode": "100755",
+   "path": "base/allocator/partition_allocator/src/partition_alloc/write_buildflag_header.py",
+   "sha256": "7c21cf63a64a89c514cb8f32055feb9733fc3b569dce1f352c7b65814c251118",
+   "source": {
+    "ref": "1de57fa19722fa6d6841d4f596c394d015580656",
+    "repo": "chromium/chromium"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "8eda285cfdb77afd26264369ad542c9749ace848",
+   "bytes": 3676,
+   "mode": "100755",
+   "path": "build/write_buildflag_header.py",
+   "sha256": "49dec35d7ac295d0790b5de94e17b5042ed5624de6589d9bb69026377d7462eb",
+   "source": {
+    "ref": "1de57fa19722fa6d6841d4f596c394d015580656",
+    "repo": "chromium/chromium"
+   },
+   "status": "restored",
+   "verified": true
+  }
+ ],
+ "generated_utc": "2026-12-03T05:07:04Z",
+ "scope": "tools/upstream/scopes/buildflags.json",
+ "sources": [
+  "chromium/chromium@1de57fa19722fa6d6841d4f596c394d015580656"
+ ],
+ "tool": "tools/upstream/fetch_upstream.py"
+}

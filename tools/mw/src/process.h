@@ -1,0 +1,45 @@
+// Copyright 2026 The Ultra Desktop Framework Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// Minimal cross-platform process runner for MW.
+//
+// Platform status (honest):
+//   - POSIX (Linux/macOS): implemented (fork/exec + pipes + timeout).
+//   - Windows: returns kNotImplemented until MW-4 lands the CreateProcess
+//     backend (cl.exe response files, job objects). Design is platform-
+//     neutral; only this translation unit is platform-specific.
+
+#ifndef MW_SRC_PROCESS_H_
+#define MW_SRC_PROCESS_H_
+
+#include <map>
+#include <string>
+#include <vector>
+
+namespace mw {
+
+struct ProcessResult {
+  bool started = false;
+  int exit_code = -1;
+  bool timed_out = false;
+  std::string output;      // combined stdout+stderr
+  std::string error;       // spawn failure / not implemented
+  bool ok() const { return started && !timed_out && error.empty() && exit_code == 0; }
+};
+
+struct ProcessOptions {
+  std::string cwd;
+  std::map<std::string, std::string> env;  // additional/overridden env vars
+  int timeout_sec = 3600;
+};
+
+// Runs |argv| (argv[0] resolved via PATH when it contains no '/').
+ProcessResult RunProcess(const std::vector<std::string>& argv,
+                         const ProcessOptions& options);
+
+bool PlatformProcessSupported();
+
+}  // namespace mw
+
+#endif  // MW_SRC_PROCESS_H_

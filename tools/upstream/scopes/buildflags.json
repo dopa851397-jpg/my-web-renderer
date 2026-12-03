@@ -1,0 +1,14 @@
+{
+  "name": "buildflags-generator",
+  "description": "MW-6a: restore the upstream buildflags header generators. base/mojo/blink sources #include generated *buildflags.h headers (e.g. base/debug/debugging_buildflags.h, partition_alloc/buildflags.h); upstream produces them with write_buildflag_header.py scripts driven by the buildflag_header/pa_buildflag_header GN templates (the .gni files are build infrastructure, intentionally NOT restored; their invocation contracts are registered neutrally in MW's codegen registry). The scripts themselves are upstream code and are never modified. Verified by git blob SHA-1; provenance recorded in docs/provenance/buildflags_restore.json.",
+  "repo": "chromium/chromium",
+  "ref": "1de57fa19722fa6d6841d4f596c394d015580656",
+  "upstream_chromium_version": "158.0.8127.89",
+  "paths": [
+    "build/write_buildflag_header.py",
+    {
+      "path": "base/allocator/partition_allocator/src/partition_alloc/write_buildflag_header.py",
+      "note": "partition_alloc's own buildflags generator (pa_buildflag_header template in src/partition_alloc/buildflag_header.gni); emits PA_BUILDFLAG_INTERNAL_* — distinct from //build/write_buildflag_header.py"
+    }
+  ]
+}

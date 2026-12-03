@@ -1,0 +1,232 @@
+// Copyright 2026 The Ultra Desktop Framework Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+//
+// MW-4: the C/C++ compile & link backend inside MW.
+//
+// MW owns the whole build lifecycle: target discovery from a declarative
+// build manifest, toolchain discovery (MSVC cl.exe on Windows, clang++/g++
+// on host), per-object input stamping (source + flags + toolchain identity +
+// header dependency sets parsed from compiler-generated .d files), an object
+// workspace, CAS-backed object/output cache, incremental compilation (only
+// changed translation units recompile), static libraries, linking, and
+// diagnostics. External compilers/linkers are tools invoked BY MW — never a
+// second build system.
+//
+// Platform honesty (see BUILD_SYSTEM.md):
+//   - POSIX (gcc/clang): implemented and tested end-to-end on this host.
+//   - MSVC (cl.exe/lib.exe/link.exe): command shapes implemented per the
+//     documented MSVC conventions (response files, /showIncludes dep
+//     parsing); CANNOT be tested on this Linux host and is therefore NOT
+//     claimed as working until run on Windows (charter rule: never claim
+//     MSVC success without running it).
+
+#ifndef MW_SRC_COMPILE_H_
+#define MW_SRC_COMPILE_H_
+
+#include <map>
+#include <string>
+#include <vector>
+
+#include "cas.h"
+
+namespace mw {
+
+// ---------------------------------------------------------------- toolchain --
+
+struct Toolchain {
+  std::string kind;     // "msvc" | "clang" | "gcc"
+  std::string cxx;      // compiler binary (PATH-resolved name or abs path)
+  std::string archiver; // "ar" (POSIX) / "lib.exe" (MSVC)
+  std::string version;  // first line of the compiler's --version output
+
+  // Everything that can change compiled bytes: identity feeds every hash.
+  std::string identity() const { return kind + "|" + cxx + "|" + version; }
+  bool valid() const { return !kind.empty() && !cxx.empty(); }
+};
+
+// Discovery order: $MW_CXX override, then MSVC cl.exe (Windows only,
+// requires a Developer environment), then clang++, then g++.
+// |err| receives a human-readable reason on failure.
+bool DiscoverToolchain(std::string* err, Toolchain* out);
+
+// ------------------------------------------------------------------ manifest --
+
+struct BuildTarget {
+  std::string name;
+  std::string type;  // "executable" | "static_library"
+  std::vector<std::string> sources;  // repo-relative .cpp/.c files
+  std::vector<std::string> includes; // repo-relative -I dirs
+  std::vector<std::string> defines;  // -D entries (NAME or NAME=VALUE)
+  std::vector<std::string> deps;     // other targets (static libraries)
+  std::string std = "c++17";         // language standard
+};
+
+struct BuildManifest {
+  std::string schema;  // "mw-build-v1"
+  std::vector<BuildTarget> targets;
+  std::map<std::string, size_t> index;
+
+  bool LoadFile(const std::string& path, std::string* err);
+};
+
+// --------------------------------------------------------------------- state --
+
+struct ObjectState {
+  std::string source;      // repo-relative source path
+  std::string base_hash;   // sha256(source content + flags + toolchain)
+  std::string dep_hash;    // sha256 of the header set recorded in the .d
+  std::string dep_list_hash;  // sha256 of the .d file's dependency LIST itself
+                              // (catches header add/remove even when contents
+                              // are unchanged)
+  std::string obj_sha;     // CAS hash of the object file
+  std::string dep_file;    // path of the stored .d (under mw_root)
+  std::string dep_d_sha;   // CAS hash of the .d file content: dependency
+                           // verification still works when the disposable
+                           // workspace .d was deleted (objects + deps then
+                           // restore purely from CAS)
+};
+
+struct TargetState {
+  std::string status;        // "built" | "failed"
+  std::string toolchain;     // toolchain identity at build time
+  std::string inputs_hash;   // target-level stamp (see BuildEngine)
+  std::string output_sha;    // CAS hash of the archive/executable
+  std::string output_path;   // repo-relative materialized path
+  std::vector<ObjectState> objects;
+  long long duration_ms = 0;
+  std::string last_run_utc;
+  std::string command;       // last link/archive command line
+  std::string error;
+  std::string diagnostics;   // trimmed compiler diagnostics on failure
+};
+
+class BuildStateStore {
+ public:
+  std::string path;
+  std::map<std::string, TargetState> targets;
+
+  bool Load(const std::string& path);
+  bool Save(const std::string& path) const;
+};
+
+// -------------------------------------------------------------------- engine --
+
+struct BuildOptions {
+  std::string repo_root;
+  std::string out_dir;    // materialization root (default <repo_root>/out)
+  std::string mw_root;    // .mw dir: state + object workspace
+  std::string cas_root;   // shared CAS root (.mw-cache)
+  bool force = false;
+  int timeout_sec = 1800;
+};
+
+enum class BuildDecision {
+  kUpToDate,
+  kBuild,          // compile/link needed
+  kBuildForced,
+  kFailedPrev,     // retry after previous failure
+  kDepFailed,      // a dependency target did not build in this run
+  kInputMissing,
+  kNoState,
+};
+
+struct BuildPlanEntry {
+  std::string name;
+  BuildDecision decision = BuildDecision::kBuild;
+  std::string reason;
+  size_t sources_total = 0;
+  size_t sources_stale = 0;  // objects that would recompile
+};
+
+struct BuildResult {
+  std::string name;
+  bool ok = false;
+  bool ran = false;          // a compiler/archiver/linker ran in this build
+  std::vector<std::string> compiled;  // sources compiled this run
+  std::vector<std::string> reused;    // objects reused (workspace or CAS)
+  std::string output_path;             // repo-relative
+  long long duration_ms = 0;
+  std::string error;
+  std::string diagnostics;
+};
+
+struct BuildReport {
+  bool ok = false;
+  Toolchain toolchain;
+  std::vector<BuildPlanEntry> plan;
+  std::vector<BuildResult> results;
+  std::string state_path;
+};
+
+class BuildEngine {
+ public:
+  BuildEngine(const BuildManifest& manifest, const BuildOptions& options,
+              Cas* cas)
+      : manifest_(manifest), options_(std::move(options)), cas_(cas) {}
+
+  // Builds all targets (or |only|), in dependency order. Catalog semantics:
+  // a target whose dependency failed is never built nor reported up-to-date.
+  BuildReport Build(const BuildStateStore& prior, const std::string& only,
+                    bool write_state);
+
+  // Dry-run plan: what would build and why (no compiler invoked).
+  std::vector<BuildPlanEntry> PlanAll(const BuildStateStore& state) const;
+
+  // Discovers the toolchain if not already done (idempotent). Build() and
+  // the build-plan CLI call this; returns false with |err| when no compiler
+  // is available.
+  bool EnsureToolchain(std::string* err);
+
+  // Toolchain used by this engine instance (discovered at construction).
+  const Toolchain& toolchain() const { return toolchain_; }
+  bool toolchain_ok() const { return toolchain_.valid(); }
+  const std::string& toolchain_error() const { return toolchain_error_; }
+
+ private:
+  struct ObjectPlan {
+    ObjectState state;          // prior state (if any)
+    std::string source_abs;
+    std::string obj_path;       // workspace object path
+    std::string dep_path;       // workspace .d path
+    std::string base_hash;      // recomputed base hash
+    std::string dep_hash;       // recomputed dep-content hash ("" if no .d)
+    std::string dep_list_hash;  // recomputed dep-list hash ("" if no .d)
+    bool up_to_date = false;
+    std::string missing;        // human-readable missing-input reason
+  };
+
+  std::string BaseHash(const BuildTarget& t, const std::string& source_abs,
+                       const std::string& source_rel) const;
+  // Parses a GCC/clang .d file into (target, deps). Returns false on parse
+  // failure. Handles backslash-escaped spaces per makefile conventions.
+  static bool ParseDepFile(const std::string& path, std::string* target,
+                           std::vector<std::string>* deps);
+  // Hashes the dependency set listed in |dep_path| (content hashes of every
+  // listed file that exists; missing files make the hash reflect absence).
+  std::string DepSetHash(const std::string& dep_path) const;
+  std::string DepListHash(const std::string& dep_path) const;
+
+  bool CompileObject(const BuildTarget& t, const ObjectPlan& op,
+                     std::string* command_out, std::string* diagnostics_out);
+  bool ArchiveOrLink(const BuildTarget& t,
+                     const std::vector<std::string>& obj_paths,
+                     const std::vector<std::string>& dep_archives,
+                     const std::string& out_abs, std::string* command_out,
+                     std::string* diagnostics_out);
+  std::vector<std::string> CompileArgs(const BuildTarget& t,
+                                       const std::string& source_abs,
+                                       const std::string& obj_path,
+                                       const std::string& dep_path) const;
+  std::string OutputRelPath(const BuildTarget& t) const;
+
+  const BuildManifest& manifest_;
+  BuildOptions options_;
+  Cas* cas_;
+  Toolchain toolchain_;
+  std::string toolchain_error_;
+};
+
+}  // namespace mw
+
+#endif  // MW_SRC_COMPILE_H_

@@ -1,0 +1,3564 @@
+{
+ "name": "blink-missing-idls",
+ "description": "Restore IDL files missing from the pruned tree, per the authoritative static lists in upstream idl_in_core.gni / idl_in_modules.gni at the pinned commit (production + for_testing). Blob SHAs pre-resolved from the upstream git trees; each file re-verified on download. Provenance: docs/provenance/blink_missing_idls_restore.json",
+ "repo": "chromium/chromium",
+ "ref": "1de57fa19722fa6d6841d4f596c394d015580656",
+ "paths": [
+  {
+   "path": "third_party/blink/renderer/core",
+   "files": [
+    {
+     "path": "third_party/blink/renderer/core/html/fenced_frame/fence.idl",
+     "mode": "100644",
+     "sha": "23088e0ede9bea5a36f216a40d0ce271887a6512",
+     "size": 645
+    },
+    {
+     "path": "third_party/blink/renderer/core/html/fenced_frame/fence_event.idl",
+     "mode": "100644",
+     "sha": "ddfa9e48d52351dcb6390a85136cb3b6996fd557",
+     "size": 1507
+    },
+    {
+     "path": "third_party/blink/renderer/core/html/fenced_frame/fenced_frame_config.idl",
+     "mode": "100644",
+     "sha": "471a1cef1f0a556d3577befd3916bb054f3d5457",
+     "size": 669
+    },
+    {
+     "path": "third_party/blink/renderer/core/html/fenced_frame/html_fenced_frame_element.idl",
+     "mode": "100644",
+     "sha": "73a6000e2ccaede100a109a17d307994ce487ad3",
+     "size": 741
+    },
+    {
+     "path": "third_party/blink/renderer/core/html/forms/autofill_event.idl",
+     "mode": "100644",
+     "sha": "fefdf48529ab5618470efe27ab2334f8eec6453b",
+     "size": 581
+    },
+    {
+     "path": "third_party/blink/renderer/core/html/forms/autofill_field_data.idl",
+     "mode": "100644",
+     "sha": "2ddb6645ae821d907ee04e5e9150aa89bf15f481",
+     "size": 215
+    },
+    {
+     "path": "third_party/blink/renderer/core/html/forms/autofill_refill_callback.idl",
+     "mode": "100644",
+     "sha": "d0d633f9b7372518d797da7472fe0af5548f7137",
+     "size": 273
+    },
+    {
+     "path": "third_party/blink/renderer/core/inspector/dev_tools_host.idl",
+     "mode": "100644",
+     "sha": "aedae129bfb96f8bbcfbe2ddcb96afd399ead7ab",
+     "size": 2470
+    },
+    {
+     "path": "third_party/blink/renderer/core/inspector/inspector_overlay_host.idl",
+     "mode": "100644",
+     "sha": "d75e5e1a3e32f8f21bbc6708d9efbf336de8aa37",
+     "size": 1660
+    },
+    {
+     "path": "third_party/blink/renderer/core/mojo/test/mojo_interface_interceptor.idl",
+     "mode": "100644",
+     "sha": "c3876512462e2bbcdc360f45138b34366569575b",
+     "size": 1183
+    },
+    {
+     "path": "third_party/blink/renderer/core/mojo/test/mojo_interface_request_event.idl",
+     "mode": "100644",
+     "sha": "673b1e42256b55d7da7426f443d4f2ca29c73887",
+     "size": 390
+    },
+    {
+     "path": "third_party/blink/renderer/core/mojo/test/mojo_interface_request_event_init.idl",
+     "mode": "100644",
+     "sha": "2fc2f3816623413f12f347568052e1a281ca3cd5",
+     "size": 225
+    },
+    {
+     "path": "third_party/blink/renderer/core/preferences/preference_manager.idl",
+     "mode": "100644",
+     "sha": "ddd88bdb6e83c15ce6e3eba9f308dbe157ee88b7",
+     "size": 605
+    },
+    {
+     "path": "third_party/blink/renderer/core/preferences/preference_object.idl",
+     "mode": "100644",
+     "sha": "71f2b74ae904801fd9d76b8ec1729b849a4eb1a8",
+     "size": 671
+    },
+    {
+     "path": "third_party/blink/renderer/core/preferences/navigator_preferences.idl",
+     "mode": "100644",
+     "sha": "5f2b05ec4497aba02444ff6879483a66712767e2",
+     "size": 391
+    },
+    {
+     "path": "third_party/blink/renderer/core/dom/testing/internals_storage_access.idl",
+     "mode": "100644",
+     "sha": "92d18487e08b13b4117c1d9cd9520a9c0798ebfd",
+     "size": 365
+    },
+    {
+     "path": "third_party/blink/renderer/core/fetch/testing/internals_fetch.idl",
+     "mode": "100644",
+     "sha": "4a4525a962dcfc02f95d6383b83d4ad6303a077d",
+     "size": 285
+    },
+    {
+     "path": "third_party/blink/renderer/core/fetch/testing/worker_internals_fetch.idl",
+     "mode": "100644",
+     "sha": "561959d360b1752598741be3b49ecfbd88995a7f",
+     "size": 491
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/callback_function_test.idl",
+     "mode": "100644",
+     "sha": "4b00271370b5ee28f12d3c85d26e4bc86a4d07dd",
+     "size": 1146
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/dictionary_test.idl",
+     "mode": "100644",
+     "sha": "0f76eb2a50c8e9ad2878b07036aa3f144d3829a3",
+     "size": 614
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/garbage_collected_script_wrappable.idl",
+     "mode": "100644",
+     "sha": "d2f7497af1be86ad3ed6dc9832a6780e657e56a3",
+     "size": 233
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/gc_observation.idl",
+     "mode": "100644",
+     "sha": "7f4906656b4d6ea164c51398be22d06e86dd5a7e",
+     "size": 1826
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/hit_test_layer_rect.idl",
+     "mode": "100644",
+     "sha": "da6befb33c4c9348ac76e5e7a35289000511e5ea",
+     "size": 1914
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/hit_test_layer_rect_list.idl",
+     "mode": "100644",
+     "sha": "8a1e9a00fffe13a1d458f8060544e293183791b4",
+     "size": 1700
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/internal_dictionary.idl",
+     "mode": "100644",
+     "sha": "939bda6b87881398a2ddd9d63679673299c6eff7",
+     "size": 1479
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/internal_dictionary_derived.idl",
+     "mode": "100644",
+     "sha": "c2a3e39c08531b8fdf264241087dedc62d643007",
+     "size": 362
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/internal_dictionary_derived_derived.idl",
+     "mode": "100644",
+     "sha": "2cd704639819817c9fc25c652038de3703be01b9",
+     "size": 263
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/internal_settings.idl",
+     "mode": "100644",
+     "sha": "55dd608965918b33f8ca58c6686aebf1b2aa0c52",
+     "size": 3120
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/internals.idl",
+     "mode": "100644",
+     "sha": "845f7e042e2e9876fa10e26068cb49f3627d84b2",
+     "size": 23297
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/internals_cookie.idl",
+     "mode": "100644",
+     "sha": "7a24972bebb3d84309be7720cb243085f4883c63",
+     "size": 487
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/internals_delete_all_cookies.idl",
+     "mode": "100644",
+     "sha": "e94392622b4e20aea8c2c2a779700f042c489d59",
+     "size": 291
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/internals_get_all_cookies.idl",
+     "mode": "100644",
+     "sha": "912e0b228014827b0c5715ac010189f7edb715b8",
+     "size": 419
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/internals_get_named_cookie.idl",
+     "mode": "100644",
+     "sha": "5fa0ec0badec3ee6afb38b850c3a274dd2583c3d",
+     "size": 445
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/internals_select_file_dialog.idl",
+     "mode": "100644",
+     "sha": "cb316e3ce57ae4aa6cb300e5072c6d1c5ad99bf5",
+     "size": 621
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/internals_ukm_recorder.idl",
+     "mode": "100644",
+     "sha": "0537901f21b87ac2b792c64658eb92e6cdb7d813",
+     "size": 426
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/origin_trials_test.idl",
+     "mode": "100644",
+     "sha": "3f8d8fd9e596125733c0bb49454c6dd5dc560ff6",
+     "size": 3419
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/origin_trials_test_dictionary.idl",
+     "mode": "100644",
+     "sha": "8f8a4485325ae845d64f61adabe91d277445050b",
+     "size": 295
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/origin_trials_test_partial.idl",
+     "mode": "100644",
+     "sha": "aed312a40e0456a738c49bc6e6811fb3bda41eb3",
+     "size": 790
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/origin_trials_test_window.idl",
+     "mode": "100644",
+     "sha": "e27c8cb36e6bedf405a7354d37bc1823377233bd",
+     "size": 324
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/nadc_attribute_test.idl",
+     "mode": "100644",
+     "sha": "59b6966671c785246cc079fd76ce5f85ff2ae5ea",
+     "size": 358
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/pass_as_span_test.idl",
+     "mode": "100644",
+     "sha": "cd34f254078e7c840ae212592b8695c669d29e38",
+     "size": 1059
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/record_test.idl",
+     "mode": "100644",
+     "sha": "7221441537ddaf72dab11fb09b16c214160f47e9",
+     "size": 1272
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/sequence_test.idl",
+     "mode": "100644",
+     "sha": "6a498f589f3c17687f4647079de3aef125d5cb7f",
+     "size": 977
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/static_selection.idl",
+     "mode": "100644",
+     "sha": "4ce3f31546d3fbdf1ac500788a2ce978791b1c3a",
+     "size": 401
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/type_conversions.idl",
+     "mode": "100644",
+     "sha": "9d1cc2eb1502220119d8337107e8c356d45869e0",
+     "size": 3099
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/union_types_test.idl",
+     "mode": "100644",
+     "sha": "285f4a7e5a5996c6e490af920d4872c929a8c142",
+     "size": 1245
+    },
+    {
+     "path": "third_party/blink/renderer/core/testing/worker_internals.idl",
+     "mode": "100644",
+     "sha": "9d1ea79cfb0c5c9660a37d385961a3f7e332f974",
+     "size": 855
+    }
+   ]
+  },
+  {
+   "path": "third_party/blink/renderer/modules",
+   "files": [
+    {
+     "path": "third_party/blink/renderer/modules/ad_auction/ad_auction_data_config.idl",
+     "mode": "100644",
+     "sha": "4f5c8c75feff1ad4fdfb52062d98c38b59a0449d",
+     "size": 1475
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ad_auction/ad_request_config.idl",
+     "mode": "100644",
+     "sha": "66413f619c26f44c7af0871b92f86eb90da6b824",
+     "size": 880
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ad_auction/ads.idl",
+     "mode": "100644",
+     "sha": "c81dc2585b5efe79c0c2a1c11fa01f64a571b4d5",
+     "size": 299
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ad_auction/auction_ad.idl",
+     "mode": "100644",
+     "sha": "036d625d470f21c1ed05ef653b5dec4e16fb16c2",
+     "size": 871
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ad_auction/auction_ad_config.idl",
+     "mode": "100644",
+     "sha": "e04e5d79a724372fe432fb18f8224211fa338f31",
+     "size": 4135
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ad_auction/auction_ad_interest_group.idl",
+     "mode": "100644",
+     "sha": "0d838fdc57bb63c63509a2cb0d996c7d7d428196",
+     "size": 2917
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ad_auction/navigator_auction.idl",
+     "mode": "100644",
+     "sha": "cd8239b82f999c5b0352306117ba77a349de6ba3",
+     "size": 3143
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ad_auction/protected_audience.idl",
+     "mode": "100644",
+     "sha": "652366b816503c65171978c4a17b07c3835494c6",
+     "size": 279
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ad_auction/storage_interest_group.idl",
+     "mode": "100644",
+     "sha": "0124f3257628fec86eb6767f9836e441611deda6",
+     "size": 867
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/availability.idl",
+     "mode": "100644",
+     "sha": "2a487750222ac9307c9f3ed3c389751bdd61e98f",
+     "size": 422
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/create_monitor.idl",
+     "mode": "100644",
+     "sha": "5fc5f85d857f8a31ec6e8bb4c06fe3e5d7d16266",
+     "size": 545
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/semantic_embedder.idl",
+     "mode": "100644",
+     "sha": "03148d40b8b0e9356749ed8779872cf940a384f7",
+     "size": 1541
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/language_model.idl",
+     "mode": "100644",
+     "sha": "84548a1a70aff291c1c63a5b8384bff56bc55e97",
+     "size": 4688
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/language_model_create_options.idl",
+     "mode": "100644",
+     "sha": "4fba2920f84b013f1cada821773927d7116870af",
+     "size": 5850
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/language_model_params.idl",
+     "mode": "100644",
+     "sha": "a6fc2ff20fc7947e1f52c86a01c8c938301509db",
+     "size": 626
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/on_device_translation/language_detector.idl",
+     "mode": "100644",
+     "sha": "b0536918626aeb337eb68374c75ce65f309b730b",
+     "size": 1980
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/on_device_translation/translator.idl",
+     "mode": "100644",
+     "sha": "b6d945b8055c072b68a4bee0840f8f1ac96517a2",
+     "size": 1995
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/proofreader.idl",
+     "mode": "100644",
+     "sha": "0e8dc80cc28d12e652f6fb8f7f420ef36407038d",
+     "size": 2827
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/rewriter.idl",
+     "mode": "100644",
+     "sha": "b5d41a58881ae187d9c92702fcd8867b370e0c1f",
+     "size": 2845
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/summarizer.idl",
+     "mode": "100644",
+     "sha": "eb4e38edd194561934e65ef76fb98cd30c5d7379",
+     "size": 3074
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/writer.idl",
+     "mode": "100644",
+     "sha": "5d2a3d28c77893a475b9d6ae245679c63d9722a2",
+     "size": 2755
+    },
+    {
+     "path": "third_party/blink/renderer/modules/app_banner/app_banner_prompt_result.idl",
+     "mode": "100644",
+     "sha": "dc92a3fa4dc72bd6aa3b5f80e00fff6f15ebf451",
+     "size": 318
+    },
+    {
+     "path": "third_party/blink/renderer/modules/app_banner/before_install_prompt_event.idl",
+     "mode": "100644",
+     "sha": "0234655e1198cce6ba96a4a5790860f1ba771ae4",
+     "size": 619
+    },
+    {
+     "path": "third_party/blink/renderer/modules/app_banner/before_install_prompt_event_init.idl",
+     "mode": "100644",
+     "sha": "c9b3f8eba1a1c37c98e698b379dc2cdda5058da3",
+     "size": 236
+    },
+    {
+     "path": "third_party/blink/renderer/modules/app_banner/window_installation.idl",
+     "mode": "100644",
+     "sha": "7fb87ef82ed0a434f0929f1ac0ef79d723290c31",
+     "size": 382
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_fetch/background_fetch_event.idl",
+     "mode": "100644",
+     "sha": "8cbf867f65459fc74bfa665f21682129917dfcf0",
+     "size": 461
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_fetch/background_fetch_event_init.idl",
+     "mode": "100644",
+     "sha": "490372f4c24662eef230e58e6bdd373278ca3ad7",
+     "size": 339
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_fetch/background_fetch_manager.idl",
+     "mode": "100644",
+     "sha": "45450c2069928e85335bde3a4ec970373e49e2c2",
+     "size": 846
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_fetch/background_fetch_options.idl",
+     "mode": "100644",
+     "sha": "8bcce62c7a39054aaf8bb0101f094c09e9bd4849",
+     "size": 329
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_fetch/background_fetch_record.idl",
+     "mode": "100644",
+     "sha": "67e9fa9ba386f0b642095954cf2ff6303dbb37df",
+     "size": 437
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_fetch/background_fetch_registration.idl",
+     "mode": "100644",
+     "sha": "3ad7372dbafb594bc99fc4845e275da7793a9dca",
+     "size": 1984
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_fetch/background_fetch_ui_options.idl",
+     "mode": "100644",
+     "sha": "fc115ac03e9124e56848752d2fc9ce10032f81cd",
+     "size": 325
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_fetch/background_fetch_update_ui_event.idl",
+     "mode": "100644",
+     "sha": "51f4c758c8ce4f7d25f6939b3cf5ea68301ef97f",
+     "size": 538
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_fetch/service_worker_global_scope_background_fetch.idl",
+     "mode": "100644",
+     "sha": "87f853817e80b171690dc5e633d7b87a445b0940",
+     "size": 576
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_fetch/service_worker_registration_background_fetch.idl",
+     "mode": "100644",
+     "sha": "9d5504097cdd47cde8152008b93632a823cb013a",
+     "size": 471
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_sync/background_sync_options.idl",
+     "mode": "100644",
+     "sha": "8d23f065b8499aac4bfd1f48e46afb386d4dd423",
+     "size": 346
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_sync/periodic_sync_event.idl",
+     "mode": "100644",
+     "sha": "135e1b7d1496ad981306583970a1857ff421099c",
+     "size": 409
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_sync/periodic_sync_event_init.idl",
+     "mode": "100644",
+     "sha": "6b3c98f89a55cb6cd6596fcc0e0bd697d4259af3",
+     "size": 274
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_sync/periodic_sync_manager.idl",
+     "mode": "100644",
+     "sha": "88d0e8c01625d48ac1ca05ddeb2d9ed87d0aac6e",
+     "size": 795
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_sync/service_worker_global_scope_sync.idl",
+     "mode": "100644",
+     "sha": "91b7f6992e522c60445ea9b3b372b96fce6f796a",
+     "size": 361
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_sync/service_worker_registration_sync.idl",
+     "mode": "100644",
+     "sha": "9cde849f4cf268c8947740b838fb696a45e98636",
+     "size": 473
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_sync/sync_event.idl",
+     "mode": "100644",
+     "sha": "470c5932df584f095cae84ea41014d744aee3d32",
+     "size": 410
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_sync/sync_event_init.idl",
+     "mode": "100644",
+     "sha": "bb224c304ceff77c5cb0b6d77f6cda1a94842fd7",
+     "size": 315
+    },
+    {
+     "path": "third_party/blink/renderer/modules/background_sync/sync_manager.idl",
+     "mode": "100644",
+     "sha": "d8c918f6e004642bc537beb4f8161eacb4b8f50c",
+     "size": 492
+    },
+    {
+     "path": "third_party/blink/renderer/modules/badging/navigator_badge.idl",
+     "mode": "100644",
+     "sha": "cb1455ce2c6acc9830083162ec3175ca1f296cc1",
+     "size": 525
+    },
+    {
+     "path": "third_party/blink/renderer/modules/badging/worker_navigator_badge.idl",
+     "mode": "100644",
+     "sha": "1e2a3e838a58a692daaa1795cef35f63bbbda8fe",
+     "size": 572
+    },
+    {
+     "path": "third_party/blink/renderer/modules/battery/battery_manager.idl",
+     "mode": "100644",
+     "sha": "16b588163e3061765ca58733566219c12d192b9c",
+     "size": 744
+    },
+    {
+     "path": "third_party/blink/renderer/modules/battery/navigator_battery.idl",
+     "mode": "100644",
+     "sha": "4e4922a64ec9184cf86138de9e1359cd1e68e161",
+     "size": 381
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth.idl",
+     "mode": "100644",
+     "sha": "761c05fd1ff0013fa7b1c5472135c54f7853eb01",
+     "size": 1147
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_advertising_event.idl",
+     "mode": "100644",
+     "sha": "671487362e95824fd19a7077f508a46b1114dc67",
+     "size": 863
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_advertising_event_init.idl",
+     "mode": "100644",
+     "sha": "b852cb7be03d517c4de2e5e910ed95239ef35c43",
+     "size": 527
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_characteristic_properties.idl",
+     "mode": "100644",
+     "sha": "efe7a15323ec24a9371cbe122ada227fd17a2b0a",
+     "size": 760
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_data_filter_init.idl",
+     "mode": "100644",
+     "sha": "990b03953d67c579edf8bc969269811887378c35",
+     "size": 315
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_device.idl",
+     "mode": "100644",
+     "sha": "f601af8e3f0f0bc31ae99d9b25f9dd92d76488cf",
+     "size": 1256
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_le_scan.idl",
+     "mode": "100644",
+     "sha": "a6a96fb869664207ed9b1b6fb8a05f910c76e467",
+     "size": 564
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_le_scan_filter_init.idl",
+     "mode": "100644",
+     "sha": "91ef0d744e09de72f333705ad685a4aa15c51a77",
+     "size": 490
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_le_scan_options.idl",
+     "mode": "100644",
+     "sha": "110aa024055806dccea247c248dca4272acc5c37",
+     "size": 408
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_manufacturer_data_filter_init.idl",
+     "mode": "100644",
+     "sha": "0bb436ecdbdc42c590a274f57adda57ce75e532e",
+     "size": 377
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_manufacturer_data_map.idl",
+     "mode": "100644",
+     "sha": "843af386d20f846f7efd2b2bc4bd4784b02ec7ea",
+     "size": 395
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_remote_gatt_characteristic.idl",
+     "mode": "100644",
+     "sha": "d2bd3d4025200460a08f9f6a459f5667d84c6814",
+     "size": 2229
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_remote_gatt_descriptor.idl",
+     "mode": "100644",
+     "sha": "bc6b0720820bffa20989c2549a928e4820b21ee5",
+     "size": 869
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_remote_gatt_server.idl",
+     "mode": "100644",
+     "sha": "1645001cff5a888664505a2c39bd236f4caa89e5",
+     "size": 1145
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_remote_gatt_service.idl",
+     "mode": "100644",
+     "sha": "f3836f96a8d2363056b5a7f58215a7d5bc5ba46f",
+     "size": 905
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_service_data_map.idl",
+     "mode": "100644",
+     "sha": "68b20df5bfc02df61251b717fca7e41002dec781",
+     "size": 379
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/bluetooth_uuid.idl",
+     "mode": "100644",
+     "sha": "fdc5a4d87af231d86aa7c8c85e2a17d0064e49a3",
+     "size": 831
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/navigator_bluetooth.idl",
+     "mode": "100644",
+     "sha": "04517444f47f1abab9cfff66c0b9fb6956d2da1f",
+     "size": 391
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/request_device_options.idl",
+     "mode": "100644",
+     "sha": "7c6052b0159a5babb8a43e67fea5a2487ffff231",
+     "size": 574
+    },
+    {
+     "path": "third_party/blink/renderer/modules/bluetooth/watch_advertisements_options.idl",
+     "mode": "100644",
+     "sha": "ff6c78204770815c7cb25c249683e4e266e12cac",
+     "size": 296
+    },
+    {
+     "path": "third_party/blink/renderer/modules/breakout_box/media_stream_track_generator.idl",
+     "mode": "100644",
+     "sha": "523f7d377edb20a2a706ad88cb96df5575c0f8d3",
+     "size": 683
+    },
+    {
+     "path": "third_party/blink/renderer/modules/breakout_box/media_stream_track_generator_init.idl",
+     "mode": "100644",
+     "sha": "699d622d3c20d53a6af8eb52b0e17820b242e4b6",
+     "size": 399
+    },
+    {
+     "path": "third_party/blink/renderer/modules/breakout_box/media_stream_track_processor.idl",
+     "mode": "100644",
+     "sha": "3a2bb67950d507354bf02d1b2804a881c3c7b33b",
+     "size": 917
+    },
+    {
+     "path": "third_party/blink/renderer/modules/breakout_box/media_stream_track_processor_init.idl",
+     "mode": "100644",
+     "sha": "af6ee1b33697b9fb609964fe8eebbe087f2db594",
+     "size": 368
+    },
+    {
+     "path": "third_party/blink/renderer/modules/breakout_box/video_track_generator.idl",
+     "mode": "100644",
+     "sha": "2aa6e587bc540db8787061dbe9fdd61796ba6688",
+     "size": 928
+    },
+    {
+     "path": "third_party/blink/renderer/modules/browsing_topics/browsing_topic.idl",
+     "mode": "100644",
+     "sha": "0c1a8439abdb6528c8dd1edda324f9b5263dc83b",
+     "size": 329
+    },
+    {
+     "path": "third_party/blink/renderer/modules/browsing_topics/browsing_topics_document_supplement.idl",
+     "mode": "100644",
+     "sha": "7e1ffab6a8dbfdd788671120ce084e8d151c1b27",
+     "size": 585
+    },
+    {
+     "path": "third_party/blink/renderer/modules/browsing_topics/browsing_topics_options.idl",
+     "mode": "100644",
+     "sha": "0104df7cda23c26b769b68871c25e20d132700bc",
+     "size": 73
+    },
+    {
+     "path": "third_party/blink/renderer/modules/contacts_picker/contact_address.idl",
+     "mode": "100644",
+     "sha": "e1d18cfc927e1220fd7f0199e6611d9d77ecd639",
+     "size": 343
+    },
+    {
+     "path": "third_party/blink/renderer/modules/contacts_picker/contact_info.idl",
+     "mode": "100644",
+     "sha": "88f90a6df8cb8e1dd70b4470d595accc5191c400",
+     "size": 387
+    },
+    {
+     "path": "third_party/blink/renderer/modules/contacts_picker/contacts_manager.idl",
+     "mode": "100644",
+     "sha": "92ef9d5064e0cc1a169daf8208e289be856288c7",
+     "size": 633
+    },
+    {
+     "path": "third_party/blink/renderer/modules/contacts_picker/contacts_select_options.idl",
+     "mode": "100644",
+     "sha": "2049cb43cc8cf56ef4125f53dd995e0832ce966f",
+     "size": 343
+    },
+    {
+     "path": "third_party/blink/renderer/modules/contacts_picker/navigator_contacts.idl",
+     "mode": "100644",
+     "sha": "4e4ce388e84b2e9d149178248291435be85c641f",
+     "size": 413
+    },
+    {
+     "path": "third_party/blink/renderer/modules/content_index/content_description.idl",
+     "mode": "100644",
+     "sha": "fded68ed4dcbe86f889f048a961cb59669970423",
+     "size": 519
+    },
+    {
+     "path": "third_party/blink/renderer/modules/content_index/content_icon_definition.idl",
+     "mode": "100644",
+     "sha": "1ebe40cb1ab54f133d61724246b0fc2c24e2ee31",
+     "size": 365
+    },
+    {
+     "path": "third_party/blink/renderer/modules/content_index/content_index.idl",
+     "mode": "100644",
+     "sha": "1c0703c89d244087a7dee50322e34aae8a9621ac",
+     "size": 706
+    },
+    {
+     "path": "third_party/blink/renderer/modules/content_index/content_index_event.idl",
+     "mode": "100644",
+     "sha": "7a4ab7fec069d80cc186bb1a0f03f1c1caee591c",
+     "size": 400
+    },
+    {
+     "path": "third_party/blink/renderer/modules/content_index/content_index_event_init.idl",
+     "mode": "100644",
+     "sha": "6e6d66f79688508d65b3c4bf84732208c7fbd027",
+     "size": 275
+    },
+    {
+     "path": "third_party/blink/renderer/modules/content_index/service_worker_global_scope_content_index.idl",
+     "mode": "100644",
+     "sha": "1033f3dd4ae219b009018349ae3134bf2a0b5d3b",
+     "size": 372
+    },
+    {
+     "path": "third_party/blink/renderer/modules/content_index/service_worker_registration_content_index.idl",
+     "mode": "100644",
+     "sha": "590d42d6d210fe86d812dc0a128e1ba073b3035b",
+     "size": 414
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/cookie_change_event.idl",
+     "mode": "100644",
+     "sha": "5ba081c72f5fcbb2e8e543ffaa7a1dda973b0b19",
+     "size": 757
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/cookie_change_event_init.idl",
+     "mode": "100644",
+     "sha": "3c332a7bf9bed15a928d0d2dbe595c008f0de570",
+     "size": 293
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/cookie_init.idl",
+     "mode": "100644",
+     "sha": "59725a39a5604ac7c8c1425def9865717387ff97",
+     "size": 556
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/cookie_list_item.idl",
+     "mode": "100644",
+     "sha": "7200b96f4c7bb327e7e5a65fa93ddde251781da3",
+     "size": 530
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/cookie_store.idl",
+     "mode": "100644",
+     "sha": "a2591d8ed843a8aabdd89a5704b9b32cf94222c7",
+     "size": 1518
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/cookie_store_delete_options.idl",
+     "mode": "100644",
+     "sha": "c3768bb9be96d46e8868bebc9adc48bd65823cdd",
+     "size": 350
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/cookie_store_get_options.idl",
+     "mode": "100644",
+     "sha": "ce0c19563bbfcadaa90dce722734efa180593eca",
+     "size": 272
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/cookie_store_manager.idl",
+     "mode": "100644",
+     "sha": "c2eb29cdb4bf54882bb7d25e9ea4c8b6a86f3759",
+     "size": 738
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/extendable_cookie_change_event.idl",
+     "mode": "100644",
+     "sha": "d63ae19fb51b64ad0b0feb648865246b8e7d7f8a",
+     "size": 763
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/extendable_cookie_change_event_init.idl",
+     "mode": "100644",
+     "sha": "a06e1ea6447a6c99be91f5288966a02c86d1f538",
+     "size": 331
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/service_worker_global_scope_cookie_store.idl",
+     "mode": "100644",
+     "sha": "89ee434379f87aed3caadfeb7c240d8e50819111",
+     "size": 385
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/service_worker_registration_cookies.idl",
+     "mode": "100644",
+     "sha": "af2c58345202dc4062fc1741db25fd73e55de861",
+     "size": 328
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cookie_store/window_cookie_store.idl",
+     "mode": "100644",
+     "sha": "b54b12ed1064c4a27b64e86fcd4a6b434ccde1c6",
+     "size": 349
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_extensions_client_inputs.idl",
+     "mode": "100644",
+     "sha": "594a2278e9a6abeff2abf88392ac98b2e9e474d4",
+     "size": 2974
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_extensions_client_inputs_json.idl",
+     "mode": "100644",
+     "sha": "11a22a3618d7f43181c70b0879bfdd96963e817f",
+     "size": 1523
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_extensions_client_outputs.idl",
+     "mode": "100644",
+     "sha": "2d54fc3239ded222596ff302da59407b52976cf7",
+     "size": 1854
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_extensions_client_outputs_json.idl",
+     "mode": "100644",
+     "sha": "9d72503bcd1d04410d29e4d1747d9c3ae5e701fb",
+     "size": 1665
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_extensions_cmtg_key_outputs.idl",
+     "mode": "100644",
+     "sha": "b54b238d25e403faf294256c1e6cde50909b80f7",
+     "size": 314
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_extensions_large_blob_inputs.idl",
+     "mode": "100644",
+     "sha": "db6803dcade61c5b44c763fab71fa7f6cabdc444",
+     "size": 348
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_extensions_large_blob_outputs.idl",
+     "mode": "100644",
+     "sha": "464ef27667743a62a5b2ad6d849efb3f72e0c822",
+     "size": 351
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_extensions_payment_browser_bound_signature.idl",
+     "mode": "100644",
+     "sha": "e2482ac31489012ff75600fda9204b9d7dbabfaf",
+     "size": 625
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_extensions_payment_inputs.idl",
+     "mode": "100644",
+     "sha": "fe92399ef413cc6bb97031d00de598a8a970f96f",
+     "size": 485
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_extensions_payment_outputs.idl",
+     "mode": "100644",
+     "sha": "665c21bced8612527d3d2c89f57584dc7c9c2f04",
+     "size": 409
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_extensions_prf_inputs.idl",
+     "mode": "100644",
+     "sha": "68d60c1a64d99af723a709eb2ffd5649586a03fc",
+     "size": 468
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_extensions_prf_outputs.idl",
+     "mode": "100644",
+     "sha": "2b7db22cfc8b09094231fed3ce02bcd1144eea5f",
+     "size": 313
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authentication_response_json.idl",
+     "mode": "100644",
+     "sha": "31d6ceec446188c2a32db154b3e91ad9486bb446",
+     "size": 526
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authenticator_assertion_response.idl",
+     "mode": "100644",
+     "sha": "b6428a4ac9a5df4689a90c7a90af283c8904447b",
+     "size": 538
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authenticator_assertion_response_json.idl",
+     "mode": "100644",
+     "sha": "e7d2a86357f55e4e69a0ce9d3fb275aa3ce43ae3",
+     "size": 439
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authenticator_attestation_response.idl",
+     "mode": "100644",
+     "sha": "10c29cac3ea48fbfa1f2247c3854e7bf81fdc781",
+     "size": 610
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authenticator_attestation_response_json.idl",
+     "mode": "100644",
+     "sha": "97a17b8952542366c7248ed5ba5df9d220395142",
+     "size": 538
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authenticator_response.idl",
+     "mode": "100644",
+     "sha": "beac710e80b07f0b997b5b0a8e5e3780d532e3f5",
+     "size": 373
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/authenticator_selection_criteria.idl",
+     "mode": "100644",
+     "sha": "f4877c4182aaa0d94c120cbd355421036cb73fb2",
+     "size": 564
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/collected_client_data.idl",
+     "mode": "100644",
+     "sha": "50b179933be4754cd0e156ec648b428a3feba2f6",
+     "size": 421
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/credential.idl",
+     "mode": "100644",
+     "sha": "566ae40d307131b09b95cb4a49e055ccfedff1a2",
+     "size": 434
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/credential_creation_options.idl",
+     "mode": "100644",
+     "sha": "226812892323ad558cf229dc5b2ed7b65e2b5293",
+     "size": 852
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/credential_data.idl",
+     "mode": "100644",
+     "sha": "efd98e6442aab4bcdda1c8c3ecdbaf315d7b8cef",
+     "size": 284
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/credential_properties_output.idl",
+     "mode": "100644",
+     "sha": "768079088cf0be5e768b365ddd07bc7e1b888b64",
+     "size": 271
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/credential_request_options.idl",
+     "mode": "100644",
+     "sha": "a4e04dbd453f0c84c47fb605e4de255db79be858",
+     "size": 920
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/credential_user_data.idl",
+     "mode": "100644",
+     "sha": "561510e5e6260041a2632ad4a8f630f6dac2d667",
+     "size": 343
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/credentials_container.idl",
+     "mode": "100644",
+     "sha": "ea5001df61a3bf764eec3a1231f7141167f8d01a",
+     "size": 844
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/digital_credential.idl",
+     "mode": "100644",
+     "sha": "764cb95cc622805e7e60445d53b812b0b7445a63",
+     "size": 832
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/digital_credential_creation_options.idl",
+     "mode": "100644",
+     "sha": "1c67f56183bd57022dfc38dc3a8ad43bb6201fb0",
+     "size": 558
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/digital_credential_request_options.idl",
+     "mode": "100644",
+     "sha": "9237d0b8646da991851e6f69306e4b76491798ca",
+     "size": 547
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/federated_credential.idl",
+     "mode": "100644",
+     "sha": "ca60b893fb7882fb31b3472171bc9c192dc92b47",
+     "size": 591
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/federated_credential_init.idl",
+     "mode": "100644",
+     "sha": "9f403d1a0d00635ae8e55f11e0e05ae90bf66c4b",
+     "size": 384
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/federated_credential_request_options.idl",
+     "mode": "100644",
+     "sha": "06850f0836f5cff7b45556c205250424aa65d70b",
+     "size": 364
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/identity_credential.idl",
+     "mode": "100644",
+     "sha": "9515ee4c0aea3d990c6ddc1c30dc884b55f1848e",
+     "size": 1050
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/identity_credential_error.idl",
+     "mode": "100644",
+     "sha": "f10975484bb66c8bcff63dab24107b5a68fdc824",
+     "size": 910
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/identity_credential_logout_r_ps_request.idl",
+     "mode": "100644",
+     "sha": "434bd8a82d6c6f9f9c1cb35708478ac8d71904b7",
+     "size": 337
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/identity_credential_request_options.idl",
+     "mode": "100644",
+     "sha": "56180b39a814782472e669f7fba6b850600cd2a2",
+     "size": 1071
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/identity_provider.idl",
+     "mode": "100644",
+     "sha": "3c7913352f0f82554ae3e4f458f1f5d039450aaf",
+     "size": 1710
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/identity_provider_account.idl",
+     "mode": "100644",
+     "sha": "744cdd0d70900ba74c8278685761e8c452e84abc",
+     "size": 491
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/identity_provider_config.idl",
+     "mode": "100644",
+     "sha": "54d65ff86d0e01b8e233b0ccf1da4ef4290dd1ec",
+     "size": 1143
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/navigator_credentials.idl",
+     "mode": "100644",
+     "sha": "20cd3840b068ed94ed6a48a782e38c620e638bb1",
+     "size": 319
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/navigator_login.idl",
+     "mode": "100644",
+     "sha": "b02409cb8d8c25ff6110f609a65943723e1839fb",
+     "size": 1236
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/otp_credential.idl",
+     "mode": "100644",
+     "sha": "e8e91f256a51f66a6aba4178a18ec83a69c28a8e",
+     "size": 330
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/otp_credential_request_options.idl",
+     "mode": "100644",
+     "sha": "1ffe72c03d434b36b7ac0c3cab10d985d9d7f7d7",
+     "size": 328
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/password_credential.idl",
+     "mode": "100644",
+     "sha": "70a305d6c456939da4fad50019a08551154be57d",
+     "size": 522
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/password_credential_data.idl",
+     "mode": "100644",
+     "sha": "61017e7decc21db793d59b7f00db97a546b1a02b",
+     "size": 366
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/payment_credential_instrument.idl",
+     "mode": "100644",
+     "sha": "a19a0bdf13384c1a12d431ca3d8e4ea24e75b7e4",
+     "size": 358
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential.idl",
+     "mode": "100644",
+     "sha": "ffa1f02a7512a63c4ebecafb435114011d84df33",
+     "size": 1858
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential_creation_options.idl",
+     "mode": "100644",
+     "sha": "d90cc29d409a920c0b0c8f550ec57ea0efc40611",
+     "size": 975
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential_creation_options_json.idl",
+     "mode": "100644",
+     "sha": "f49a4a137504108f4687bf30e39483c8fd87bc09",
+     "size": 1194
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential_descriptor.idl",
+     "mode": "100644",
+     "sha": "11b4fc454749d0bd745f0f75cfb111d2afdd471d",
+     "size": 416
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential_descriptor_json.idl",
+     "mode": "100644",
+     "sha": "c9959e389846133a7961dfe3eb6055754e991be4",
+     "size": 402
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential_entity.idl",
+     "mode": "100644",
+     "sha": "96301af0dde418669664752940e955c5e528c4f5",
+     "size": 284
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential_json.idl",
+     "mode": "100644",
+     "sha": "98b310ab1519088553fe4638ee7d4e4b4a45c4e9",
+     "size": 365
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential_parameters.idl",
+     "mode": "100644",
+     "sha": "462adc1abc66ad239ca80b5e4058c5184f5db5eb",
+     "size": 481
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential_request_options_json.idl",
+     "mode": "100644",
+     "sha": "07f6880d40ab89bb9d21811e4e381b5223e628e1",
+     "size": 805
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential_signal_options.idl",
+     "mode": "100644",
+     "sha": "ee7b4f77581c95450bafbac5d1ec0a34f0e3be8e",
+     "size": 608
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential_request_options.idl",
+     "mode": "100644",
+     "sha": "10efe46cacaf63976de60d2f28e494bdec75326d",
+     "size": 606
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential_rp_entity.idl",
+     "mode": "100644",
+     "sha": "2885942403971d0084b45801969ec9ede9070dbe",
+     "size": 306
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential_user_entity.idl",
+     "mode": "100644",
+     "sha": "21f088a5ddd1b78d69452f923ea059fef3013885",
+     "size": 357
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/registration_response_json.idl",
+     "mode": "100644",
+     "sha": "ad71212713aafd871e3f037e040f524625af7b03",
+     "size": 524
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/remote_desktop_client_override.idl",
+     "mode": "100644",
+     "sha": "9963fd0ee5b2a86b45087d3d502b2854c0f719c2",
+     "size": 482
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cross_origin_storage/cross_origin_storage_get_file_handle_hash.idl",
+     "mode": "100644",
+     "sha": "882a5f9feef7337e82d1c792e7526659f22bb280",
+     "size": 352
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cross_origin_storage/cross_origin_storage_get_file_handle_options.idl",
+     "mode": "100644",
+     "sha": "1d9b4f17efac841c84e5613edc83c6e83d9f5f7b",
+     "size": 370
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cross_origin_storage/cross_origin_storage_manager.idl",
+     "mode": "100644",
+     "sha": "85ac3374330e3efe5cb7870262bd57e8b8f748c8",
+     "size": 573
+    },
+    {
+     "path": "third_party/blink/renderer/modules/cross_origin_storage/navigator_cross_origin_storage.idl",
+     "mode": "100644",
+     "sha": "1ce81383765d8dfe31b8776814511931efcf4315",
+     "size": 556
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_orientation/device_motion_event.idl",
+     "mode": "100644",
+     "sha": "3758420cb6002ca870403bc1565ef71bea90d2df",
+     "size": 2036
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_orientation/device_motion_event_acceleration.idl",
+     "mode": "100644",
+     "sha": "03573dce4bdbf2c615f19e511b2b24c5cc051fd7",
+     "size": 1615
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_orientation/device_motion_event_acceleration_init.idl",
+     "mode": "100644",
+     "sha": "1b2cdeff1af776a589fcda64b1d113e8cc453358",
+     "size": 340
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_orientation/device_motion_event_init.idl",
+     "mode": "100644",
+     "sha": "737465f643a81867f227396d8dc821583bf27930",
+     "size": 469
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_orientation/device_motion_event_rotation_rate.idl",
+     "mode": "100644",
+     "sha": "cd2056627432d43010a9a2b7b0e444c27280ff8e",
+     "size": 1626
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_orientation/device_motion_event_rotation_rate_init.idl",
+     "mode": "100644",
+     "sha": "ca04ae2bee670bff34285feb21eabcf4d8700a7a",
+     "size": 356
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_orientation/device_orientation_event.idl",
+     "mode": "100644",
+     "sha": "6f62e3d5a4a29caf5b509ae0cd7e67eae8bf5f18",
+     "size": 1946
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_orientation/device_orientation_event_init.idl",
+     "mode": "100644",
+     "sha": "7304a9f8979e846f120ec7fc74ec52d473d26ce8",
+     "size": 389
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_orientation/window_device_motion.idl",
+     "mode": "100644",
+     "sha": "48826fe8ef3b24e05240045dd9c87140c1979b1c",
+     "size": 277
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_orientation/window_device_orientation.idl",
+     "mode": "100644",
+     "sha": "bc84bfcbeca4f67363c4470e0ba4ae301323567d",
+     "size": 359
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_posture/device_posture.idl",
+     "mode": "100644",
+     "sha": "8d0d3c37b251cbcf7a4fddf2efd777df560e9bea",
+     "size": 390
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_posture/navigator_device_posture.idl",
+     "mode": "100644",
+     "sha": "215d9adf2a4cf08f1cbd8f0017b9eb1469ac94b1",
+     "size": 391
+    },
+    {
+     "path": "third_party/blink/renderer/modules/document_picture_in_picture/document_picture_in_picture.idl",
+     "mode": "100644",
+     "sha": "9b3535fc786408fb8ae5f09273521631672fe5a3",
+     "size": 619
+    },
+    {
+     "path": "third_party/blink/renderer/modules/document_picture_in_picture/document_picture_in_picture_event.idl",
+     "mode": "100644",
+     "sha": "27a93b6c3541f37d77a7565d6c1dd05cf9839cd0",
+     "size": 492
+    },
+    {
+     "path": "third_party/blink/renderer/modules/document_picture_in_picture/document_picture_in_picture_event_init.idl",
+     "mode": "100644",
+     "sha": "31bbeae7071d2628c48d7f58bb082e0818f5e13d",
+     "size": 330
+    },
+    {
+     "path": "third_party/blink/renderer/modules/document_picture_in_picture/document_picture_in_picture_options.idl",
+     "mode": "100644",
+     "sha": "de4f0294a2f7ea20517c71cad3d17fb0f1975211",
+     "size": 537
+    },
+    {
+     "path": "third_party/blink/renderer/modules/document_picture_in_picture/window_document_picture_in_picture.idl",
+     "mode": "100644",
+     "sha": "3a0e944cdef688ca4cfc32ed0068a814d3f11aac",
+     "size": 455
+    },
+    {
+     "path": "third_party/blink/renderer/modules/donottrack/navigator_do_not_track.idl",
+     "mode": "100644",
+     "sha": "3397e75b982ae13fc36c859d661cfbbc3a8d12b0",
+     "size": 1717
+    },
+    {
+     "path": "third_party/blink/renderer/modules/eyedropper/color_selection_options.idl",
+     "mode": "100644",
+     "sha": "a853678a226007f1e6a824b497473e1c3428fd8d",
+     "size": 280
+    },
+    {
+     "path": "third_party/blink/renderer/modules/eyedropper/color_selection_result.idl",
+     "mode": "100644",
+     "sha": "834e501d2636f1fcb019939321922e5b5c3c5563",
+     "size": 267
+    },
+    {
+     "path": "third_party/blink/renderer/modules/eyedropper/eye_dropper.idl",
+     "mode": "100644",
+     "sha": "45d0e3a890f40cc37bd13139cfed522cf6bfa605",
+     "size": 505
+    },
+    {
+     "path": "third_party/blink/renderer/modules/gamepad/gamepad.idl",
+     "mode": "100644",
+     "sha": "63d801d4eae098c6d36a9452ca926a5dacbd178d",
+     "size": 2716
+    },
+    {
+     "path": "third_party/blink/renderer/modules/gamepad/gamepad_button.idl",
+     "mode": "100644",
+     "sha": "6118966d1a8c76e3a37795b3eaff6b7e55144160",
+     "size": 740
+    },
+    {
+     "path": "third_party/blink/renderer/modules/gamepad/gamepad_effect_parameters.idl",
+     "mode": "100644",
+     "sha": "89319fa25e1ba805e99d5e3668a3b83bb222fa09",
+     "size": 436
+    },
+    {
+     "path": "third_party/blink/renderer/modules/gamepad/gamepad_event.idl",
+     "mode": "100644",
+     "sha": "fcb13f2d8abd7508163a151ae00a24df67c99116",
+     "size": 407
+    },
+    {
+     "path": "third_party/blink/renderer/modules/gamepad/gamepad_event_init.idl",
+     "mode": "100644",
+     "sha": "5530bc52fabaa7e4dc47fe94b2efff577ee3b44d",
+     "size": 417
+    },
+    {
+     "path": "third_party/blink/renderer/modules/gamepad/gamepad_haptic_actuator.idl",
+     "mode": "100644",
+     "sha": "9166b0fe47e35ab88618924844ee97e7169cf158",
+     "size": 979
+    },
+    {
+     "path": "third_party/blink/renderer/modules/gamepad/gamepad_raw_input_change_event.idl",
+     "mode": "100644",
+     "sha": "dad3466180206368f575318f3d086b93ca071f18",
+     "size": 651
+    },
+    {
+     "path": "third_party/blink/renderer/modules/gamepad/gamepad_raw_input_change_event_init.idl",
+     "mode": "100644",
+     "sha": "9e5720690038fc8699fd0dffd508b3d0639c2e43",
+     "size": 392
+    },
+    {
+     "path": "third_party/blink/renderer/modules/gamepad/gamepad_touch.idl",
+     "mode": "100644",
+     "sha": "14c26c70bd7dd026f297da7b03ebc874982a1a59",
+     "size": 498
+    },
+    {
+     "path": "third_party/blink/renderer/modules/gamepad/navigator_gamepad.idl",
+     "mode": "100644",
+     "sha": "c49ad66972ef79a930514365121cebc63d5c4cd2",
+     "size": 1062
+    },
+    {
+     "path": "third_party/blink/renderer/modules/gamepad/window_gamepad.idl",
+     "mode": "100644",
+     "sha": "a0be30a81d500421cf307c22eca58b3b41f8e1b1",
+     "size": 514
+    },
+    {
+     "path": "third_party/blink/renderer/modules/global_privacy_control/navigator_global_privacy_control.idl",
+     "mode": "100644",
+     "sha": "48094caac0c53d0771da26fb8252b1234d42aad2",
+     "size": 458
+    },
+    {
+     "path": "third_party/blink/renderer/modules/handwriting/handwriting_drawing.idl",
+     "mode": "100644",
+     "sha": "12fd07348650334d4df2415e9c4029bcc6408a94",
+     "size": 598
+    },
+    {
+     "path": "third_party/blink/renderer/modules/handwriting/handwriting_drawing_segment.idl",
+     "mode": "100644",
+     "sha": "5183156bed9a3bb6a440f30d35ac9447c13a8289",
+     "size": 458
+    },
+    {
+     "path": "third_party/blink/renderer/modules/handwriting/handwriting_hints.idl",
+     "mode": "100644",
+     "sha": "d83b2d293fe985c403ec82e8986ae277c07c4957",
+     "size": 382
+    },
+    {
+     "path": "third_party/blink/renderer/modules/handwriting/handwriting_model_constraint.idl",
+     "mode": "100644",
+     "sha": "b610953845bff3ddc0ddc03a51700ec19664c375",
+     "size": 304
+    },
+    {
+     "path": "third_party/blink/renderer/modules/handwriting/handwriting_point.idl",
+     "mode": "100644",
+     "sha": "b8690a8ae205142016cfcc09108a246c3edb0c5a",
+     "size": 373
+    },
+    {
+     "path": "third_party/blink/renderer/modules/handwriting/handwriting_prediction.idl",
+     "mode": "100644",
+     "sha": "7f48aaa577570f9ab49a684c7e4652e1c5438ed7",
+     "size": 335
+    },
+    {
+     "path": "third_party/blink/renderer/modules/handwriting/handwriting_recognizer.idl",
+     "mode": "100644",
+     "sha": "3c9f338d71966cf0d535a328ad357c3d38ac0634",
+     "size": 515
+    },
+    {
+     "path": "third_party/blink/renderer/modules/handwriting/handwriting_recognizer_query_result.idl",
+     "mode": "100644",
+     "sha": "32b49d2943c59215b09e9ff10cbda9700fbf534a",
+     "size": 660
+    },
+    {
+     "path": "third_party/blink/renderer/modules/handwriting/handwriting_segment.idl",
+     "mode": "100644",
+     "sha": "19bf4b17ada9924c23cd0b641a5c61299fc9bdcb",
+     "size": 421
+    },
+    {
+     "path": "third_party/blink/renderer/modules/handwriting/handwriting_stroke.idl",
+     "mode": "100644",
+     "sha": "f4a1bdcfd4a99fa543f02c61c25200f69247832f",
+     "size": 875
+    },
+    {
+     "path": "third_party/blink/renderer/modules/handwriting/navigator_handwriting_recognition_service.idl",
+     "mode": "100644",
+     "sha": "2e4e8ac0ab76b863a16fb7fdabed6a2d2e1dab0a",
+     "size": 769
+    },
+    {
+     "path": "third_party/blink/renderer/modules/haptics/navigator_haptics.idl",
+     "mode": "100644",
+     "sha": "d0aeb4c680164970187599a2bba56dd56f9e1e2b",
+     "size": 498
+    },
+    {
+     "path": "third_party/blink/renderer/modules/hid/hid.idl",
+     "mode": "100644",
+     "sha": "73ffc24683eaee213db538b5969179011aeb1a00",
+     "size": 1031
+    },
+    {
+     "path": "third_party/blink/renderer/modules/hid/hid_collection_info.idl",
+     "mode": "100644",
+     "sha": "9ad36bacc6f10ff3856cf23a3ad87d4b8d7e52f5",
+     "size": 1108
+    },
+    {
+     "path": "third_party/blink/renderer/modules/hid/hid_connection_event.idl",
+     "mode": "100644",
+     "sha": "b4a0bc37cb607777e72d89f1690f2ecfe7308871",
+     "size": 614
+    },
+    {
+     "path": "third_party/blink/renderer/modules/hid/hid_connection_event_init.idl",
+     "mode": "100644",
+     "sha": "9a28b7cd6e38282b95bd91e5f7c56783b7c1580d",
+     "size": 383
+    },
+    {
+     "path": "third_party/blink/renderer/modules/hid/hid_device.idl",
+     "mode": "100644",
+     "sha": "b749d32005b193dbda5e939c894bdb76c8f83c42",
+     "size": 3230
+    },
+    {
+     "path": "third_party/blink/renderer/modules/hid/hid_device_filter.idl",
+     "mode": "100644",
+     "sha": "4970f0a479b19c89c18ff53a1944022cb827572f",
+     "size": 385
+    },
+    {
+     "path": "third_party/blink/renderer/modules/hid/hid_device_request_options.idl",
+     "mode": "100644",
+     "sha": "1cbc0678c0c90fc93886e43ad597f5a0d740e1de",
+     "size": 405
+    },
+    {
+     "path": "third_party/blink/renderer/modules/hid/hid_input_report_event.idl",
+     "mode": "100644",
+     "sha": "968d5b27e1170ff456d6002fd3db71ea00c58429",
+     "size": 561
+    },
+    {
+     "path": "third_party/blink/renderer/modules/hid/hid_report_info.idl",
+     "mode": "100644",
+     "sha": "48214223acf577def3af690e3f579cfef89fc6aa",
+     "size": 716
+    },
+    {
+     "path": "third_party/blink/renderer/modules/hid/hid_report_item.idl",
+     "mode": "100644",
+     "sha": "48d011453f50eff88d6b30f8af2c4d0a937c5066",
+     "size": 5260
+    },
+    {
+     "path": "third_party/blink/renderer/modules/hid/navigator_hid.idl",
+     "mode": "100644",
+     "sha": "9d85190bd763382e764a0a797f151cbf46b721a6",
+     "size": 437
+    },
+    {
+     "path": "third_party/blink/renderer/modules/hid/worker_navigator_hid.idl",
+     "mode": "100644",
+     "sha": "4f41f3cc730c9f20c025b6ba6cc97fd2190798ab",
+     "size": 444
+    },
+    {
+     "path": "third_party/blink/renderer/modules/idle/idle_detector.idl",
+     "mode": "100644",
+     "sha": "969a8d267f649732f8397f65611f1868d0e63a0b",
+     "size": 883
+    },
+    {
+     "path": "third_party/blink/renderer/modules/idle/idle_options.idl",
+     "mode": "100644",
+     "sha": "06587f8cfd282182574a0d899e56d1ffc9e5ce6b",
+     "size": 285
+    },
+    {
+     "path": "third_party/blink/renderer/modules/imagecapture/constrain_point_2d_parameters.idl",
+     "mode": "100644",
+     "sha": "90b2ad746fea3f50d9ba992bc1d280cd9439ceee",
+     "size": 322
+    },
+    {
+     "path": "third_party/blink/renderer/modules/imagecapture/image_capture.idl",
+     "mode": "100644",
+     "sha": "6911643384e412913cc2e3b8818cf4a6dbef3076",
+     "size": 772
+    },
+    {
+     "path": "third_party/blink/renderer/modules/imagecapture/media_settings_range.idl",
+     "mode": "100644",
+     "sha": "96830c59ca021e5505040dd948f860997bf8812a",
+     "size": 293
+    },
+    {
+     "path": "third_party/blink/renderer/modules/imagecapture/photo_capabilities.idl",
+     "mode": "100644",
+     "sha": "84d79d82d8d0aa40242ad41d6d0090c7cb2b7186",
+     "size": 641
+    },
+    {
+     "path": "third_party/blink/renderer/modules/imagecapture/photo_settings.idl",
+     "mode": "100644",
+     "sha": "26ca776f7a23e1dc0762f9fff6c473dd92e10744",
+     "size": 351
+    },
+    {
+     "path": "third_party/blink/renderer/modules/imagecapture/point_2d.idl",
+     "mode": "100644",
+     "sha": "68e161f3b01f68f4dd2afde375e4b0afec30d3ba",
+     "size": 266
+    },
+    {
+     "path": "third_party/blink/renderer/modules/manifest/image_resource.idl",
+     "mode": "100644",
+     "sha": "c6c71caed04892cc4a757f9909b0dee87f83e74e",
+     "size": 381
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ml/ml.idl",
+     "mode": "100644",
+     "sha": "d6353a5c88945daab87504b1e9187397d2bae750",
+     "size": 431
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ml/ml_context.idl",
+     "mode": "100644",
+     "sha": "17a84bf55621047ac587208ce9136559ba3c9c82",
+     "size": 9664
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ml/ml_context_options.idl",
+     "mode": "100644",
+     "sha": "85f70643379f3a1da681df2ae16018bc31477068",
+     "size": 846
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ml/navigator_ml.idl",
+     "mode": "100644",
+     "sha": "b92796938214071e3559a42b31e05941e03137f3",
+     "size": 430
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ml/webnn/ml_tensor.idl",
+     "mode": "100644",
+     "sha": "0f764a24911e9bbd74ad470bf96441a3d50b4f5c",
+     "size": 583
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ml/webnn/ml_tensor_descriptor.idl",
+     "mode": "100644",
+     "sha": "1643049c3ae4e927d07f672f216084a1e2febde8",
+     "size": 302
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ml/webnn/ml_graph.idl",
+     "mode": "100644",
+     "sha": "9103c94a7c458926b2bea751e6078711a89fb3c1",
+     "size": 362
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ml/webnn/ml_graph_builder.idl",
+     "mode": "100644",
+     "sha": "f903f04439a21bae2f2245e1ff26eea230d486f5",
+     "size": 18503
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ml/webnn/ml_operand.idl",
+     "mode": "100644",
+     "sha": "9c14ca8c0e36bfed7db01700297c2acdffcea427",
+     "size": 393
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ml/webnn/ml_operand_descriptor.idl",
+     "mode": "100644",
+     "sha": "44b7aa6d9cafe7bd67c5be60c613002161c7ea31",
+     "size": 451
+    },
+    {
+     "path": "third_party/blink/renderer/modules/nfc/ndef_make_read_only_options.idl",
+     "mode": "100644",
+     "sha": "1452e22129b553a03a2a4edb786505b104aa19fb",
+     "size": 282
+    },
+    {
+     "path": "third_party/blink/renderer/modules/nfc/ndef_message.idl",
+     "mode": "100644",
+     "sha": "412a8bddb092e1bf1244e5f288bd52ff4a4bdf15",
+     "size": 433
+    },
+    {
+     "path": "third_party/blink/renderer/modules/nfc/ndef_message_init.idl",
+     "mode": "100644",
+     "sha": "ee75ea7d320b9c89a4f88c0229ea02e42ce509c4",
+     "size": 278
+    },
+    {
+     "path": "third_party/blink/renderer/modules/nfc/ndef_reader.idl",
+     "mode": "100644",
+     "sha": "ed1f53fbd0981861443c7d0ddc0e70e8c4de9c5f",
+     "size": 1088
+    },
+    {
+     "path": "third_party/blink/renderer/modules/nfc/ndef_reading_event.idl",
+     "mode": "100644",
+     "sha": "69909691904c6573683de80bbf730aed2695b7c5",
+     "size": 542
+    },
+    {
+     "path": "third_party/blink/renderer/modules/nfc/ndef_reading_event_init.idl",
+     "mode": "100644",
+     "sha": "4d38053bef21691dc9fe0a00efd39b6e9ed2ed6e",
+     "size": 345
+    },
+    {
+     "path": "third_party/blink/renderer/modules/nfc/ndef_record.idl",
+     "mode": "100644",
+     "sha": "98aa75bcdef0bb13cbfa61ddaa3245e6755e27b2",
+     "size": 714
+    },
+    {
+     "path": "third_party/blink/renderer/modules/nfc/ndef_record_init.idl",
+     "mode": "100644",
+     "sha": "00d770d6af10c134ae49c333b0de7cab8597f2a0",
+     "size": 415
+    },
+    {
+     "path": "third_party/blink/renderer/modules/nfc/ndef_scan_options.idl",
+     "mode": "100644",
+     "sha": "ddf594c0140bac6126e87e4eea4fe3a5d92ce1bf",
+     "size": 266
+    },
+    {
+     "path": "third_party/blink/renderer/modules/nfc/ndef_write_options.idl",
+     "mode": "100644",
+     "sha": "30356ec58c81fa0e8370c12c4c0f05683c1e447d",
+     "size": 299
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/abort_payment_event.idl",
+     "mode": "100644",
+     "sha": "83bf9f3eeb55688fa9a4ddf06f559722923d783e",
+     "size": 479
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/address_errors.idl",
+     "mode": "100644",
+     "sha": "01c7b52b7876167ffb94ce3f147a458267542461",
+     "size": 494
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/address_init.idl",
+     "mode": "100644",
+     "sha": "79bdf71e9cf4db3058dcdeec45ddeb3962e98025",
+     "size": 493
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/android_pay_method_data.idl",
+     "mode": "100644",
+     "sha": "f97558e462cd4621f2b02b8efb0a3821938f5f4a",
+     "size": 449
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/can_make_payment_event.idl",
+     "mode": "100644",
+     "sha": "c100bee259363f77495ceee7355a3fd61151dc47",
+     "size": 501
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/can_make_payment_event_init.idl",
+     "mode": "100644",
+     "sha": "7c981e5fc1a9866ecf1d387a419a6ac81d320edf",
+     "size": 437
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/goods/digital_goods_service.idl",
+     "mode": "100644",
+     "sha": "23f32a5dc2cdf630eabd0576ed499c8a41087810",
+     "size": 818
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/goods/dom_window_digital_goods.idl",
+     "mode": "100644",
+     "sha": "6b5837773e1f42e0100c27a93341ad6fdcc651b2",
+     "size": 496
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/goods/item_details.idl",
+     "mode": "100644",
+     "sha": "1578935a3c31b1aec50731dc0a82a2fe18b9be68",
+     "size": 871
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/goods/purchase_details.idl",
+     "mode": "100644",
+     "sha": "65e9ee6db5dcaaf144802240af34f57a57930795",
+     "size": 305
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/google_play_billing_method_data.idl",
+     "mode": "100644",
+     "sha": "01218766a5927e2118bbcc21235fd646f87349cb",
+     "size": 225
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/html_iframe_element_payments.idl",
+     "mode": "100644",
+     "sha": "f8a45b4ec215ce3842eb449a73f511b2a3407581",
+     "size": 408
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/image_object.idl",
+     "mode": "100644",
+     "sha": "49d80937bb729bcd5dbc8648366d5f6d70a7d2fc",
+     "size": 424
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payer_errors.idl",
+     "mode": "100644",
+     "sha": "a6498e6256c35f1fb03d941e7584f43fb2e7fd94",
+     "size": 300
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_address.idl",
+     "mode": "100644",
+     "sha": "925982b5caba0c7d1a406f502f710ada4c0ba714",
+     "size": 850
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_app_service_worker_global_scope.idl",
+     "mode": "100644",
+     "sha": "5762738acfddc4180c7f775fbf95d4b7ecb4b54d",
+     "size": 512
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_app_service_worker_registration.idl",
+     "mode": "100644",
+     "sha": "8e27cab07a5e647d98a3a6fa1c14ee6ce10c692a",
+     "size": 488
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_currency_amount.idl",
+     "mode": "100644",
+     "sha": "54c414c92221714167cd100c87000dbdfcd66270",
+     "size": 314
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_details_base.idl",
+     "mode": "100644",
+     "sha": "4bf8ea4714f06702773f1b07e5974be041f45b87",
+     "size": 397
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_details_init.idl",
+     "mode": "100644",
+     "sha": "89ecf0cebeabf96bd0f9b67819be37a22be8de07",
+     "size": 314
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_details_modifier.idl",
+     "mode": "100644",
+     "sha": "c5b5c93d04b8529996f1542cbbd53c565f80f612",
+     "size": 424
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_details_update.idl",
+     "mode": "100644",
+     "sha": "26fc0fa5775689b8ea2b32ddbb46b8350280cecf",
+     "size": 387
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_entity_logo.idl",
+     "mode": "100644",
+     "sha": "a1e6f8f1120b8a36ce1e215cbea2517b8227a436",
+     "size": 324
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_handler_open_window_options.idl",
+     "mode": "100644",
+     "sha": "62e0492d9afecc6e767c97be4ed54d5a889c3f2d",
+     "size": 909
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_handler_response.idl",
+     "mode": "100644",
+     "sha": "ec4f7935d3184cf83670cb3fb11a5c22ab5e0c9f",
+     "size": 450
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_item.idl",
+     "mode": "100644",
+     "sha": "98cc525733592cad1221dc0f466c8cc88d795004",
+     "size": 344
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_manager.idl",
+     "mode": "100644",
+     "sha": "63659c92dcac33ffa0ca6bb8299f2fa05c40a7e3",
+     "size": 691
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_method_change_event.idl",
+     "mode": "100644",
+     "sha": "b34163a27b0c02a62276381425d0337b1dd8bb70",
+     "size": 582
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_method_change_event_init.idl",
+     "mode": "100644",
+     "sha": "f80be606087b4ac5bf370876d5d3a33bd9052ef9",
+     "size": 369
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_method_data.idl",
+     "mode": "100644",
+     "sha": "c180bd6ce92a92c1cf0524f65a02dcf2e4d59293",
+     "size": 341
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_options.idl",
+     "mode": "100644",
+     "sha": "ba56ae8ef529b981067e8ebc79982138850adf3d",
+     "size": 550
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_request.idl",
+     "mode": "100644",
+     "sha": "a4dfc878db158216209ceeb00c99ebeca1283dc2",
+     "size": 2827
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_request_details_update.idl",
+     "mode": "100644",
+     "sha": "4272154c499c2cf81a80e6832687f94176377e02",
+     "size": 479
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_request_event.idl",
+     "mode": "100644",
+     "sha": "099da667ac5cf6a4a7f38582b410cd60046262fe",
+     "size": 1602
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_request_event_init.idl",
+     "mode": "100644",
+     "sha": "9b46cd98793d78601bfcdb30fa9e1830f1478ba4",
+     "size": 619
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_request_update_event.idl",
+     "mode": "100644",
+     "sha": "4692455a1396bf387d5603980ce3196a114ec1e8",
+     "size": 569
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_request_update_event_init.idl",
+     "mode": "100644",
+     "sha": "d474154b575294ec600ac1b4064eaba75252f4ad",
+     "size": 283
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_response.idl",
+     "mode": "100644",
+     "sha": "2ab0c35ed2090646bb3b95709159dd9694c8fba7",
+     "size": 1262
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_shipping_option.idl",
+     "mode": "100644",
+     "sha": "69088db76e37bf13bc4b501362a69dac8473bf61",
+     "size": 392
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/payment_validation_errors.idl",
+     "mode": "100644",
+     "sha": "9bfc21fc8ab03c7bc0991ff2a22ee05c39556bc9",
+     "size": 334
+    },
+    {
+     "path": "third_party/blink/renderer/modules/payments/secure_payment_confirmation_request.idl",
+     "mode": "100644",
+     "sha": "adc82068b85a8b792a12b615d479802bea1b6975",
+     "size": 1051
+    },
+    {
+     "path": "third_party/blink/renderer/modules/picture_in_picture/document_picture_in_picture.idl",
+     "mode": "100644",
+     "sha": "24962af5fab17c8ac315e423dbc5b412c9f57a93",
+     "size": 545
+    },
+    {
+     "path": "third_party/blink/renderer/modules/picture_in_picture/html_video_element_picture_in_picture.idl",
+     "mode": "100644",
+     "sha": "36a38191535299bbf5ddb02720483e36ba0800b8",
+     "size": 621
+    },
+    {
+     "path": "third_party/blink/renderer/modules/picture_in_picture/picture_in_picture_event.idl",
+     "mode": "100644",
+     "sha": "75a7844279dfb904153178f122242dc3c12e0552",
+     "size": 438
+    },
+    {
+     "path": "third_party/blink/renderer/modules/picture_in_picture/picture_in_picture_event_init.idl",
+     "mode": "100644",
+     "sha": "eaa315ba22638651855590a35a52a2cf9cfb9acb",
+     "size": 338
+    },
+    {
+     "path": "third_party/blink/renderer/modules/picture_in_picture/picture_in_picture_window.idl",
+     "mode": "100644",
+     "sha": "6c6fdea143efb660a239c1d2ad74a589b3cacf23",
+     "size": 451
+    },
+    {
+     "path": "third_party/blink/renderer/modules/plugins/mime_type.idl",
+     "mode": "100644",
+     "sha": "bec65da5335ff7875583eb0adba933b59bdee245",
+     "size": 1233
+    },
+    {
+     "path": "third_party/blink/renderer/modules/plugins/mime_type_array.idl",
+     "mode": "100644",
+     "sha": "5852308498afaa693e35c0daec17e495b2298d77",
+     "size": 1255
+    },
+    {
+     "path": "third_party/blink/renderer/modules/plugins/navigator_plugins.idl",
+     "mode": "100644",
+     "sha": "404b338fd595ec22e99b254eb6a933710614e2cd",
+     "size": 573
+    },
+    {
+     "path": "third_party/blink/renderer/modules/plugins/plugin.idl",
+     "mode": "100644",
+     "sha": "60c0d0230a4d83f37a7906f03906b00de7b51d17",
+     "size": 1446
+    },
+    {
+     "path": "third_party/blink/renderer/modules/plugins/plugin_array.idl",
+     "mode": "100644",
+     "sha": "f302db4fa4edafe699c8a059bbac94d2b7fecfc2",
+     "size": 1296
+    },
+    {
+     "path": "third_party/blink/renderer/modules/presentation/navigator_presentation.idl",
+     "mode": "100644",
+     "sha": "f0e59051612873fd5bd97917f1d6a5fbbcd3b1d7",
+     "size": 399
+    },
+    {
+     "path": "third_party/blink/renderer/modules/presentation/presentation.idl",
+     "mode": "100644",
+     "sha": "1c8c66edc817c7894fca598993f1fc55a4b6105b",
+     "size": 537
+    },
+    {
+     "path": "third_party/blink/renderer/modules/presentation/presentation_availability.idl",
+     "mode": "100644",
+     "sha": "23d3740ea39eadb10a8557506190edbebeb4ad2d",
+     "size": 454
+    },
+    {
+     "path": "third_party/blink/renderer/modules/presentation/presentation_connection.idl",
+     "mode": "100644",
+     "sha": "df57588452f97c001ca5b2da9858e9ff87baa4b1",
+     "size": 1275
+    },
+    {
+     "path": "third_party/blink/renderer/modules/presentation/presentation_connection_available_event.idl",
+     "mode": "100644",
+     "sha": "52ff2553f3154bc37a6c6d85124280eb1d6e3a8c",
+     "size": 531
+    },
+    {
+     "path": "third_party/blink/renderer/modules/presentation/presentation_connection_available_event_init.idl",
+     "mode": "100644",
+     "sha": "05ac60ece2b8c58e5a65913be636b6da01ef76d2",
+     "size": 354
+    },
+    {
+     "path": "third_party/blink/renderer/modules/presentation/presentation_connection_close_event.idl",
+     "mode": "100644",
+     "sha": "323557c99199778d311da1462cbc736bb636e0ef",
+     "size": 629
+    },
+    {
+     "path": "third_party/blink/renderer/modules/presentation/presentation_connection_close_event_init.idl",
+     "mode": "100644",
+     "sha": "89bb3fa90cc50761a68e206951df11be7ae6d31d",
+     "size": 287
+    },
+    {
+     "path": "third_party/blink/renderer/modules/presentation/presentation_connection_list.idl",
+     "mode": "100644",
+     "sha": "20d40b6e942dde6018ce66eb1f85618de96fa069",
+     "size": 478
+    },
+    {
+     "path": "third_party/blink/renderer/modules/presentation/presentation_receiver.idl",
+     "mode": "100644",
+     "sha": "d4e2d5d50ff1471decba67be2480890a49f778e9",
+     "size": 438
+    },
+    {
+     "path": "third_party/blink/renderer/modules/presentation/presentation_request.idl",
+     "mode": "100644",
+     "sha": "3ac811c8ea12a675f94c38db252364a7d2516823",
+     "size": 1074
+    },
+    {
+     "path": "third_party/blink/renderer/modules/remoteplayback/html_media_element_remote_playback.idl",
+     "mode": "100644",
+     "sha": "819d2590bbd4d0476ac1f357e4a1152582e89793",
+     "size": 500
+    },
+    {
+     "path": "third_party/blink/renderer/modules/remoteplayback/remote_playback.idl",
+     "mode": "100644",
+     "sha": "45630bc8164aea15928a253938c0e0e76c42f1d0",
+     "size": 983
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/absolute_orientation_sensor.idl",
+     "mode": "100644",
+     "sha": "5999142ed18f0d3b3d9f0b38ba9d11b05445185c",
+     "size": 487
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/accelerometer.idl",
+     "mode": "100644",
+     "sha": "ebec5c54bd0e66b1f2fd1823c9c983b74cf64dd3",
+     "size": 578
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/ambient_light_sensor.idl",
+     "mode": "100644",
+     "sha": "6516297eff9268be797d8e0cc9742ca5a3c46d8a",
+     "size": 543
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/gravity_sensor.idl",
+     "mode": "100644",
+     "sha": "2e8c5bd09c3e9f36871ca9d8ef95e2d7771c5395",
+     "size": 432
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/gyroscope.idl",
+     "mode": "100644",
+     "sha": "51e16ff695c77404ec3cb26e7a7be907d3ac7320",
+     "size": 583
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/linear_acceleration_sensor.idl",
+     "mode": "100644",
+     "sha": "151e692393e7d03c8086aeaca27dd8b38185ade2",
+     "size": 465
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/magnetometer.idl",
+     "mode": "100644",
+     "sha": "fe9d535b9e6eb60e04164c9313a228971c81ea57",
+     "size": 613
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/orientation_sensor.idl",
+     "mode": "100644",
+     "sha": "c3a341357d80f384ef053a820287c93deab26ba0",
+     "size": 576
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/relative_orientation_sensor.idl",
+     "mode": "100644",
+     "sha": "63dfe325c641ac74a273076fd6674c0b13799546",
+     "size": 487
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/sensor.idl",
+     "mode": "100644",
+     "sha": "7ede6317d5a155cdb2ed3f14c85b9620031a46a4",
+     "size": 838
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/sensor_error_event.idl",
+     "mode": "100644",
+     "sha": "eefde7b534243a9e06498f802080d8d7428f2c10",
+     "size": 411
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/sensor_error_event_init.idl",
+     "mode": "100644",
+     "sha": "f950fe516536a27ea2885491cf2d8a71632714ac",
+     "size": 311
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/sensor_options.idl",
+     "mode": "100644",
+     "sha": "44641d605c8305019fab29be0c45512343d28718",
+     "size": 274
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/spatial_sensor_options.idl",
+     "mode": "100644",
+     "sha": "24bca3d915dd4bbf1cf2b515bc1be46f89948e88",
+     "size": 401
+    },
+    {
+     "path": "third_party/blink/renderer/modules/serial/navigator_serial.idl",
+     "mode": "100644",
+     "sha": "0cc3df5629280bf87f66f3a58baa42219977f1c4",
+     "size": 337
+    },
+    {
+     "path": "third_party/blink/renderer/modules/serial/serial.idl",
+     "mode": "100644",
+     "sha": "ff1ff8507651b8862c82c6c30b9752af2937a275",
+     "size": 677
+    },
+    {
+     "path": "third_party/blink/renderer/modules/serial/serial_input_signals.idl",
+     "mode": "100644",
+     "sha": "e415e24f9998e15a8bbd584815339ab08487f45a",
+     "size": 494
+    },
+    {
+     "path": "third_party/blink/renderer/modules/serial/serial_options.idl",
+     "mode": "100644",
+     "sha": "92aab3d9300cb6e58c35567214b29fa4380ac764",
+     "size": 553
+    },
+    {
+     "path": "third_party/blink/renderer/modules/serial/serial_output_signals.idl",
+     "mode": "100644",
+     "sha": "172c941dad1c7019bc638bf2be5bf27d1c95c6ad",
+     "size": 435
+    },
+    {
+     "path": "third_party/blink/renderer/modules/serial/serial_port.idl",
+     "mode": "100644",
+     "sha": "f83fbed1f39ebf596f50304f1e2f3307feb41b9b",
+     "size": 1264
+    },
+    {
+     "path": "third_party/blink/renderer/modules/serial/serial_port_filter.idl",
+     "mode": "100644",
+     "sha": "d4256ea5cc01fdc898ec5e8d99224f8cd8bf3a34",
+     "size": 320
+    },
+    {
+     "path": "third_party/blink/renderer/modules/serial/serial_port_info.idl",
+     "mode": "100644",
+     "sha": "2f0343db4a9c99dac32a03eaa65804e5a510283c",
+     "size": 318
+    },
+    {
+     "path": "third_party/blink/renderer/modules/serial/serial_port_request_options.idl",
+     "mode": "100644",
+     "sha": "bec4dde8fbb63d889a2adfae2441996dee2264ae",
+     "size": 323
+    },
+    {
+     "path": "third_party/blink/renderer/modules/serial/worker_navigator_serial.idl",
+     "mode": "100644",
+     "sha": "b1508f242b3fdaf2b95efb336bfbc3a4eaee20b2",
+     "size": 372
+    },
+    {
+     "path": "third_party/blink/renderer/modules/shapedetection/barcode_detector.idl",
+     "mode": "100644",
+     "sha": "ac1a610b0a5fd56c3199a82650e046f8eb6bc946",
+     "size": 690
+    },
+    {
+     "path": "third_party/blink/renderer/modules/shapedetection/barcode_detector_options.idl",
+     "mode": "100644",
+     "sha": "420a1739f6e5ed25f4fe978a7488c4836927a102",
+     "size": 485
+    },
+    {
+     "path": "third_party/blink/renderer/modules/shapedetection/detected_barcode.idl",
+     "mode": "100644",
+     "sha": "3f2c5cd2868c44d83c854180928eb0bde963a30b",
+     "size": 556
+    },
+    {
+     "path": "third_party/blink/renderer/modules/shapedetection/detected_face.idl",
+     "mode": "100644",
+     "sha": "daa2920acd9955f92497f3a0b8063aeef7f5695c",
+     "size": 400
+    },
+    {
+     "path": "third_party/blink/renderer/modules/shapedetection/detected_text.idl",
+     "mode": "100644",
+     "sha": "aabc1f8467018307bb35b4d408459e47bf863728",
+     "size": 526
+    },
+    {
+     "path": "third_party/blink/renderer/modules/shapedetection/face_detector.idl",
+     "mode": "100644",
+     "sha": "8b441377fae4c22ece83f2918342d527f647d3e9",
+     "size": 562
+    },
+    {
+     "path": "third_party/blink/renderer/modules/shapedetection/face_detector_options.idl",
+     "mode": "100644",
+     "sha": "f933191572326466a615c3e1771d9d107a9dccf4",
+     "size": 315
+    },
+    {
+     "path": "third_party/blink/renderer/modules/shapedetection/landmark.idl",
+     "mode": "100644",
+     "sha": "f5ddab76d1bd00987c0d62f1c02c38e7ee8ebe78",
+     "size": 412
+    },
+    {
+     "path": "third_party/blink/renderer/modules/shapedetection/text_detector.idl",
+     "mode": "100644",
+     "sha": "54eacc89b92498056f33351a15fc97dd0b4675fd",
+     "size": 850
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_grammar.idl",
+     "mode": "100644",
+     "sha": "62f0c041cdf5d1b50810a726df99c923e5369b7d",
+     "size": 1752
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_grammar_list.idl",
+     "mode": "100644",
+     "sha": "af54d020f3a89eec453b0ea7f1bb850d28ecec51",
+     "size": 1953
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_recognition.idl",
+     "mode": "100644",
+     "sha": "0a6d4074c7a1a47cc0bf9d9f269878386dcd9e42",
+     "size": 4247
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_recognition_alternative.idl",
+     "mode": "100644",
+     "sha": "6195319f6d9a4c8a0df6ea22b4046d78f48acf82",
+     "size": 1582
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_recognition_error_event.idl",
+     "mode": "100644",
+     "sha": "c12f7c20b53aabb7dcc271a22a71cbfc348dfe14",
+     "size": 1860
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_recognition_error_event_init.idl",
+     "mode": "100644",
+     "sha": "756bfd778bcb0f3ecc1808cce83f23901e2eb5d4",
+     "size": 326
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_recognition_event.idl",
+     "mode": "100644",
+     "sha": "1d85c6ffd1e0196a5e558029dd542c2416097bd3",
+     "size": 1869
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_recognition_event_init.idl",
+     "mode": "100644",
+     "sha": "116f8ab6d87315644982212c534053900358b7d6",
+     "size": 349
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_recognition_phrase.idl",
+     "mode": "100644",
+     "sha": "6cd66004947b7a718b3fa11467394dbe58567174",
+     "size": 431
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_recognition_result.idl",
+     "mode": "100644",
+     "sha": "d071dd04780d71fb66d9973b8a18608dbc763e48",
+     "size": 1804
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_recognition_result_list.idl",
+     "mode": "100644",
+     "sha": "c551e2b28b4fcde1290aedf83b036e15e1943e9a",
+     "size": 1601
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_synthesis.idl",
+     "mode": "100644",
+     "sha": "ef0c0dcef94e387d0e4c42d09352fc0fbabf3373",
+     "size": 1872
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_synthesis_error_event.idl",
+     "mode": "100644",
+     "sha": "ae2e86c4e6861a802438026578439ee65c20455b",
+     "size": 837
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_synthesis_error_event_init.idl",
+     "mode": "100644",
+     "sha": "9c6f46d7a01ee4b05dc2977b1fca13d2f2a20971",
+     "size": 332
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_synthesis_event.idl",
+     "mode": "100644",
+     "sha": "6a5ec2de7661dc171c0528925bf660c5848e9c39",
+     "size": 1831
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_synthesis_event_init.idl",
+     "mode": "100644",
+     "sha": "22cf507284579f43677b8f2e041d11508bddff74",
+     "size": 435
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_synthesis_utterance.idl",
+     "mode": "100644",
+     "sha": "65b39c423dee815224ade2937cdceb970978914e",
+     "size": 2044
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/speech_synthesis_voice.idl",
+     "mode": "100644",
+     "sha": "2467d36e319a00746462e9414ec5117a338fb5a1",
+     "size": 1746
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/window_speech_synthesis.idl",
+     "mode": "100644",
+     "sha": "694734b7a5b1bce0b0b8706ec8b8508cb8f4960f",
+     "size": 1530
+    },
+    {
+     "path": "third_party/blink/renderer/modules/storage_access/document_storage_access.idl",
+     "mode": "100644",
+     "sha": "a81e01f24a701372d53ddcccf3344023fad71fac",
+     "size": 920
+    },
+    {
+     "path": "third_party/blink/renderer/modules/storage_access/storage_access_handle.idl",
+     "mode": "100644",
+     "sha": "7fcd7f2e627ac5d2c8b4f687426e47b6c0025f84",
+     "size": 1297
+    },
+    {
+     "path": "third_party/blink/renderer/modules/storage_access/storage_access_types.idl",
+     "mode": "100644",
+     "sha": "d04e240263a2c8779bddb8738c9700190a37f3e8",
+     "size": 599
+    },
+    {
+     "path": "third_party/blink/renderer/modules/subapps/sub_apps.idl",
+     "mode": "100644",
+     "sha": "308132fcb97ebd8fa55d765229e896d1eca4a40b",
+     "size": 1144
+    },
+    {
+     "path": "third_party/blink/renderer/modules/vibration/navigator_vibration.idl",
+     "mode": "100644",
+     "sha": "9e470c1e82580425600360b19c51856ac0dd2893",
+     "size": 1276
+    },
+    {
+     "path": "third_party/blink/renderer/modules/wake_lock/navigator_wake_lock.idl",
+     "mode": "100644",
+     "sha": "1f7145797461ef4af611261b85da177bb4829b02",
+     "size": 358
+    },
+    {
+     "path": "third_party/blink/renderer/modules/wake_lock/wake_lock.idl",
+     "mode": "100644",
+     "sha": "74b035c56b054a8614c84d2fd2eb0af57040a658",
+     "size": 542
+    },
+    {
+     "path": "third_party/blink/renderer/modules/wake_lock/wake_lock_sentinel.idl",
+     "mode": "100644",
+     "sha": "6445d2d141870ab78fc20ae8936ae85da99aa214",
+     "size": 542
+    },
+    {
+     "path": "third_party/blink/renderer/modules/wake_lock/worker_navigator_wake_lock.idl",
+     "mode": "100644",
+     "sha": "2098eaa5a59be9d1c800ba87eca0ab3327332769",
+     "size": 520
+    },
+    {
+     "path": "third_party/blink/renderer/modules/web_install/install_params.idl",
+     "mode": "100644",
+     "sha": "d55b4186a1930f2882c66a1fe01a4a77b17802e2",
+     "size": 565
+    },
+    {
+     "path": "third_party/blink/renderer/modules/web_install/navigator_web_install.idl",
+     "mode": "100644",
+     "sha": "9a170650afdfea6fd54781a6d01b11d8bcc83870",
+     "size": 640
+    },
+    {
+     "path": "third_party/blink/renderer/modules/web_install/web_install_result.idl",
+     "mode": "100644",
+     "sha": "494ecc24fe7ecbd0e58aefe158a22de627e4c5d2",
+     "size": 263
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webgl/webgl2_rendering_context_webgpu.idl",
+     "mode": "100644",
+     "sha": "60a0a4e0a9f84c311a8c148208f2f51649268e1c",
+     "size": 477
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webgl/webgl_rendering_context_webgpu.idl",
+     "mode": "100644",
+     "sha": "2f4c23c68dc658cd8f91a72948b78f1f39c92578",
+     "size": 582
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webmidi/midi_access.idl",
+     "mode": "100644",
+     "sha": "60c7c44fb88088298207bbc2824169687fb05af8",
+     "size": 1908
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webmidi/midi_connection_event.idl",
+     "mode": "100644",
+     "sha": "a05c8f17db3a7bafdb452198529d902cce4b38bc",
+     "size": 1839
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webmidi/midi_connection_event_init.idl",
+     "mode": "100644",
+     "sha": "481083a79b4895a1d3f38ff86fe1ebbea8741f9c",
+     "size": 453
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webmidi/midi_input.idl",
+     "mode": "100644",
+     "sha": "24ed45d3a27979631ca4c4ca1a6921dc5ce994d1",
+     "size": 1739
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webmidi/midi_input_map.idl",
+     "mode": "100644",
+     "sha": "c18caa7019b4a704afb0dd85fb37988106626bec",
+     "size": 313
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webmidi/midi_message_event.idl",
+     "mode": "100644",
+     "sha": "00b12610705268ffd4d6967f6dd1ddb2e980bc17",
+     "size": 1832
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webmidi/midi_message_event_init.idl",
+     "mode": "100644",
+     "sha": "29ed5bf6126e24c4cae828cdc74662f2ce3af9ef",
+     "size": 449
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webmidi/midi_options.idl",
+     "mode": "100644",
+     "sha": "60e9fba827a6524bcd58b0407c8610cacf1e2bdb",
+     "size": 327
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webmidi/midi_output.idl",
+     "mode": "100644",
+     "sha": "f8df338c080cc980d81bb0c6c4a5824b4a5e4aba",
+     "size": 1938
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webmidi/midi_output_map.idl",
+     "mode": "100644",
+     "sha": "a80d4b0762b446f06b155f754112cb300d7a205f",
+     "size": 319
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webmidi/midi_port.idl",
+     "mode": "100644",
+     "sha": "32b34c0563b0e34c3e4efebea1de816f54617031",
+     "size": 2600
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webmidi/navigator_web_midi.idl",
+     "mode": "100644",
+     "sha": "04c8a34865afb71e6e13e30eeae02e34103b427e",
+     "size": 1902
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webshare/navigator_share.idl",
+     "mode": "100644",
+     "sha": "676c97cfede825ea35617eb25e6f53788cdc8f22",
+     "size": 563
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webshare/share_data.idl",
+     "mode": "100644",
+     "sha": "c7c40747b30ce218c74dd36ea4788c88e1c6fa6b",
+     "size": 285
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/navigator_usb.idl",
+     "mode": "100644",
+     "sha": "d17f160c5f794283f16e5ec13b41bd40eac15bcb",
+     "size": 357
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb.idl",
+     "mode": "100644",
+     "sha": "13842cbc4225a6e2ef7fde14de57d1732e4d85d0",
+     "size": 716
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_alternate_interface.idl",
+     "mode": "100644",
+     "sha": "68c4289af493bccf23445a79faba0d3f0e2954b0",
+     "size": 766
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_configuration.idl",
+     "mode": "100644",
+     "sha": "0d8ddeb6375a82a5558d5030d2e89b9b168872bb",
+     "size": 622
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_connection_event.idl",
+     "mode": "100644",
+     "sha": "2b89497a4776b0f047ea8a6d72f4382365f974f2",
+     "size": 507
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_connection_event_init.idl",
+     "mode": "100644",
+     "sha": "edc1b92a2d2c7194036a47753df7a0ae5e97b55e",
+     "size": 268
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_control_transfer_parameters.idl",
+     "mode": "100644",
+     "sha": "cf11f78a6695bca6e5559936503f99c731f7808e",
+     "size": 517
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_device.idl",
+     "mode": "100644",
+     "sha": "7e20e7a32213eae58178b9d8e290362edcd17100",
+     "size": 3652
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_device_filter.idl",
+     "mode": "100644",
+     "sha": "7153062bd47aed954f3a214e044c467252fcdff1",
+     "size": 379
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_device_request_options.idl",
+     "mode": "100644",
+     "sha": "9aec8bfa1415f3a3557190954196b0202592b28f",
+     "size": 332
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_endpoint.idl",
+     "mode": "100644",
+     "sha": "2ee071ea6aa9add7d309759764083b35e27f1d2f",
+     "size": 788
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_in_transfer_result.idl",
+     "mode": "100644",
+     "sha": "8d9fcc1ab725976c181601e6a847c7102eda61a4",
+     "size": 544
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_interface.idl",
+     "mode": "100644",
+     "sha": "01496001db4b0d104f71b128920d4ee237f197d7",
+     "size": 675
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_isochronous_in_transfer_packet.idl",
+     "mode": "100644",
+     "sha": "dec901f28fa62f92061e8d96ef3fec3ba4fcd758",
+     "size": 566
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_isochronous_in_transfer_result.idl",
+     "mode": "100644",
+     "sha": "b1dd0f34a21edc2c54f8f9a8b7a1c068d7e29eb2",
+     "size": 617
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_isochronous_out_transfer_packet.idl",
+     "mode": "100644",
+     "sha": "017cc6a1f7fa91740fe6c33342d2f68ddfba67cf",
+     "size": 596
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_isochronous_out_transfer_result.idl",
+     "mode": "100644",
+     "sha": "98d3d9a84ed240101c49a50fca96fd469b5a5f7b",
+     "size": 557
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/usb_out_transfer_result.idl",
+     "mode": "100644",
+     "sha": "5c98fa3e79611399376760ad265ff71ab32e1cb9",
+     "size": 512
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webusb/worker_navigator_usb.idl",
+     "mode": "100644",
+     "sha": "01964123277f96ef2eab8e0d031d16b303185310",
+     "size": 425
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/global_event_handlers_onbeforexrselect.idl",
+     "mode": "100644",
+     "sha": "2ccea2adad8c87d09651796c023266928766f6fa",
+     "size": 347
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/navigator_xr.idl",
+     "mode": "100644",
+     "sha": "aa95e7fb52ae905975698de55f45124b4c2d36c2",
+     "size": 400
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_anchor.idl",
+     "mode": "100644",
+     "sha": "ccfc4710934c79febc90f213731991b4bdf73f64",
+     "size": 349
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_anchor_set.idl",
+     "mode": "100644",
+     "sha": "967353effb8568238fa27daa4b6db7ed6b2ed719",
+     "size": 269
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_bounded_reference_space.idl",
+     "mode": "100644",
+     "sha": "cf65789e1fa5424fa6c9a3321244b8f1d0c74cbe",
+     "size": 414
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_camera.idl",
+     "mode": "100644",
+     "sha": "644573da94f5068e1b9c99f42318a43355c9da09",
+     "size": 303
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_composition_layer.idl",
+     "mode": "100644",
+     "sha": "31611be26f2d7c24e7f64b9fba6b4991984c7c1a",
+     "size": 760
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_cpu_depth_information.idl",
+     "mode": "100644",
+     "sha": "347f0d23791bae7f257ef9e55103db619a2da411",
+     "size": 527
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_cube_layer.idl",
+     "mode": "100644",
+     "sha": "5b4d3594b9e8b709acd189c6414aa48612a9fbbd",
+     "size": 432
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_cylinder_layer.idl",
+     "mode": "100644",
+     "sha": "bab0b9f577d4a4c09b1e4cfbe035afb7b927a355",
+     "size": 517
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_depth_information.idl",
+     "mode": "100644",
+     "sha": "534af0abf0aef8b3b5e062d78441e094877a4a75",
+     "size": 520
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_depth_state_init.idl",
+     "mode": "100644",
+     "sha": "bdfe1c23b99818786fa8857a53001ea038695ab9",
+     "size": 544
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_dom_overlay_init.idl",
+     "mode": "100644",
+     "sha": "6a2975c7a33edcc904c2b36bcaeefed0fe1ab8ce",
+     "size": 276
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_dom_overlay_state.idl",
+     "mode": "100644",
+     "sha": "5dc5d9dd4c61a5d59097fa375fd01a92a2c8ef2c",
+     "size": 466
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_equirect_layer.idl",
+     "mode": "100644",
+     "sha": "0df50c6315fba15d761a043b75256945be709e02",
+     "size": 584
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_frame.idl",
+     "mode": "100644",
+     "sha": "b0af93c9bc7ba3f40d43c5b827f5ba150280a487",
+     "size": 2389
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_frame_request_callback.idl",
+     "mode": "100644",
+     "sha": "27c0e11f1749dea8c1e4fb1922794f00328455b5",
+     "size": 303
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_gpu_binding.idl",
+     "mode": "100644",
+     "sha": "5e0a1ce687f3e4df27189a020a8f9fb461417d4f",
+     "size": 931
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_gpu_sub_image.idl",
+     "mode": "100644",
+     "sha": "f50df184d348052c91819c84c3a193bc77476cff",
+     "size": 500
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_hand.idl",
+     "mode": "100644",
+     "sha": "9660cc680871b543b77588d4e41bfadc4919e948",
+     "size": 1238
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_hit_test_options_init.idl",
+     "mode": "100644",
+     "sha": "55eb83c789cf92997ab00c99e7006040480fdd2e",
+     "size": 373
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_hit_test_result.idl",
+     "mode": "100644",
+     "sha": "e87d997965fbd135965768b8007dd6f4b5da9e7d",
+     "size": 429
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_hit_test_source.idl",
+     "mode": "100644",
+     "sha": "d325bb262279997012b68c761dbcff628f0f82ad",
+     "size": 266
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_image_tracking_result.idl",
+     "mode": "100644",
+     "sha": "8f86a7086a94cd0bb03ce75a536d1ad228398ed4",
+     "size": 726
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_input_source.idl",
+     "mode": "100644",
+     "sha": "9cc5d6882bf375601349495c76a7aff237382348",
+     "size": 750
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_input_source_array.idl",
+     "mode": "100644",
+     "sha": "a2d3b66916627e235bc11dfa6faf6ef7e1f68032",
+     "size": 361
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_input_source_event.idl",
+     "mode": "100644",
+     "sha": "3af6bc20a70efc9b49ebb0355506d34dcb844151",
+     "size": 433
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_input_source_event_init.idl",
+     "mode": "100644",
+     "sha": "1f5e233bcb0c74cf10cdb7aa6725bf8fe4e65a80",
+     "size": 259
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_input_sources_change_event.idl",
+     "mode": "100644",
+     "sha": "90f062d153f850ab03cc4d6de5eed85bc8f2bad6",
+     "size": 528
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_input_sources_change_event_init.idl",
+     "mode": "100644",
+     "sha": "8f33f9d13230e3d22471bdb4fee8e6b9f35ca0f2",
+     "size": 324
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_joint_pose.idl",
+     "mode": "100644",
+     "sha": "f3698fbb9ec993b67ddba579a3ca36f0dd269b1b",
+     "size": 283
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_joint_space.idl",
+     "mode": "100644",
+     "sha": "0392de22cdb8634dc04374922e72b7a55e41ec78",
+     "size": 295
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_layer.idl",
+     "mode": "100644",
+     "sha": "68f5b085380601ed8f1aa99b3021b292672cd95c",
+     "size": 271
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_layer_event.idl",
+     "mode": "100644",
+     "sha": "00960f6874d82a63be624739d8a738c20aedb855",
+     "size": 413
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_layer_event_init.idl",
+     "mode": "100644",
+     "sha": "d984303bafff5fd4778b054126b1bacbb9586da5",
+     "size": 268
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_layer_init.idl",
+     "mode": "100644",
+     "sha": "c0fe3291b79f0e0a9ceb3d6003c64d2c15fbdf00",
+     "size": 1772
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_light_estimate.idl",
+     "mode": "100644",
+     "sha": "4c4071922f8773bc59ce48093cbf5fbcb4238a4a",
+     "size": 470
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_light_probe.idl",
+     "mode": "100644",
+     "sha": "1a7293decd0a23f8ae1581ad573dafcb3a7dac42",
+     "size": 357
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_light_probe_init.idl",
+     "mode": "100644",
+     "sha": "14e721f5b2834309616ce96e95bcf2cc9fb75d12",
+     "size": 308
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_media_binding.idl",
+     "mode": "100644",
+     "sha": "267789d7c2e790b7a0282aa3db33d97e67dc2b9d",
+     "size": 661
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_media_cylinder_layer_init.idl",
+     "mode": "100644",
+     "sha": "1f18f3ca18d1ff46082f993b119d533b8baaa8fb",
+     "size": 318
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_media_equirect_layer_init.idl",
+     "mode": "100644",
+     "sha": "78c306800624a0051c07bd699f1b7b5671cc6f8d",
+     "size": 388
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_media_layer_init.idl",
+     "mode": "100644",
+     "sha": "ccfce67822c9247e30b9eaed3669b50d7ae925d3",
+     "size": 274
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_media_quad_layer_init.idl",
+     "mode": "100644",
+     "sha": "b9865bc271dc4a2669b2f341f8303fc71ee8849a",
+     "size": 268
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_mesh.idl",
+     "mode": "100644",
+     "sha": "2e37cc5663f5e9bb02bc9fb66e8aacef09a9eea6",
+     "size": 643
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_mesh_set.idl",
+     "mode": "100644",
+     "sha": "3a9387cf859067ade837f299f6a297afeb533077",
+     "size": 419
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_plane.idl",
+     "mode": "100644",
+     "sha": "d3e6928d7ed5c7486e0a1050b6e5b7e950d7b487",
+     "size": 745
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_plane_set.idl",
+     "mode": "100644",
+     "sha": "ad5a3d45332203b917c2b4e1aa53a38498602c56",
+     "size": 443
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_pose.idl",
+     "mode": "100644",
+     "sha": "71e27f0cf8274739fa95bd2508487deb17c0c6df",
+     "size": 611
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_projection_layer.idl",
+     "mode": "100644",
+     "sha": "4161258f3a8bba04032a5956f4a230283daadafe",
+     "size": 613
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_quad_layer.idl",
+     "mode": "100644",
+     "sha": "cfb8a1868794d357779ac0014083c106d13e3fd7",
+     "size": 471
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_ray.idl",
+     "mode": "100644",
+     "sha": "60c156e8a691c62d7e537bddb0982e2e8d841a33",
+     "size": 640
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_ray_direction_init.idl",
+     "mode": "100644",
+     "sha": "154f1a640273b03b7ff622aa13574b6c799bd556",
+     "size": 244
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_reference_space.idl",
+     "mode": "100644",
+     "sha": "df28cd3fad57aa75810e4e8856ad81a52949464c",
+     "size": 549
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_reference_space_event.idl",
+     "mode": "100644",
+     "sha": "a42c19012a805102f8d18c4a9c53544cb9c7e60e",
+     "size": 532
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_reference_space_event_init.idl",
+     "mode": "100644",
+     "sha": "9886f63c60b855a0f2943a6d9b2a05b63e5173fe",
+     "size": 346
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_render_state.idl",
+     "mode": "100644",
+     "sha": "59c36be0c4ec7bf00dc10206240ae0047fd1dc9b",
+     "size": 571
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_render_state_init.idl",
+     "mode": "100644",
+     "sha": "6116aa69d9a08d0cd75b1b17b9222bf3e087d8ba",
+     "size": 410
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_rigid_transform.idl",
+     "mode": "100644",
+     "sha": "5bb0a576ab4cd0cd438876e9d0eca4db93b8cab1",
+     "size": 664
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_session.idl",
+     "mode": "100644",
+     "sha": "c465648fa9a907723f125901c6c06832a3824e37",
+     "size": 4030
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_session_event.idl",
+     "mode": "100644",
+     "sha": "d6226f141a0e69b8c06067dcac13df1fb458b19b",
+     "size": 435
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_session_event_init.idl",
+     "mode": "100644",
+     "sha": "bfc1951dc4158fc6645a69647bfe74aaf08d271a",
+     "size": 288
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_session_init.idl",
+     "mode": "100644",
+     "sha": "b8af14a0c1db547696e6bb3f74373db1900d5ea9",
+     "size": 464
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_space.idl",
+     "mode": "100644",
+     "sha": "52d9d69f3e4cc7330f4f4723c938c6f79698ac76",
+     "size": 308
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_sub_image.idl",
+     "mode": "100644",
+     "sha": "5d411043326a027df9c57bb1c32000b88101cf77",
+     "size": 348
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_system.idl",
+     "mode": "100644",
+     "sha": "7fde5cae2dce1509397ee459209e8b6ccbe3015c",
+     "size": 728
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_tracked_image_init.idl",
+     "mode": "100644",
+     "sha": "fe053808572b3fee3d8675e06b07d9680f7c0bd1",
+     "size": 443
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_transient_input_hit_test_options_init.idl",
+     "mode": "100644",
+     "sha": "274ccba17b1c1d141ff259d0cb9278ad126d4f7f",
+     "size": 336
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_transient_input_hit_test_result.idl",
+     "mode": "100644",
+     "sha": "a9e3a95c88160ef6c0333f651c1fce3b7887a43d",
+     "size": 376
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_transient_input_hit_test_source.idl",
+     "mode": "100644",
+     "sha": "3eadf8f0068c7cba85392820f978fee26393b675",
+     "size": 280
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_view_geometry.idl",
+     "mode": "100644",
+     "sha": "885150f0c62cad89c682a3485adf61cf8cbf83f8",
+     "size": 462
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_view.idl",
+     "mode": "100644",
+     "sha": "7769a0bef94fc7fdb97c6c8af3e1a8382119ac1b",
+     "size": 775
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_viewer_pose.idl",
+     "mode": "100644",
+     "sha": "9f303db6ebb5d48b72d64c60cfdddaa61c9485bf",
+     "size": 375
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_viewport.idl",
+     "mode": "100644",
+     "sha": "513fb6b079c578573672936ce88c98c06469b456",
+     "size": 426
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_visibility_mask_change_event.idl",
+     "mode": "100644",
+     "sha": "9698ff28acfc8e396baeef781715a72e594f40fd",
+     "size": 805
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_webgl_binding.idl",
+     "mode": "100644",
+     "sha": "fb6a7f164403d4594d8aa712a0e633b67a37abf1",
+     "size": 1910
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_webgl_context.idl",
+     "mode": "100644",
+     "sha": "aa7bfe7008f3d65b4e75dfe2166164f504e41e3a",
+     "size": 304
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_webgl_depth_information.idl",
+     "mode": "100644",
+     "sha": "2f70cc515d5fd37058fb1451962cea40508f9cf5",
+     "size": 398
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_webgl_layer.idl",
+     "mode": "100644",
+     "sha": "47d8cfe70724ff6f89066a6be39172a7694e47f2",
+     "size": 821
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_webgl_layer_init.idl",
+     "mode": "100644",
+     "sha": "0f59b04cee7e2a57068fdf67042f97f885fa353f",
+     "size": 450
+    },
+    {
+     "path": "third_party/blink/renderer/modules/xr/xr_webgl_sub_image.idl",
+     "mode": "100644",
+     "sha": "e4a004a6a54a863f1ce5b19b35ba606c9c83dd01",
+     "size": 923
+    },
+    {
+     "path": "third_party/blink/renderer/modules/direct_sockets/socket_connection.idl",
+     "mode": "100644",
+     "sha": "0348fd965badb6da0453b71b6b43e4e1f1038733",
+     "size": 754
+    },
+    {
+     "path": "third_party/blink/renderer/modules/direct_sockets/socket_options.idl",
+     "mode": "100644",
+     "sha": "224cfee119b0e02823b46bee7b0bdc881b6f9730",
+     "size": 1175
+    },
+    {
+     "path": "third_party/blink/renderer/modules/direct_sockets/tcp_server_socket.idl",
+     "mode": "100644",
+     "sha": "a5a4950e89174fc1c7ec669e310ede47db91cd6d",
+     "size": 904
+    },
+    {
+     "path": "third_party/blink/renderer/modules/direct_sockets/tcp_socket.idl",
+     "mode": "100644",
+     "sha": "22f65bca2421e9d58d1b2fd8567c13d679278027",
+     "size": 992
+    },
+    {
+     "path": "third_party/blink/renderer/modules/direct_sockets/udp_message.idl",
+     "mode": "100644",
+     "sha": "c08fe4649ec484bbf32d70ba75a397e83f9e6cbe",
+     "size": 365
+    },
+    {
+     "path": "third_party/blink/renderer/modules/direct_sockets/udp_socket.idl",
+     "mode": "100644",
+     "sha": "acdf51f88b311f04294328b1c7ad9ee9c2025fc0",
+     "size": 926
+    },
+    {
+     "path": "third_party/blink/renderer/modules/direct_sockets/multicast_controller.idl",
+     "mode": "100644",
+     "sha": "e430ef4bb81aee460c835beb44a59423f67a2bbe",
+     "size": 1161
+    },
+    {
+     "path": "third_party/blink/renderer/modules/printing/web_printer.idl",
+     "mode": "100644",
+     "sha": "b8dff0bae5f029073305fd24c52eeff88fde1b00",
+     "size": 703
+    },
+    {
+     "path": "third_party/blink/renderer/modules/printing/web_printer_attributes.idl",
+     "mode": "100644",
+     "sha": "012745b38e58e956fc6d7f747c69cb467d60fe78",
+     "size": 2584
+    },
+    {
+     "path": "third_party/blink/renderer/modules/printing/web_printing_enums.idl",
+     "mode": "100644",
+     "sha": "2e902834c5ad97e0476a7eebab96a8cb98cea382",
+     "size": 1581
+    },
+    {
+     "path": "third_party/blink/renderer/modules/printing/web_printing_manager.idl",
+     "mode": "100644",
+     "sha": "7b48d2da04099f0a975877b38a69faa416269f6b",
+     "size": 405
+    },
+    {
+     "path": "third_party/blink/renderer/modules/printing/web_print_job.idl",
+     "mode": "100644",
+     "sha": "d29be65401d7294f4c1fa25e7d3a3f2be29d4429",
+     "size": 834
+    },
+    {
+     "path": "third_party/blink/renderer/modules/printing/window_printing.idl",
+     "mode": "100644",
+     "sha": "a6541cf10f42c407d2b4665133436e5f52b1340f",
+     "size": 424
+    },
+    {
+     "path": "third_party/blink/renderer/modules/smart_card/navigator_smart_card.idl",
+     "mode": "100644",
+     "sha": "289f549c4110737f5de82f282058f5af9763545d",
+     "size": 457
+    },
+    {
+     "path": "third_party/blink/renderer/modules/smart_card/smart_card_connection.idl",
+     "mode": "100644",
+     "sha": "da122e5581286d0100849dcfa3a21ea6c1cd34c4",
+     "size": 1614
+    },
+    {
+     "path": "third_party/blink/renderer/modules/smart_card/smart_card_connection_status.idl",
+     "mode": "100644",
+     "sha": "278125aa61393f97b02ba700a1adf8921fefe097",
+     "size": 500
+    },
+    {
+     "path": "third_party/blink/renderer/modules/smart_card/smart_card_context.idl",
+     "mode": "100644",
+     "sha": "bbcddcb4f11094d6154c0c03b7655f77dcaf9a2f",
+     "size": 2986
+    },
+    {
+     "path": "third_party/blink/renderer/modules/smart_card/smart_card_error.idl",
+     "mode": "100644",
+     "sha": "b5e3ac16d5702bff8970b87b8ee08f90eb3f11c8",
+     "size": 906
+    },
+    {
+     "path": "third_party/blink/renderer/modules/smart_card/smart_card_resource_manager.idl",
+     "mode": "100644",
+     "sha": "290b29b24d0267f4a7959e47b7acf88c22674357",
+     "size": 474
+    },
+    {
+     "path": "third_party/blink/renderer/modules/ai/decision_model.idl",
+     "mode": "100644",
+     "sha": "744d90c7e28ddcf096a7f161a4a100eab733e261",
+     "size": 3465
+    },
+    {
+     "path": "third_party/blink/renderer/modules/installedapp/navigator_installed_app.idl",
+     "mode": "100644",
+     "sha": "9b9e7c478a94842793197fecfe543f0f68998622",
+     "size": 544
+    },
+    {
+     "path": "third_party/blink/renderer/modules/installedapp/related_application.idl",
+     "mode": "100644",
+     "sha": "ef91fa48b0d71b456b341b1ef4f7dd328d2439ca",
+     "size": 428
+    },
+    {
+     "path": "third_party/blink/renderer/modules/compute_pressure/pressure_observer.idl",
+     "mode": "100644",
+     "sha": "89a5457ed14f336c6176c4fad49fa8e76d4f6e96",
+     "size": 1128
+    },
+    {
+     "path": "third_party/blink/renderer/modules/compute_pressure/pressure_observer_options.idl",
+     "mode": "100644",
+     "sha": "1bf6349cb13a3e9f8993cf5a1231c3702d3ee001",
+     "size": 317
+    },
+    {
+     "path": "third_party/blink/renderer/modules/compute_pressure/pressure_record.idl",
+     "mode": "100644",
+     "sha": "9b0d07870bdb54bb5814ef97fabf82a0ddd30758",
+     "size": 665
+    },
+    {
+     "path": "third_party/blink/renderer/modules/compute_pressure/pressure_update_callback.idl",
+     "mode": "100644",
+     "sha": "5edabd3957de67a915f50e5eaa0cf0e3bd1dc033",
+     "size": 337
+    },
+    {
+     "path": "third_party/blink/renderer/modules/accessibility/testing/accessibility_properties.idl",
+     "mode": "100644",
+     "sha": "82a598a9f96c68fef31bd2112c92b37fa5904ab5",
+     "size": 512
+    },
+    {
+     "path": "third_party/blink/renderer/modules/accessibility/testing/internals_accessibility.idl",
+     "mode": "100644",
+     "sha": "02738a1bcbbda8e8b4fe5abdef3aca86e3d94342",
+     "size": 1151
+    },
+    {
+     "path": "third_party/blink/renderer/modules/credentialmanagement/testing/internals_fed_cm.idl",
+     "mode": "100644",
+     "sha": "ea82ffe014caf637d4a54cc93e036b845b7beedb",
+     "size": 870
+    },
+    {
+     "path": "third_party/blink/renderer/modules/content_extraction/testing/internals_content_extraction.idl",
+     "mode": "100644",
+     "sha": "6438f31a52e18930b6754864cbc93be3a2e3002d",
+     "size": 358
+    },
+    {
+     "path": "third_party/blink/renderer/modules/device_posture/testing/internals_device_posture.idl",
+     "mode": "100644",
+     "sha": "b48083b96cb63d2ee74f49ab9449fcdd548850ec",
+     "size": 393
+    },
+    {
+     "path": "third_party/blink/renderer/modules/fuzzing/internals_fuzzing.idl",
+     "mode": "100644",
+     "sha": "5d38619e9d6a29c98105ec0913da831de1dcb45c",
+     "size": 384
+    },
+    {
+     "path": "third_party/blink/renderer/modules/mediastream/testing/internals_media_stream.idl",
+     "mode": "100644",
+     "sha": "c4ddb96693fa1595cc84aa52b675aa0cb0e1f3e9",
+     "size": 458
+    },
+    {
+     "path": "third_party/blink/renderer/modules/netinfo/testing/internals_net_info.idl",
+     "mode": "100644",
+     "sha": "a011dfe48efae5cd26f688470348adeca37b7eda",
+     "size": 567
+    },
+    {
+     "path": "third_party/blink/renderer/modules/peerconnection/testing/internals_rtc_certificate.idl",
+     "mode": "100644",
+     "sha": "4232a439e8ad95d35f28f060a07308e003fa5b57",
+     "size": 293
+    },
+    {
+     "path": "third_party/blink/renderer/modules/peerconnection/testing/internals_rtc_peer_connection.idl",
+     "mode": "100644",
+     "sha": "8296e6b89b9c0872c8715b793a8b2187355672cf",
+     "size": 431
+    },
+    {
+     "path": "third_party/blink/renderer/modules/permissions/testing/internals_permission.idl",
+     "mode": "100644",
+     "sha": "ce1cfafc05ca262daed227dfc1d2bbfd1d7c6939",
+     "size": 339
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/testing/internals_sensor.idl",
+     "mode": "100644",
+     "sha": "866eaa093ffae39a0dd64cc37856d2fa86279e32",
+     "size": 948
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/testing/create_virtual_sensor_options.idl",
+     "mode": "100644",
+     "sha": "ad9f257c4146fc4ea668a3dba9aa1ef313be7168",
+     "size": 394
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/testing/virtual_sensor_information.idl",
+     "mode": "100644",
+     "sha": "96cf63cf5aa87724904bead2958c0557e434ad97",
+     "size": 343
+    },
+    {
+     "path": "third_party/blink/renderer/modules/sensor/testing/virtual_sensor_reading.idl",
+     "mode": "100644",
+     "sha": "30918fe05e2e76a03b07b9ccdd76ab48313f7952",
+     "size": 648
+    },
+    {
+     "path": "third_party/blink/renderer/modules/service_worker/testing/internals_service_worker.idl",
+     "mode": "100644",
+     "sha": "7b56e56a5828a5221926a5017eb78887f1ae0cc2",
+     "size": 314
+    },
+    {
+     "path": "third_party/blink/renderer/modules/speech/testing/internals_speech_synthesis.idl",
+     "mode": "100644",
+     "sha": "07532c76a3da0edabdc44d269d5440cfef5fddd6",
+     "size": 1706
+    },
+    {
+     "path": "third_party/blink/renderer/modules/vibration/testing/internals_vibration.idl",
+     "mode": "100644",
+     "sha": "e1cb8528f6beeadbeb56f73940b56862f965b105",
+     "size": 1767
+    },
+    {
+     "path": "third_party/blink/renderer/modules/webaudio/testing/internals_web_audio.idl",
+     "mode": "100644",
+     "sha": "8de3271a8cff14335d1175dfb664907755e2b75c",
+     "size": 431
+    },
+    {
+     "path": "third_party/blink/renderer/modules/compute_pressure/testing/create_virtual_pressure_source_options.idl",
+     "mode": "100644",
+     "sha": "ee66d7213acf46eb69285aa6756728463c649d27",
+     "size": 348
+    },
+    {
+     "path": "third_party/blink/renderer/modules/compute_pressure/testing/internals_compute_pressure.idl",
+     "mode": "100644",
+     "sha": "e080a10380e205e2acce282d68420ff17caffd21",
+     "size": 577
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+  "description": "Pure-Python packages vendored from PyPI because the code generators import them and MW must not depend on host pip state at build time. Each artifact's SHA256 was verified at download time against the PyPI JSON API digest.",
+  "packages": [
+    {
+      "name": "MarkupSafe",
+      "import_name": "markupsafe",
+      "version": "3.0.4",
+      "source_api": "https://pypi.org/pypi/MarkupSafe/json",
+      "artifact": "markupsafe-3.0.4.tar.gz",
+      "artifact_url": "https://files.pythonhosted.org/packages/38/9b/e422a865e1d5d57d0e509b4e0bf1c1a70a7f6382c29a5aa428df994c8bc8/markupsafe-3.0.4.tar.gz",
+      "sha256": "2e9ad7dd851bf45fab9f75cbff4cb493fee9979e8d8c7c9c3ee119022518edd6",
+      "vendored_path": "third_party/markupsafe",
+      "vendored_files": [
+        "third_party/markupsafe/markupsafe/__init__.py",
+        "third_party/markupsafe/markupsafe/_native.py",
+        "third_party/markupsafe/markupsafe/py.typed",
+        "third_party/markupsafe/LICENSE.txt"
+      ],
+      "notes": "C extension (_speedups.c) intentionally not vendored; markupsafe falls back to the pure-Python _native implementation. Required by vendored Mako (third_party/mako), used by bind_gen/mako_renderer.py.",
+      "vendored_utc": "2026-12-03T01:31:00Z"
+    },
+    {
+      "name": "Jinja2",
+      "import_name": "jinja2",
+      "version": "3.1.6",
+      "source_api": "https://pypi.org/pypi/Jinja2/json",
+      "artifact": "jinja2-3.1.6.tar.gz",
+      "artifact_url": "https://files.pythonhosted.org/packages/df/bf/f7da0350254c0ed7c72f3e33cef02e048281fec7ecec5f032d4aac52226b/jinja2-3.1.6.tar.gz",
+      "sha256": "0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d",
+      "vendored_path": "third_party/jinja2",
+      "notes": "Pure-Python package (src/jinja2/*, 26 files) + LICENSE.txt. Required by template_expander.py used by Blink json5 code generators. Depends on MarkupSafe (vendored).",
+      "vendored_utc": "2026-12-03T01:31:00Z"
+    }
+  ]
+}
