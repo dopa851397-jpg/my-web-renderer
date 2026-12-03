@@ -640,3 +640,73 @@ file-utils، llvm-libc لـ ieee754، absl لـ bounded-page-allocator — مر�
    ويشغّل JS حقيقيًا (تنفيذ، إرجاع قيمة، أخطاء، ذاكرة، إيقاف) — Blink ممنوع
    قبل إثباته من داخل هذا المشروع.
 2. مراقبة نتائج CI لمسار Windows والتكرار من الأدلة.
+
+
+---
+
+## دورة 2026-12-03 (11) — MW-8: سلسلة المولّدات الخاصة بـ V8 (المهمة 5 — الجزء 1) — مُنفَّذة + مُتحقَّق منها محليًا
+
+### ما تم (Audited / Fixed / Implemented / Verified)
+- **`v8_build_config` كهدف action في MW** — يعكس مجموعة الوسائط التي يولّدها
+  GN ‏@3559‏ (‏61 وسيط key=value) عبر `dump_build_config.py` الرسمي، ثم يُتحقق
+  من مخرجه. ‏MW نفسه ينفّذ الـ executable (نفس نمط probe).
+- **`run_metagen` كهدف action:** ‏`v8/tools/metagen/metagen.py`‏ (استعادة الدورة 1)
+  يجمع الآن ‏9 ملفات TU لـ instance-types في `gen/metagen/instance-types.h`
+  و`layouts.json` ‏(394 صنفًا، منها `SortState` بحقول الـ 13 الحقن
+  `TaggedMember<...>` عند الإزاحات 4..52). حقل التعريف: `--libclang-dir`
+  (المسار المُجهَّز أدناه). المدخلات: الملفات التسعة + شجرة `v8/src/objects`
+  + قاعدة الأوامر — قائمة ملفات GCS الـ69 ميجابايت مستبعدة عمدًا وموثقة في
+  provenance‏ (أداة staging herself تُعاد من مصادرها المثبّتة).
+- **`run_torque` كهدف action:** ‏`out/torque_executable/torque_executable`
+  ‏(مُترجم/مُرتبط بـ MW بالكامل: torque_main + torque + v8_base + v8_platform
+  + absl + simdutf) يشغَّل عبر `tools/mw/run_torque.py` على ‏250 ملف `.tq`
+  ‏(نسخ حرفي من قائمة `torque_files` في `v8/BUILD.gn`) ⇒ 765 ملف مخرج تحت
+  `gen/torque-generated`‏. السكربت الغلاف يُنشئ مجلدات الإخراج الفرعية تمامًا
+  كما يفعل ninja‏ (‏`ReplaceFileContentsIfDifferent` في `v8/src/torque/utils.cc`
+  لا يُنشئها — كان هذا سبب الفشل الصامت الأول).
+- **إصلاح محرك MW (ninja-equivalent):** أهداف action تُنشئ الآن المجلدات
+  الأبوية لمخرجاتها المعلنة قبل التنفيذ (‏`dump_build_config.py` يفتح مخرجه
+  بلا mkdir — كان يعتمد على ninja).
+- **إصلاح حاسم في Makefile:** قائمة `-MMD -MP`‏ — التبعيات اليدوية لـ `main.o`
+  كانت قديمة عبر تغيير تخطيط `BuildTarget`، فأنتجت binary مربوطًا يخالف ODR
+  ينهار بـ SIGSEGV ‏(شُخّص خطأً في البداية كتسابق `shared_ptr` في slots —
+  الاسترجاع يثبت أن الكود الأصلي سليم والشرح في التعليقات الآن دقيق).
+- **مسار libclang لـ metagen‏:** لا يمكن الوصول إلى GCS ‏(`clang.rust-lang.dev`)
+  من شبكة هذا المشروع؛ البديل الموثق: `tools/upstream/stage_llvm_libclang.py`
+  يجهّز ‏`tools/upstream/llvm-libclang` ‏(gitignored) من وعاء PyPI المثبّت
+  `libclang==18.1.1` ‏(bindings + `libclang.so`‏ — sha256 متطابق مع ما استُخدم
+  فعليًا) + رأس clang المثبّتة `llvmorg-18.1.1` عبر GitHub API.
+  ‏`cindex.py` يحمل shim توافق معاد التطبيق idempotently
+  ‏(`Type.get_bases` عبر `CXX_BASE_SPECIFIER`‏؛ `Cursor.__eq__` آمن مع None) —
+  libclang 18.1.1 lacks `clang_visitCXXBaseClasses` entirely, so the shim is
+  load-bearing. Provenance: `docs/provenance/llvm_libclang_staging.json`.
+- **استعادة مفقود:** ‏`v8/test/torque/test-torque.tq` من الـ commit المثبّت
+  (قائمة الـ250 تحتاجه) — scope ‏`v8_torque_test_input.json`.
+- **CI:** خطوة staging ‏(idempotent، قبل `mw build`) في وظيفة Linux.
+
+### التحقق (على هذا المضيف)
+- بناء بارد بعد `rm -rf gen`‏: ‏`mw build --manifest mw_build.json --jobs 4`
+  ⇒ rc=0، ثلاثة أهداف ran ‏(config + metagen + torque)؛ ‏metagen ~40s و
+  torque ~70s على نواتين.
+- **المخرجات مطابقة بايتيًا** لنسختي العمل اليدويتين السابقتين
+  (‏`diff -r` نظيف لـ `gen/metagen` و`gen/torque-generated`).
+- بناء دافئ تالٍ: ran=0 (كل شيء up-to-date) — الحتمية والمصادقة كما في
+  بقية أهداف MW.
+- `make -C tools/mw test` ⇒ **605/605**.
+- ‏`diff gen/v8_build_config.json` بعد إعادة التوليد: ثابت.
+
+### حدود هذا التسليم (بصدق)
+- هذا الجزء يُثبت **سلسلة المولّدات فقط**: instance-types.h/layouts.json/
+  765 ملف torque تحت `gen/`. لا شيء من هذه المخرجات مُترجم أو مرتبط داخل
+  libv8 بعد — ترجمة أهداف V8 (‏`v8_base` الواسعة) هي الخطوة التالية.
+- ‏`mw_build_windows.json` لا يتضمن أهداف المولّدات بعد (CI-windows يبني
+  مجموعة الأهداف الحالية؛ إضافة المولّدات لمسار Windows تتطلب خطوة staging
+  مماثلة هناك — مقصودة، تُضاف مع خطوة ترجمة V8 على Windows).
+- auth ‏GitHub انقطع عند النهاية (‏401) — دفع `d2b05009c` تم قبله بنجاح؛
+  نتيجة CI للـ commit السابق (‏`3195b11e4`) لم تُفحص.
+
+### المهمة التالية (حسب ترتيب الاعتماديات)
+1. ترجمة أهداف V8 الواسعة في MW ‏(v8_base من مصادرك + `gen/torque-generated`
+   + `gen/metagen`) ثم mksnapshot ثم embedded blob ثم isolate probe حقيقي —
+   بترتيب الاعتماديات، وكل خطوة بـ MW وحده.
+2. فحص نتيجة CI لمسار Windows (يحتاج auth) والتكرار من الأدلة.
