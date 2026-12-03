@@ -45,6 +45,13 @@ command; `--registry` is repeatable to override):
   documented neutral adaptations (`-d ""` + repo-relative filelist ≡ upstream
   rebased paths; `stage_copy` ≡ shared `root_gen_dir`; `--check-imports`
   omitted as GN-only).
+- `tools/codegen/mw_buildflags.json` — **MW-6a**: the 9 generated
+  `*buildflags.h` headers that Chromium `base`/`partition_alloc` sources
+  include (driven by the restored upstream `write_buildflag_header.py`
+  scripts, blob-SHA provenance, never modified; the GN templates that drove
+  them are build infrastructure and not ported). Flag-value tables encode a
+  documented host x64/Linux release configuration; every value's GN
+  expression is recorded in `tools/codegen/buildflags/README.md`.
 
 Not yet implemented (roadmap in `BUILD_SYSTEM.md`): engine-module build
 graphs (MW-6: real blink/v8/mojo source paths from the module registry),

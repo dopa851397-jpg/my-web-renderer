@@ -73,7 +73,14 @@ tools/codegen/mw_codegen.json          سجل مولّدات WebIDL (9 مولد�
                                        158 حرفيًا)
 tools/codegen/mw_codegen_mojom.json    سجل MW-3: سلسلة //mojo/public/mojom/base
                                        (5 مولدات موصولة + 7 catalog للتدقيق)
+tools/codegen/mw_buildflags.json       سجل MW-6a: 9 مولدات buildflags headers
+                                       (سكربتات upstream المستعادة + جداول قيم
+                                       الأعلام الموثقة؛ كل استدعاء محايد)
+tools/codegen/buildflags/*.txt         ملفات الاستجابة (قيم الأعلام) +
+                                       README.md (تعبير GN المصدر لكل قيمة)
 tools/codegen/mojom_lists/base.txt     قائمة الـ 42 ملف .mojom الأساسية
+build/write_buildflag_header.py        مولّد buildflags الرسمي (مستعاد بـ
+                                       blob-SHA verified — لم يُعدَّل أبدًا)
 ```
 
 ما ينفذه فعليًا الآن:
@@ -109,6 +116,16 @@ tools/codegen/mojom_lists/base.txt     قائمة الـ 42 ملف .mojom الأ
   هدف يعتمد على هدف فاشل (نفس دلالة ninja: ‏`dependency did not build`).
   الهدف الأول المُثبَت: ‏`examples/hello_mw` — مكتبة + تنفيذي حقيقيان
   يُترجمان ويُربطان ويُشغَّلان ويتحقق بناء من مخرجهما.
+- **مولّدات buildflags (MW-6a)** — Sources‏ base/partition_alloc ‏تشمل
+  رؤوسًا مولدة (‏`base/debug/debugging_buildflags.h`،
+  `partition_alloc/buildflags.h`…) ينتجها upstream عبر سكربتات
+  `write_buildflag_header.py` (مستعادة بالبراهين، لم تُعدَّل). قوالب GN التي
+  كانت تقودها **غير منقولة** (بنية تحتية للإزالة) — السجل
+  `tools/codegen/mw_buildflags.json` هو الوصف المحايد لكل استدعاء: ملف
+  استجابة بقيم الأعلام + مسار الرأس الناتج. القيم ترمّز تهيئة المضيف
+  ‏(x64/Linux/GCC/release) وكل قيمة لها تعبير GN موثق في
+  `tools/codegen/buildflags/README.md`. المخرجات الـ9 تُشغَّل وتُختم وتُكاش
+  عبر نفس محرك codegen (‏`mw codegen`).
 
 قواعد السلامة المطبقة في المحلّل (حسب ميثاق القسم السادس):
 1. لا يمكن استبعاد وحدة **إلزامية** (غير موسومة optional).
@@ -149,7 +166,7 @@ tools/codegen/mojom_lists/base.txt     قائمة الـ 42 ملف .mojom الأ
 | **MW-3b** | توسيع mojom: أهداف إضافية (component/mojom_type_helpers…) وقوائم IDL أوسع عند الحاجة الفعلية لمولّدات Blink | MW-3 ✅ |
 | ~~**MW-4**~~ | **منجز ✅ (v0.4.0)**: backend ترجمة C++ داخل MW — اكتشاف مكنّات، مانيفست `mw-build-v1`، ترجمة تزايية per-TU مع تتبع رؤوس عبر `.d`، كاش CAS للأجسام والمخرجات و`.d`، استعادة من الكاش بلا مكنّات، مكتبات ثابتة حتمية + ربط، حراسة اعتماديات + تشخيصات، `--force/--target` وخطة dry-run. مُثبت بهدف حقيقي (`examples/hello_mw`: مكتبة + تنفيذي يُشغَّل ويُتحقق منه) — 392 فحصًا. MSVC: أشكال الأوامر منفذة، **بلا تحقق على Windows بعد** | MW-2 ✅ |
 | **MW-5** | build cache متقدم: كاش مشترك عبر الآلات/الجذور (remote cache)، مفاتيح بصمة عابرة للأهداف، سياسة إبقاء/تنقيب (GC). *الجزء الأساسي (كاش المحتوى + البناء التزايدي + الاستعادة) سُلّم ضمن MW-4* | MW-4 ✅ |
-| **MW-6** | Graph ترجمة الوحدات من `examples/module_registry.json` الحقيقي: مسارات مصدر كل وحدة من الشجرة (blink/v8/skia/…) بدل الأسماء المجردة | MW-4 |
+| **MW-6** | Graph ترجمة الوحدات من `examples/module_registry.json` الحقيقي: مسارات مصدر كل وحدة من الشجرة (blink/v8/skia/…) بدل الأسماء المجردة. **MW-6a منجز ✅ (v0.4.0)**: بنية buildflags المولدة (9 مولدات في `mw codegen` + سكربتات upstream مستعادة) + إثبات أن إغلاق تضمين أول TU حقيقي من `base` (‏`string_number_conversions.cc`) مكتمل بمخرجات MW وحدها — **لكن جدار أدوات المضيف**:‏ Chromium 158 يتطلب مكتبة C++23 (‏`std::from_range`/`ranges::fold_left`) و‏GCC هنا 12.2 بلا clang بديل ⇒ ترجمة `base` الفعلية على هذا المضيف معلقة حتى أداة أحدث (موثق بصدق، لا ادعاء). المسار الأمامي: MSVC على Windows (‏/std:c++20+ مع STL كامل) أو GCC≥13/clang+libc++ على المضيف | MW-4 ✅ |
 | **MW-7** | Packaging: إنتاج تطبيق Windows مستقل (bundle + entry point + أيقونة) | MW-5/6 |
 | **MW-8** | Reports: أحجام، اعتماديات، fingerprint diff بين بناءين | MW-5 |
 
