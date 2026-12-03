@@ -1,0 +1,13 @@
+{
+  "name": "absl-hashtablez-weak-def",
+  "description": "MW-8/Task-5: the locally vendored third_party/abseil-cpp is missing absl/container/internal/hashtablez_sampler_force_weak_definition.cc - the file upstream compiles to provide the WEAK definition of AbslContainerInternalSampleEverything (declared extern \"C\" in the local hashtablez_sampler.h:289, called from hashtablez_sampler.cc:118). Without it, anything linking absl flat_hash_set with the sampler enabled fails to link (empirically: the MW-built torque executable). The upstream file is a single weak function, stable since introduction; the local header's declaration matches upstream master's. Pinned at abseil-cpp master f05977ae73b5cc23932e0a02e8059d7e164e569d (the local vendoring carries no version marker; the file's content is version-invariant - verified empirically by compiling, linking and running against the local headers).",
+  "repo": "abseil/abseil-cpp",
+  "ref": "f05977ae73b5cc23932e0a02e8059d7e164e569d",
+  "paths": [
+    {
+      "path": "absl/container/internal/hashtablez_sampler_force_weak_definition.cc",
+      "dest": "third_party/abseil-cpp/absl/container/internal/hashtablez_sampler_force_weak_definition.cc",
+      "note": "weak definition stub for the hashtablez sampler; upstream BUILD lists it beside hashtablez_sampler.cc"
+    }
+  ]
+}

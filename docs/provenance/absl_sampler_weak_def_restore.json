@@ -1,0 +1,26 @@
+{
+ "counts": {
+  "restored": 1
+ },
+ "files": [
+  {
+   "blob": "01cd3b17d5ffb8486d06286a42cc13008a93520d",
+   "bytes": 1032,
+   "mode": "100644",
+   "path": "third_party/abseil-cpp/absl/container/internal/hashtablez_sampler_force_weak_definition.cc",
+   "sha256": "dd13cab594dc4571c645778443a5852126fd7e9573705dfe6286f9e15d75ebc7",
+   "source": {
+    "ref": "f05977ae73b5cc23932e0a02e8059d7e164e569d",
+    "repo": "abseil/abseil-cpp"
+   },
+   "status": "restored",
+   "verified": true
+  }
+ ],
+ "generated_utc": "2026-12-03T17:46:58Z",
+ "scope": "tools/upstream/scopes/absl_sampler_weak_def.json",
+ "sources": [
+  "abseil/abseil-cpp@f05977ae73b5cc23932e0a02e8059d7e164e569d"
+ ],
+ "tool": "tools/upstream/fetch_upstream.py"
+}
