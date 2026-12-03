@@ -8,10 +8,12 @@
 //   mw version                                  — print version
 //   mw plan      --manifest F --registry F      — resolve + print plan JSON
 //   mw fingerprint --manifest F --registry F    — build fingerprint JSON
+//                  [--codegen-state F]            (folds in codegen state)
 //   mw doctor    [--root DIR]                   — environment/source audit
-//
-// Later increments (see BUILD_SYSTEM.md): codegen orchestration, compile/
-// link execution, caching, incremental builds, packaging.
+//   mw codegen     [--root DIR] [opts]          — run codegen (MW-2)
+//   mw codegen-plan[--root DIR] [opts]          — plan only (no execution)
+//   mw codegen-verify [--root DIR] [--task N]   — verify outputs vs state
+//   mw codegen-clean [--root DIR] [--outputs|--state|--cas|--staging|--logs|--all]
 
 #include <cstdlib>
 #include <filesystem>
@@ -21,6 +23,8 @@
 #include <string>
 #include <vector>
 
+#include "cas.h"
+#include "codegen.h"
 #include "fingerprint.h"
 #include "json.h"
 #include "manifest.h"
@@ -31,7 +35,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr const char* kMwVersion = "0.1.0";
+constexpr const char* kMwVersion = "0.2.0";
 
 std::string ReadFile(const std::string& path, bool* ok) {
   std::ifstream f(path, std::ios::binary);
@@ -66,8 +70,16 @@ void Usage() {
       "usage:\n"
       "  mw version\n"
       "  mw plan      --manifest <mw.json> --registry <registry.json> [--out F|-]\n"
-      "  mw fingerprint --manifest <mw.json> --registry <registry.json> [--out F|-]\n"
-      "  mw doctor    [--root <dir>]\n";
+      "  mw fingerprint --manifest <mw.json> --registry <registry.json>\n"
+      "                [--codegen-state <state.json>] [--out F|-]\n"
+      "  mw doctor    [--root <dir>]\n"
+      "  mw codegen      [--root <repo>] [--registry <codegen.json>]\n"
+      "                  [--gen-dir <dir>] [--mw-root <dir>] [--cas-root <dir>]\n"
+      "                  [--task <name>] [--force] [--dry-run] [--json-out F|-]\n"
+      "  mw codegen-plan [--root <repo>] [same options as codegen]\n"
+      "  mw codegen-verify [--root <repo>] [--task <name>] [--json-out F|-]\n"
+      "  mw codegen-clean [--root <repo>] [--outputs] [--state] [--cas]\n"
+      "                  [--staging] [--logs] [--all]\n";
 }
 
 bool HasFlag(int argc, char** argv, const char* name, std::string* value) {
@@ -144,7 +156,7 @@ int CmdPlan(int argc, char** argv) {
 }
 
 int CmdFingerprint(int argc, char** argv) {
-  std::string manifest_path, registry_path, out = "-";
+  std::string manifest_path, registry_path, out = "-", codegen_state;
   if (!HasFlag(argc, argv, "manifest", &manifest_path) ||
       !HasFlag(argc, argv, "registry", &registry_path)) {
     std::cerr << "error: --manifest and --registry are required\n";
@@ -152,6 +164,8 @@ int CmdFingerprint(int argc, char** argv) {
     return 2;
   }
   HasFlag(argc, argv, "out", &out);
+  bool want_codegen_state =
+      HasFlag(argc, argv, "codegen-state", &codegen_state);
 
   mw::ProjectManifest pm;
   mw::Registry registry;
@@ -162,8 +176,22 @@ int CmdFingerprint(int argc, char** argv) {
     return 2;
   }
   mw::Plan plan = mw::ResolveProject(pm, registry);
-  mw::Fingerprint fp =
-      mw::ComputeFingerprint(pm, registry, plan, manifest_bytes, registry_bytes);
+
+  // MW-2: fold the codegen state (generated-code hashes) into the
+  // fingerprint when requested. Deterministic: same state => same hash.
+  std::string codegen_outputs_hash;
+  if (want_codegen_state) {
+    mw::CodegenStateStore state;
+    if (!state.Load(codegen_state)) {
+      std::cerr << "error: cannot read codegen state: " << codegen_state
+                << " (run `mw codegen` first)\n";
+      return 2;
+    }
+    codegen_outputs_hash = mw::CodegenEngine::StateOutputsHash(state);
+  }
+
+  mw::Fingerprint fp = mw::ComputeFingerprint(
+      pm, registry, plan, manifest_bytes, registry_bytes, codegen_outputs_hash);
   return WriteOut(fp.ToJsonString(2), out);
 }
 
@@ -222,6 +250,272 @@ int CmdDoctor(int argc, char** argv) {
   return 0;
 }
 
+// ------------------------------------------------------------------ MW-2 ---
+
+struct CodegenPaths {
+  std::string repo_root;
+  std::string registry_path;
+  std::string gen_dir;
+  std::string mw_root;
+  std::string cas_root;
+  std::string state_path;
+};
+
+bool LoadCodegenPaths(int argc, char** argv, CodegenPaths* p) {
+  std::string root = ".";
+  HasFlag(argc, argv, "root", &root);
+  std::error_code ec;
+  p->repo_root = fs::absolute(root, ec).string();
+  if (ec) {
+    std::cerr << "error: bad --root: " << root << "\n";
+    return false;
+  }
+  p->registry_path = p->repo_root + "/tools/codegen/mw_codegen.json";
+  HasFlag(argc, argv, "registry", &p->registry_path);
+  p->gen_dir = p->repo_root + "/gen";
+  HasFlag(argc, argv, "gen-dir", &p->gen_dir);
+  p->mw_root = p->repo_root + "/.mw";
+  HasFlag(argc, argv, "mw-root", &p->mw_root);
+  p->cas_root = p->repo_root + "/.mw-cache";
+  HasFlag(argc, argv, "cas-root", &p->cas_root);
+  p->state_path = p->mw_root + "/state/codegen.json";
+  return true;
+}
+
+std::string JsonOfPlan(const std::vector<mw::GenPlanEntry>& plan) {
+  std::vector<mw::Json> arr;
+  for (const auto& e : plan) {
+    std::vector<mw::Json> missing;
+    for (const auto& m : e.missing_inputs) missing.push_back(mw::Json::String(m));
+    std::map<std::string, mw::Json> m;
+    m["name"] = mw::Json::String(e.name);
+    m["decision"] = mw::Json::String(mw::DecisionName(e.decision));
+    m["reason"] = mw::Json::String(e.reason);
+    m["input_files"] = mw::Json::Number(
+        static_cast<double>(e.input_file_count),
+        std::to_string(e.input_file_count));
+    m["input_bytes"] = mw::Json::Number(
+        static_cast<double>(e.input_bytes), std::to_string(e.input_bytes));
+    m["inputs_sha256"] = mw::Json::String(e.inputs_hash);
+    m["missing_inputs"] = mw::Json::Array(missing);
+    arr.push_back(mw::Json::Object(m));
+  }
+  return mw::Json::Array(arr).Dump(2);
+}
+
+int CmdCodegen(int argc, char** argv, bool plan_only) {
+  CodegenPaths paths;
+  if (!LoadCodegenPaths(argc, argv, &paths)) return 2;
+  std::string out = "-", task;
+  HasFlag(argc, argv, "out", &out);
+  HasFlag(argc, argv, "json-out", &out);
+  HasFlag(argc, argv, "task", &task);
+  bool force = false, dry = false;
+  for (int i = 0; i < argc; ++i) {
+    std::string a = argv[i];
+    if (a == "--force") force = true;
+    if (a == "--dry-run" || a == "--plan") dry = true;
+  }
+  if (plan_only) dry = true;
+
+  mw::CodegenRegistry registry;
+  std::string err;
+  if (!mw::CodegenRegistry::LoadFile(paths.registry_path, &registry, &err)) {
+    std::cerr << "error: " << err << "\n";
+    return 2;
+  }
+  if (!task.empty() && !registry.index.count(task)) {
+    std::cerr << "error: unknown codegen task \"" << task << "\"\n";
+    return 2;
+  }
+
+  mw::CodegenOptions options;
+  options.repo_root = paths.repo_root;
+  options.gen_dir = paths.gen_dir;
+  options.mw_root = paths.mw_root;
+  options.force = force;
+  options.dry_run = dry || plan_only;
+
+  mw::Cas cas(paths.cas_root);
+  mw::CodegenEngine engine(registry, options, &cas);
+
+  mw::CodegenStateStore state;
+  state.Load(paths.state_path);  // missing => fresh start (not an error)
+
+  if (dry) {
+    auto plan = engine.PlanAll(state, task);
+    std::map<std::string, mw::Json> root;
+    root["repo_root"] = mw::Json::String(paths.repo_root);
+    root["registry"] = mw::Json::String(paths.registry_path);
+    root["gen_dir"] = mw::Json::String(paths.gen_dir);
+    root["mw_root"] = mw::Json::String(paths.mw_root);
+    root["cas_root"] = mw::Json::String(paths.cas_root);
+    root["state_path"] = mw::Json::String(paths.state_path);
+    root["force"] = mw::Json::Bool(force);
+    root["plan"] = mw::Json::Parse(JsonOfPlan(plan), &err);
+    std::map<std::string, mw::Json> counts;
+    int run = 0, up = 0;
+    for (const auto& e : plan) {
+      bool will_run = e.decision != mw::GenDecision::kUpToDate &&
+                      e.decision != mw::GenDecision::kInputMissing;
+      if (will_run) ++run; else ++up;
+    }
+    counts["generators"] = mw::Json::Number(
+        static_cast<double>(plan.size()), std::to_string(plan.size()));
+    counts["to_run"] = mw::Json::Number(static_cast<double>(run),
+                                        std::to_string(run));
+    counts["up_to_date"] = mw::Json::Number(static_cast<double>(up),
+                                            std::to_string(up));
+    root["counts"] = mw::Json::Object(counts);
+    std::map<std::string, mw::Json> ordered;
+    ordered["ok"] = mw::Json::Bool(true);
+    ordered["codegen"] = mw::Json::Object(root);
+    return WriteOut(mw::Json::Object(ordered).Dump(2), out);
+  }
+
+  auto report = engine.Run(state, task, true);
+  std::vector<mw::Json> results;
+  for (const auto& r : report.results) {
+    std::map<std::string, mw::Json> m;
+    m["name"] = mw::Json::String(r.name);
+    m["ok"] = mw::Json::Bool(r.ok);
+    m["ran"] = mw::Json::Bool(r.ran);
+    m["from_cache"] = mw::Json::Bool(r.from_cache);
+    m["duration_ms"] = mw::Json::Number(
+        static_cast<double>(r.duration_ms), std::to_string(r.duration_ms));
+    std::map<std::string, mw::Json> mat;
+    mat["outputs_total"] = mw::Json::Number(
+        static_cast<double>(r.materialize.outputs_total),
+        std::to_string(r.materialize.outputs_total));
+    mat["written"] = mw::Json::Number(
+        static_cast<double>(r.materialize.written),
+        std::to_string(r.materialize.written));
+    mat["identical"] = mw::Json::Number(
+        static_cast<double>(r.materialize.identical),
+        std::to_string(r.materialize.identical));
+    mat["removed_stale"] = mw::Json::Number(
+        static_cast<double>(r.materialize.removed_stale),
+        std::to_string(r.materialize.removed_stale));
+    m["materialize"] = mw::Json::Object(mat);
+    if (!r.error.empty()) m["error"] = mw::Json::String(r.error);
+    results.push_back(mw::Json::Object(m));
+  }
+  std::map<std::string, mw::Json> root;
+  root["ok"] = mw::Json::Bool(report.ok);
+  root["repo_root"] = mw::Json::String(paths.repo_root);
+  root["registry"] = mw::Json::String(paths.registry_path);
+  root["gen_dir"] = mw::Json::String(paths.gen_dir);
+  root["mw_root"] = mw::Json::String(paths.mw_root);
+  root["cas_root"] = mw::Json::String(paths.cas_root);
+  root["state_path"] = mw::Json::String(report.state_path);
+  root["plan"] = mw::Json::Parse(JsonOfPlan(report.plan), &err);
+  root["results"] = mw::Json::Array(results);
+  root["outputs_sha256"] = mw::Json::String(report.outputs_hash);
+  return WriteOut(mw::Json::Object(root).Dump(2), out) == 0
+             ? (report.ok ? 0 : 1)
+             : 2;
+}
+
+int CmdCodegenVerify(int argc, char** argv) {
+  CodegenPaths paths;
+  if (!LoadCodegenPaths(argc, argv, &paths)) return 2;
+  std::string out = "-", task;
+  HasFlag(argc, argv, "out", &out);
+  HasFlag(argc, argv, "json-out", &out);
+  HasFlag(argc, argv, "task", &task);
+
+  mw::CodegenRegistry registry;
+  std::string err;
+  if (!mw::CodegenRegistry::LoadFile(paths.registry_path, &registry, &err)) {
+    std::cerr << "error: " << err << "\n";
+    return 2;
+  }
+  mw::CodegenOptions options;
+  options.repo_root = paths.repo_root;
+  options.gen_dir = paths.gen_dir;
+  options.mw_root = paths.mw_root;
+  mw::Cas cas(paths.cas_root);
+  mw::CodegenEngine engine(registry, options, &cas);
+
+  mw::CodegenStateStore state;
+  if (!state.Load(paths.state_path)) {
+    std::cerr << "error: no codegen state at " << paths.state_path
+              << " (run `mw codegen` first)\n";
+    return 2;
+  }
+  auto issues = engine.Verify(state, task);
+  std::vector<mw::Json> arr;
+  for (const auto& i : issues) {
+    std::map<std::string, mw::Json> m;
+    m["generator"] = mw::Json::String(i.generator);
+    m["path"] = mw::Json::String(i.path);
+    m["problem"] = mw::Json::String(i.problem);
+    arr.push_back(mw::Json::Object(m));
+  }
+  std::map<std::string, mw::Json> root;
+  root["ok"] = mw::Json::Bool(issues.empty());
+  root["state_path"] = mw::Json::String(paths.state_path);
+  root["issue_count"] = mw::Json::Number(static_cast<double>(issues.size()),
+                                         std::to_string(issues.size()));
+  root["issues"] = mw::Json::Array(arr);
+  WriteOut(mw::Json::Object(root).Dump(2), out);
+  return issues.empty() ? 0 : 1;
+}
+
+int CmdCodegenClean(int argc, char** argv) {
+  CodegenPaths paths;
+  if (!LoadCodegenPaths(argc, argv, &paths)) return 2;
+  bool outputs = false, state_file = false, cas_clean = false, staging = false,
+       logs = false, all = false;
+  for (int i = 0; i < argc; ++i) {
+    std::string a = argv[i];
+    if (a == "--outputs") outputs = true;
+    else if (a == "--state") state_file = true;
+    else if (a == "--cas") cas_clean = true;
+    else if (a == "--staging") staging = true;
+    else if (a == "--logs") logs = true;
+    else if (a == "--all") all = true;
+  }
+  if (!all && !outputs && !state_file && !cas_clean && !staging && !logs) {
+    std::cerr << "error: nothing selected; pass --outputs/--state/--cas/"
+                 "--staging/--logs or --all\n";
+    return 2;
+  }
+  if (all) outputs = state_file = cas_clean = staging = logs = true;
+
+  mw::CodegenRegistry registry;
+  std::string err;
+  if (!mw::CodegenRegistry::LoadFile(paths.registry_path, &registry, &err)) {
+    std::cerr << "error: " << err << "\n";
+    return 2;
+  }
+  mw::CodegenOptions options;
+  options.repo_root = paths.repo_root;
+  options.gen_dir = paths.gen_dir;
+  options.mw_root = paths.mw_root;
+  mw::Cas cas(paths.cas_root);
+  mw::CodegenEngine engine(registry, options, &cas);
+
+  mw::CodegenStateStore state;
+  state.Load(paths.state_path);  // may be absent; still clean dirs
+  auto stats = engine.Clean(state, outputs, state_file, cas_clean, staging,
+                            logs);
+  std::map<std::string, mw::Json> m;
+  m["outputs_removed"] = mw::Json::Number(
+      static_cast<double>(stats.outputs_removed),
+      std::to_string(stats.outputs_removed));
+  m["bytes_freed"] = mw::Json::Number(
+      static_cast<double>(stats.bytes_freed), std::to_string(stats.bytes_freed));
+  m["cas_bytes_freed"] = mw::Json::Number(
+      static_cast<double>(stats.cas_bytes_freed),
+      std::to_string(stats.cas_bytes_freed));
+  m["state_removed"] = mw::Json::Bool(stats.state_removed);
+  m["staging_removed"] = mw::Json::Bool(stats.staging_removed);
+  m["logs_removed"] = mw::Json::Bool(stats.logs_removed);
+  std::cout << mw::Json::Object(m).Dump(2) << "\n";
+  return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -237,6 +531,10 @@ int main(int argc, char** argv) {
   if (cmd == "plan") return CmdPlan(argc - 2, argv + 2);
   if (cmd == "fingerprint") return CmdFingerprint(argc - 2, argv + 2);
   if (cmd == "doctor") return CmdDoctor(argc - 2, argv + 2);
+  if (cmd == "codegen") return CmdCodegen(argc - 2, argv + 2, false);
+  if (cmd == "codegen-plan") return CmdCodegen(argc - 2, argv + 2, true);
+  if (cmd == "codegen-verify") return CmdCodegenVerify(argc - 2, argv + 2);
+  if (cmd == "codegen-clean") return CmdCodegenClean(argc - 2, argv + 2);
   if (cmd == "help" || cmd == "--help" || cmd == "-h") {
     Usage();
     return 0;

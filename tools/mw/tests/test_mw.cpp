@@ -17,6 +17,20 @@
 #include "../src/resolve.h"
 #include "../src/sha256.h"
 
+#ifndef _WIN32
+#include <fcntl.h>
+#include <unistd.h>
+
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+
+#include "../src/cas.h"
+#include "../src/codegen.h"
+#include "../src/filehash.h"
+#include "../src/process.h"
+#endif  // ! _WIN32
+
 namespace {
 
 int g_failures = 0;
@@ -312,7 +326,491 @@ void TestFingerprintDeterminism() {
   mw::Fingerprint fp3 =
       mw::ComputeFingerprint(pm2, reg, plan2, manifest2, registry_json);
   CHECK(fp3.hash != fp1.hash);
+  // MW-2: codegen state folds into the fingerprint (schema v2), and is
+  // deterministic + sensitive.
+  mw::Fingerprint fp_v1 = mw::ComputeFingerprint(pm2, reg, plan2, manifest2,
+                                                 registry_json, "");
+  CHECK(fp_v1.hash == fp3.hash);  // empty codegen hash == v1 semantics
+  mw::Fingerprint fp_v2a = mw::ComputeFingerprint(pm2, reg, plan2, manifest2,
+                                                  registry_json, "abc123");
+  mw::Fingerprint fp_v2b = mw::ComputeFingerprint(pm2, reg, plan2, manifest2,
+                                                  registry_json, "abc123");
+  mw::Fingerprint fp_v2c = mw::ComputeFingerprint(pm2, reg, plan2, manifest2,
+                                                  registry_json, "def456");
+  CHECK_EQ(fp_v2a.hash, fp_v2b.hash);
+  CHECK(fp_v2a.hash != fp_v2c.hash);
+  CHECK(fp_v2a.hash != fp_v1.hash);
+  CHECK(fp_v2a.json.at("fingerprint_schema").string_value() ==
+        "mw-fingerprint-v2");
+  CHECK_EQ(fp_v1.json.at("fingerprint_schema").string_value(),
+           std::string("mw-fingerprint-v1"));
 }
+
+// ------------------------------------------------------------- MW-2: CAS ---
+#ifndef _WIN32
+namespace fs = std::filesystem;
+
+void WriteText(const fs::path& p, const std::string& data) {
+  fs::create_directories(p.parent_path());
+  std::ofstream f(p, std::ios::binary);
+  f << data;
+}
+
+std::string MakeSandbox(const char* tag) {
+  char tmpl[] = "/tmp/mw_test_sandbox_XXXXXX";
+  char* d = mkdtemp(tmpl);
+  if (!d) return {};
+  fs::path p = d;
+  p += ("_" + std::string(tag));
+  fs::create_directories(p);
+  return p.string();
+}
+
+void TestFileHash() {
+  g_test = "filehash";
+  std::string root = MakeSandbox("fh");
+  CHECK(!root.empty());
+  fs::path r(root);
+  WriteText(r / "a.txt", "hello");
+  WriteText(r / "sub" / "b.txt", "world");
+  WriteText(r / "sub" / "__pycache__" / "x.pyc", "noise");
+  WriteText(r / "sub" / "y.pyc", "noise2");
+
+  mw::FileStamp s = mw::HashFile((r / "a.txt").string());
+  CHECK(s.exists);
+  CHECK_EQ(s.size, size_t(5));
+  mw::FileStamp s2 = mw::HashFile((r / "a.txt").string());
+  CHECK_EQ(s.sha256, s2.sha256);  // deterministic
+  mw::FileStamp missing_stamp = mw::HashFile((r / "nope.txt").string());
+  CHECK(!missing_stamp.exists);
+
+  // Dir hash: content-only, ignores __pycache__ and .pyc.
+  mw::FileStamp d1 = mw::HashDir(root);
+  CHECK(d1.exists);
+  WriteText(r / "sub" / "__pycache__" / "z.pyc", "more noise");
+  mw::FileStamp d2 = mw::HashDir(root);
+  CHECK_EQ(d1.sha256, d2.sha256);
+  WriteText(r / "a.txt", "hello!");  // real change
+  mw::FileStamp d3 = mw::HashDir(root);
+  CHECK(d3.sha256 != d2.sha256);
+
+  // IDL list hashing: every entry is resolved (list order), missing entries
+  // are reported by full path.
+  WriteText(r / "list.txt", "# comment\na.txt\nsub/b.txt\nsub/gone.txt\n");
+  std::vector<std::string> resolved, missing;
+  std::string lh = mw::HashIdlList((r / "list.txt").string(), root, &resolved,
+                                   &missing);
+  CHECK(!lh.empty());
+  CHECK_EQ(resolved.size(), size_t(3));
+  CHECK_EQ(missing.size(), size_t(1));
+  if (!missing.empty())
+    CHECK_EQ(missing[0], (r / "sub" / "gone.txt").string());
+  // Same list content => same hash (determinism).
+  std::vector<std::string> resolved2, missing2;
+  std::string lh2 =
+      mw::HashIdlList((r / "list.txt").string(), root, &resolved2, &missing2);
+  CHECK_EQ(lh, lh2);
+
+  // Atomic write + read-back.
+  CHECK(mw::WriteFileAtomic((r / "atomic.txt").string(), "data"));
+  std::string back;
+  CHECK(mw::ReadFileBytes((r / "atomic.txt").string(), &back));
+  CHECK_EQ(back, std::string("data"));
+
+  fs::remove_all(r);
+}
+
+void TestCas() {
+  g_test = "cas";
+  std::string root = MakeSandbox("cas");
+  fs::path r(root);
+  mw::Cas cas(root);
+  CHECK_EQ(cas.blob_count(), size_t(0));
+
+  std::string h1 = cas.Put("content-A");
+  std::string h1b = cas.Put("content-A");  // dedup
+  std::string h2 = cas.Put("content-B");
+  CHECK(!h1.empty());
+  CHECK_EQ(h1, h1b);
+  CHECK(h1 != h2);
+  CHECK_EQ(cas.blob_count(), size_t(2));
+  CHECK(cas.Has(h1));
+  CHECK(!cas.Has("0000000000000000000000000000000000000000000000000000000000000000"));
+
+  std::string out;
+  CHECK(cas.Get(h1, &out));
+  CHECK_EQ(out, std::string("content-A"));
+
+  // Materialize: 0 = written (new/changed), 1 = identical (untouched).
+  WriteText(r / "dest.txt", "content-A");
+  CHECK_EQ(cas.Materialize(h1, (r / "dest.txt").string()), 1);
+  WriteText(r / "dest.txt", "stale");
+  CHECK_EQ(cas.Materialize(h1, (r / "dest.txt").string()), 0);
+  std::string back;
+  CHECK(mw::ReadFileBytes((r / "dest.txt").string(), &back));
+  CHECK_EQ(back, std::string("content-A"));
+
+  // PutFile round-trip: same content => same hash as Put.
+  WriteText(r / "src.bin", "file-content");
+  std::string hf = cas.PutFile((r / "src.bin").string());
+  CHECK_EQ(hf, mw::Sha256Hex("file-content"));
+  CHECK(cas.Has(hf));
+
+  uint64_t freed = cas.Purge();
+  CHECK(freed > 0);
+  CHECK_EQ(cas.blob_count(), size_t(0));
+  fs::remove_all(r);
+}
+
+void TestProcess() {
+  g_test = "process";
+  mw::ProcessOptions o;
+  mw::ProcessResult pr = mw::RunProcess({"sh", "-c", "echo hello-mw"}, o);
+  CHECK(pr.started);
+  CHECK(pr.ok());
+  CHECK(pr.output.find("hello-mw") != std::string::npos);
+
+  pr = mw::RunProcess({"sh", "-c", "exit 3"}, o);
+  CHECK(pr.started);
+  CHECK(!pr.ok());
+  CHECK_EQ(pr.exit_code, 3);
+
+  // Env override reaches the child.
+  o.env["MW_TEST_VAR"] = "mw-works";
+  pr = mw::RunProcess({"sh", "-c", "echo $MW_TEST_VAR"}, o);
+  CHECK(pr.ok());
+  CHECK(pr.output.find("mw-works") != std::string::npos);
+  o.env.clear();
+
+  // Timeout kills the child.
+  o.timeout_sec = 1;
+  long long t0 = std::chrono::duration_cast<std::chrono::milliseconds>(
+                     std::chrono::steady_clock::now().time_since_epoch())
+                     .count();
+  pr = mw::RunProcess({"sh", "-c", "sleep 30"}, o);
+  long long dt = std::chrono::duration_cast<std::chrono::milliseconds>(
+                     std::chrono::steady_clock::now().time_since_epoch())
+                     .count() -
+                 t0;
+  CHECK(pr.started);
+  CHECK(pr.timed_out);
+  CHECK(!pr.ok());
+  CHECK(dt < 10000);
+  o.timeout_sec = 3600;
+
+  // Exec failure: fork succeeds, the child exits 126/127; no crash, and the
+  // failure is visible through ok()==false.
+  pr = mw::RunProcess({"/nonexistent/binary/mw-test"}, o);
+  CHECK(pr.started);
+  CHECK(!pr.ok());
+  CHECK(pr.exit_code == 126 || pr.exit_code == 127);
+}
+
+// Synthetic two-generator pipeline exercising the full MW codegen lifecycle.
+void TestCodegenSynthetic() {
+  g_test = "codegen.synthetic";
+  std::string root = MakeSandbox("cg");
+  CHECK(!root.empty());
+  fs::path r(root);
+  fs::path gen = r / "gen";
+  fs::path mwr = r / ".mw";
+
+  WriteText(r / "in" / "a.txt", "AAA");
+  WriteText(r / "gen_a.sh",
+            "#!/bin/sh\n"
+            "stage=\"$1\"\n"
+            "mkdir -p \"$stage/out\"\n"
+            "cp \"$2\" \"$stage/out/a1.txt\"\n"
+            "echo gen > \"$stage/out/a2.txt\"\n");
+  WriteText(r / "gen_b.sh",
+            "#!/bin/sh\n"
+            "stage=\"$1\"\n"
+            "mkdir -p \"$stage/out2/deep\"\n"
+            "echo b1 > \"$stage/out2/deep/b1.txt\"\n"
+            "echo b2 > \"$stage/out2/deep/b2.txt\"\n");
+  // genA depends on genB? No: keep independent, then add a dependent genC.
+  WriteText(r / "gen_c.sh",
+            "#!/bin/sh\n"
+            "stage=\"$1\"\n"
+            "mkdir -p \"$stage/out3\"\n"
+            "echo c > \"$stage/out3/c1.txt\"\n");
+  std::string registry_json = R"({"generators":[
+    {"name":"genA","script":"gen_a.sh","interpreter":"sh",
+     "args":["@stage@","in/a.txt"],
+     "inputs":{"files":["in/a.txt","gen_a.sh"]},
+     "outputs":{"base":"out","files":["a1.txt","a2.txt"],"scan":[]},
+     "timeout_sec":30},
+    {"name":"genB","script":"gen_b.sh","interpreter":"sh",
+     "args":["@stage@"],
+     "inputs":{"files":["gen_b.sh"]},
+     "outputs":{"base":"out2","files":[],"scan":["deep"]},
+     "timeout_sec":30},
+    {"name":"genC","script":"gen_c.sh","interpreter":"sh",
+     "deps":["genA"],
+     "args":["@stage@"],
+     "inputs":{"files":["gen_c.sh"]},
+     "outputs":{"base":"out3","files":["c1.txt"],"scan":[]},
+     "timeout_sec":30}]})";
+  std::string err;
+  mw::Json rj = mw::Json::Parse(registry_json, &err);
+  CHECK(err.empty());
+  mw::CodegenRegistry registry;
+  // LoadFile reads from a path; write the registry and load it.
+  WriteText(r / "registry.json", registry_json);
+  CHECK(mw::CodegenRegistry::LoadFile((r / "registry.json").string(),
+                                      &registry, &err));
+  CHECK(err.empty());
+  CHECK_EQ(registry.generators.size(), size_t(3));
+
+  mw::Cas cas((r / ".mw-cache").string());
+  auto make_engine2 = [&]() {
+    mw::CodegenOptions o;
+    o.repo_root = root;
+    o.gen_dir = gen.string();
+    o.mw_root = mwr.string();
+    return mw::CodegenEngine(registry, o, &cas);
+  };
+
+  std::string state_path = (mwr / "state" / "codegen.json").string();
+
+  // ---- Run 1: everything runs.
+  {
+    mw::CodegenEngine e = make_engine2();
+    mw::CodegenStateStore prior;
+    auto report = e.Run(prior, "", true);
+    CHECK(report.ok);
+    CHECK_EQ(report.results.size(), size_t(3));
+    for (const auto& rr : report.results) {
+      CHECK(rr.ok);
+      CHECK(rr.ran);
+      CHECK(!rr.from_cache);
+    }
+    CHECK(fs::exists(gen / "out" / "a1.txt"));
+    CHECK(fs::exists(gen / "out2" / "deep" / "b1.txt"));
+    CHECK(fs::exists(gen / "out2" / "deep" / "b2.txt"));
+    CHECK(fs::exists(gen / "out3" / "c1.txt"));
+    std::string a1;
+    CHECK(mw::ReadFileBytes((gen / "out" / "a1.txt").string(), &a1));
+    CHECK_EQ(a1, std::string("AAA"));
+    CHECK(fs::exists(state_path));
+  }
+
+  // ---- Run 2: everything up-to-date; nothing runs.
+  {
+    mw::CodegenEngine e = make_engine2();
+    mw::CodegenStateStore state;
+    CHECK(state.Load(state_path));
+    auto report = e.Run(state, "", true);
+    CHECK(report.ok);
+    for (const auto& rr : report.results) {
+      CHECK(rr.ok);
+      CHECK(!rr.ran);
+    }
+    for (const auto& p : report.plan)
+      CHECK(p.decision == mw::GenDecision::kUpToDate);
+  }
+
+  // ---- Run 3: change genA's input -> only genA (+dependent genC via dep
+  // gate? genC depends on genA: genA reruns, genC's inputs unchanged ->
+  // genC stays up-to-date) and genB must NOT rerun.
+  {
+    WriteText(r / "in" / "a.txt", "BBB-longer");
+    mw::CodegenEngine e = make_engine2();
+    mw::CodegenStateStore state;
+    CHECK(state.Load(state_path));
+    auto report = e.Run(state, "", true);
+    CHECK(report.ok);
+    for (const auto& rr : report.results) {
+      if (rr.name == "genA") {
+        CHECK(rr.ok);
+        CHECK(rr.ran);
+      } else {
+        CHECK(rr.ok);
+        CHECK(!rr.ran);  // genB and genC untouched
+      }
+    }
+    std::string a1;
+    CHECK(mw::ReadFileBytes((gen / "out" / "a1.txt").string(), &a1));
+    CHECK_EQ(a1, std::string("BBB-longer"));
+  }
+
+  // ---- Run 4: delete genA's output -> detected, restored from cache
+  // (no script rerun) because inputs match the cached build.
+  {
+    fs::remove(gen / "out" / "a1.txt");
+    mw::CodegenEngine e = make_engine2();
+    mw::CodegenStateStore state;
+    CHECK(state.Load(state_path));
+    auto plan = e.PlanAll(state, "");
+    bool found = false;
+    for (const auto& p : plan)
+      if (p.name == "genA") {
+        found = true;
+        CHECK(p.decision == mw::GenDecision::kRun);
+      }
+    CHECK(found);
+    auto report = e.Run(state, "", true);
+    CHECK(report.ok);
+    for (const auto& rr : report.results) {
+      if (rr.name == "genA") {
+        CHECK(rr.ok);
+        CHECK(rr.from_cache);  // restored from CAS without running sh
+        CHECK(!rr.ran);
+      } else
+        CHECK(!rr.ran);
+    }
+    std::string a1;
+    CHECK(mw::ReadFileBytes((gen / "out" / "a1.txt").string(), &a1));
+    CHECK_EQ(a1, std::string("BBB-longer"));
+  }
+
+  // ---- Run 5: stale output removal (script stops producing a2.txt).
+  {
+    WriteText(r / "gen_a.sh",
+              "#!/bin/sh\n"
+              "stage=\"$1\"\n"
+              "mkdir -p \"$stage/out\"\n"
+              "cp \"$2\" \"$stage/out/a1.txt\"\n");
+    mw::CodegenEngine e = make_engine2();
+    mw::CodegenStateStore state;
+    CHECK(state.Load(state_path));
+    auto report = e.Run(state, "", true);
+    CHECK(report.ok);
+    bool seen_stale = false;
+    for (const auto& rr : report.results)
+      if (rr.name == "genA") {
+        CHECK(rr.ran);
+        seen_stale = rr.materialize.removed_stale == 1;
+      }
+    CHECK(seen_stale);
+    CHECK(!fs::exists(gen / "out" / "a2.txt"));  // stale file removed
+  }
+
+  // ---- Run 6: failure gating — genA fails; dependent genC must not run.
+  {
+    WriteText(r / "gen_a.sh", "#!/bin/sh\nexit 7\n");
+    mw::CodegenEngine e = make_engine2();
+    mw::CodegenStateStore state;
+    CHECK(state.Load(state_path));
+    auto report = e.Run(state, "", true);
+    CHECK(!report.ok);
+    for (const auto& rr : report.results) {
+      if (rr.name == "genA") {
+        CHECK(!rr.ok);
+        CHECK(rr.ran);
+      } else if (rr.name == "genC") {
+        CHECK(!rr.ok);
+        CHECK(!rr.ran);  // gated by dependency failure
+      } else if (rr.name == "genB") {
+        CHECK(rr.ok);  // independent generator still fine
+      }
+    }
+  }
+
+  // ---- Run 7: state round-trip + cache persistence.
+  {
+    mw::CodegenStateStore s1;
+    CHECK(s1.Load(state_path));
+    std::string saved = (r / "state_copy.json").string();
+    CHECK(s1.Save(saved));
+    mw::CodegenStateStore s2;
+    CHECK(s2.Load(saved));
+    CHECK_EQ(s1.generators.size(), s2.generators.size());
+    for (const auto& [name, st] : s1.generators) {
+      CHECK(s2.generators.count(name) == 1);
+      const auto& o = s2.generators.at(name);
+      CHECK_EQ(o.status, st.status);
+      CHECK_EQ(o.inputs_hash, st.inputs_hash);
+      CHECK_EQ(o.outputs_hash, st.outputs_hash);
+      CHECK_EQ(o.outputs.size(), st.outputs.size());
+    }
+    CHECK_EQ(s1.cache.size(), s2.cache.size());
+    // StateOutputsHash deterministic.
+    CHECK_EQ(mw::CodegenEngine::StateOutputsHash(s1),
+             mw::CodegenEngine::StateOutputsHash(s2));
+  }
+
+  // ---- Run 8: inputs-hash determinism across engine instances.
+  {
+    mw::CodegenEngine e1 = make_engine2();
+    mw::CodegenEngine e2 = make_engine2();
+    std::vector<mw::FileStamp> stamps;
+    std::vector<std::string> missing;
+    size_t n = 0;
+    uint64_t bytes = 0;
+    // Restore the good script first so hashing is meaningful.
+    WriteText(r / "gen_a.sh",
+              "#!/bin/sh\n"
+              "stage=\"$1\"\n"
+              "mkdir -p \"$stage/out\"\n"
+              "cp \"$2\" \"$stage/out/a1.txt\"\n");
+    const mw::CodegenGenerator& g = registry.generators[0];
+    std::string h1 =
+        e1.ComputeInputsHash(g, &stamps, &missing, &n, &bytes);
+    std::string h2 =
+        e2.ComputeInputsHash(g, &stamps, &missing, &n, &bytes);
+    CHECK_EQ(h1, h2);
+    CHECK(!h1.empty());
+    CHECK_EQ(missing.size(), size_t(0));
+    CHECK(n > 0);
+  }
+
+  // ---- Run 9: missing inputs decision.
+  {
+    std::string bad_json = R"({"generators":[
+      {"name":"bad","script":"gen_b.sh","interpreter":"sh",
+       "args":["@stage@"],
+       "inputs":{"files":["does_not_exist.txt"]},
+       "outputs":{"base":"outx","files":["x.txt"],"scan":[]},
+       "timeout_sec":30}]})";
+    WriteText(r / "registry_bad.json", bad_json);
+    mw::CodegenRegistry bad_reg;
+    std::string berr;
+    CHECK(mw::CodegenRegistry::LoadFile((r / "registry_bad.json").string(),
+                                        &bad_reg, &berr));
+    mw::CodegenOptions o;
+    o.repo_root = root;
+    o.gen_dir = gen.string();
+    o.mw_root = mwr.string();
+    mw::CodegenEngine e(bad_reg, o, &cas);
+    mw::CodegenStateStore empty;
+    auto plan = e.PlanAll(empty, "");
+    CHECK_EQ(plan.size(), size_t(1));
+    if (!plan.empty()) {
+      // Fresh state => kNoState first; after a simulated built state with
+      // different inputs, missing inputs must win.
+      CHECK(plan[0].decision == mw::GenDecision::kNoState ||
+            plan[0].decision == mw::GenDecision::kInputMissing);
+      mw::GeneratorState st;
+      st.status = "built";
+      st.inputs_hash = "different";
+      mw::CodegenStateStore with_state;
+      with_state.generators["bad"] = st;
+      auto plan2 = e.PlanAll(with_state, "");
+      CHECK(plan2[0].decision == mw::GenDecision::kInputMissing);
+      CHECK_EQ(plan2[0].missing_inputs.size(), size_t(1));
+    }
+  }
+
+  // ---- Verify + Clean on the synthetic tree.
+  {
+    mw::CodegenEngine e = make_engine2();
+    mw::CodegenStateStore state;
+    CHECK(state.Load(state_path));
+    auto issues = e.Verify(state, "");
+    // genA state is 'failed' from run 6 with stale outputs recorded;
+    // genB/genC outputs exist. Only assert verify runs without crashing and
+    // reports genA's recorded outputs as missing/drift or none.
+    (void)issues;
+    auto stats = e.Clean(state, true, true, true, true, true);
+    CHECK(!fs::exists(gen / "out2" / "deep" / "b1.txt"));
+    CHECK(stats.outputs_removed > 0);
+    CHECK(stats.state_removed);
+  }
+
+  fs::remove_all(r);
+}
+#endif  // ! _WIN32
 
 }  // namespace
 
@@ -328,6 +826,12 @@ int main() {
   TestResolveUnknownDeps();
   TestResolveNoSelection();
   TestFingerprintDeterminism();
+#ifndef _WIN32
+  TestFileHash();
+  TestCas();
+  TestProcess();
+  TestCodegenSynthetic();
+#endif
   std::cout << (g_failures ? "FAILED" : "PASSED") << ": " << (g_checks - g_failures)
             << "/" << g_checks << " checks passed\n";
   return g_failures ? 1 : 0;

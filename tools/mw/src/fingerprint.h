@@ -28,10 +28,14 @@ struct Fingerprint {
 // Computes the fingerprint for a resolved plan + its inputs.
 // manifest_bytes / registry_bytes are the raw file contents (hashed as-is so
 // formatting changes are detectable too).
+// codegen_outputs_hash: optional aggregate hash of the MW codegen state
+// (MW-2). When provided, the fingerprint covers the generated-code state as
+// well (schema mw-fingerprint-v2); when empty, v1 semantics are preserved.
 Fingerprint ComputeFingerprint(const ProjectManifest& pm,
                                const Registry& registry, const Plan& plan,
                                const std::string& manifest_bytes,
-                               const std::string& registry_bytes);
+                               const std::string& registry_bytes,
+                               const std::string& codegen_outputs_hash = "");
 
 }  // namespace mw
 

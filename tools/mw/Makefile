@@ -16,7 +16,9 @@ SRC_DIR  := src
 
 MW_LIB_SRC := $(SRC_DIR)/json.cpp $(SRC_DIR)/sha256.cpp \
               $(SRC_DIR)/manifest.cpp $(SRC_DIR)/resolve.cpp \
-              $(SRC_DIR)/fingerprint.cpp
+              $(SRC_DIR)/fingerprint.cpp $(SRC_DIR)/filehash.cpp \
+              $(SRC_DIR)/cas.cpp $(SRC_DIR)/process.cpp \
+              $(SRC_DIR)/codegen.cpp
 MW_LIB_OBJ := $(MW_LIB_SRC:.cpp=.o)
 
 .PHONY: all test clean

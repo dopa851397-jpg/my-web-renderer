@@ -11,20 +11,27 @@ namespace mw {
 Fingerprint ComputeFingerprint(const ProjectManifest& pm,
                                const Registry& registry, const Plan& plan,
                                const std::string& manifest_bytes,
-                               const std::string& registry_bytes) {
+                               const std::string& registry_bytes,
+                               const std::string& codegen_outputs_hash) {
   const std::string manifest_hash = Sha256Hex(manifest_bytes);
   const std::string registry_hash = Sha256Hex(registry_bytes);
   const std::string plan_canonical = CanonicalJson(plan.ToJson());
 
+  const bool has_codegen = !codegen_outputs_hash.empty();
+  const std::string schema = has_codegen ? "mw-fingerprint-v2"
+                                         : "mw-fingerprint-v1";
+
   // Payload is assembled from canonical parts only => deterministic.
   std::string payload;
-  payload += "mw-fingerprint-v1\n";
+  payload += schema + "\n";
   payload += "project=" + pm.name + "@" + pm.version + "\n";
   payload += "mode=" + pm.mode + "\n";
   payload += "manifest_sha256=" + manifest_hash + "\n";
   payload += "registry_sha256=" + registry_hash + "\n";
   payload += "registry_modules=" + std::to_string(registry.modules.size()) + "\n";
   payload += "plan=" + plan_canonical + "\n";
+  if (has_codegen)
+    payload += "codegen_outputs_sha256=" + codegen_outputs_hash + "\n";
 
   Fingerprint fp;
   fp.hash = Sha256Hex(payload);
@@ -58,6 +65,8 @@ Fingerprint ComputeFingerprint(const ProjectManifest& pm,
   inputs["manifest_sha256"] = Json::String(manifest_hash);
   inputs["registry_sha256"] = Json::String(registry_hash);
   inputs["registry_path"] = Json::String(registry.source_path);
+  if (has_codegen)
+    inputs["codegen_outputs_sha256"] = Json::String(codegen_outputs_hash);
 
   std::map<std::string, Json> stats;
   stats["included_modules"] = Json::Number(static_cast<double>(plan.included.size()),
@@ -66,7 +75,7 @@ Fingerprint ComputeFingerprint(const ProjectManifest& pm,
                                            std::to_string(plan.excluded.size()));
 
   std::map<std::string, Json> root;
-  root["fingerprint_schema"] = Json::String("mw-fingerprint-v1");
+  root["fingerprint_schema"] = Json::String(schema);
   root["fingerprint_sha256"] = Json::String(fp.hash);
   root["project"] = Json::Object(project);
   root["inputs"] = Json::Object(inputs);
