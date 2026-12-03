@@ -57,33 +57,41 @@ jobs:
           # from the dev sandbox, so diagnostics travel as workflow-command
           # annotations. One annotation PER LINE: a multi-line message only
           # surfaces its first line (MW-8 lesson from the earlier runs).
-          function Diag { param([string[]]$L) $L | ForEach-Object { "::error::$_" } }
+          #
+          # MW-8 round 2 lesson: the previous version emitted ~45 line
+          # annotations (15 first + 40 last log lines); GitHub recorded only
+          # the first ~10 and silently dropped the rest, including the
+          # closing marker. Keep the payload SMALL and add a base64 channel
+          # that carries the COMPLETE log in a few single-line chunks - if
+          # anything survives truncation, the full log is recoverable.
+          function Diag { param([string]$L) "::error::$L" }
           try {
-            Diag @("DIAG begin")
-            Diag @("DIAG where cl.exe:")
-            Diag @(cmd /c "where cl.exe 2>&1")
-            Diag @("DIAG cl version line:")
+            Diag "DIAG begin"
             $v = @(cmd /c "cl.exe 2>&1" | Select-Object -First 1)
-            if ($v.Count -gt 0) { Diag @([string]$v[0]) } else { Diag @("cl.exe produced no output") }
-            Diag @("DIAG single-TU compile, obj dir pre-created:")
-            New-Item -ItemType Directory -Force -Path "tools\mw\obj" | Out-Null
-            $c = @(cmd /c "cl /nologo /std:c++17 /EHsc /O2 /W3 /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /Itools\mw\src /Fotools\mw\obj\ tools\mw\dbg1.cpp 2>&1")
-            Diag @($c | Select-Object -First 6)
-            Diag @("DIAG compile_exit=$LASTEXITCODE")
-            Diag @("DIAG bootstrap log tools\mw\mw_build_log.txt:")
-            if (Test-Path "tools\mw\mw_build_log.txt") {
-              $log = @(Get-Content "tools\mw\mw_build_log.txt")
-              Diag @("  total=$($log.Count) lines, first 15:")
-              Diag @($log | Select-Object -First 15)
-              # cl.exe diagnostics land at the END of the log - surface both.
-              Diag @("  last 40 lines:")
-              Diag @($log | Select-Object -Last 40)
-            } else {
-              Diag @("  bootstrap log MISSING")
+            if ($v.Count -gt 0) { Diag ([string]$v[0]) } else { Diag "cl.exe produced no output" }
+            $logPath = "tools\mw\mw_build_log.txt"
+            if (-not (Test-Path $logPath)) {
+              Diag "DIAG bootstrap log MISSING at $logPath"
+              Diag "DIAG end"
+              return
             }
-            Diag @("DIAG end")
+            $log = @(Get-Content $logPath)
+            Diag "DIAG log lines=$($log.Count)"
+            $tail = @($log | Select-Object -Last 12)
+            $i = 0
+            foreach ($l in $tail) { Diag ("DIAG tail[{0}] {1}" -f $i, [string]$l); $i++ }
+            # Complete log, base64, in ~900-char single-line chunks.
+            $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $logPath))
+            $b64 = [Convert]::ToBase64String($bytes)
+            $n = [Math]::Ceiling($b64.Length / 900.0)
+            Diag "DIAG b64 chunks=$n total=$($b64.Length)"
+            for ($c = 0; $c -lt $n; $c++) {
+              $len = [Math]::Min(900, $b64.Length - $c * 900)
+              Diag ("DIAG b64[{0}/{1}] {2}" -f $c, ($n - 1), $b64.Substring($c * 900, $len))
+            }
+            Diag "DIAG end"
           } catch {
-            Diag @("DIAG pwsh exception: $($_.Exception.Message)")
+            "::error::DIAG pwsh exception: $($_.Exception.Message)"
           }
 
       - name: Upload MSVC failure logs
