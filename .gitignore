@@ -1,0 +1,14 @@
+# Build / generated outputs (never commit generated code; regenerate via MW)
+gen/
+out/
+.mw/
+.mw-cache/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Editor/OS
+.DS_Store
+*.swp
