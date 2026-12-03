@@ -419,7 +419,9 @@
       ],
       "std": "c++20",
       "ldflags": [
-        "-Wl,--start-group",
+        "-Wl,--start-group"
+      ],
+      "flags": [
         "-Wl,--end-group"
       ]
     },
@@ -768,6 +770,122 @@
         "v8",
         "--layout-json",
         "gen/metagen/layouts.json"
+      ]
+    },
+    {
+      "name": "bytecode_builtins_list_generator",
+      "type": "executable",
+      "description": "out/bytecode_builtins_list_generator: mirrors GN v8_executable(\"bytecode_builtins_list_generator\") (v8/BUILD.gn:8532) = generate-bytecodes-builtins-list.cc + bytecode-operands.cc + bytecodes.cc with internal_config (the full x64-linux-release define set from tools/mw/v8_engine_config.json) and v8_libbase (-> v8_base). Host toolchain, same as the build host here. Link mirrors torque_executable's: v8_platform (OS::PrintError from base/logging), absl_sync, simdutf, -pthread, --start-group/--end-group.",
+      "sources": [
+        "v8/src/builtins/generate-bytecodes-builtins-list.cc",
+        "v8/src/interpreter/bytecode-operands.cc",
+        "v8/src/interpreter/bytecodes.cc"
+      ],
+      "includes": [
+        "v8",
+        "v8/include",
+        ".",
+        "gen",
+        "third_party/abseil-cpp",
+        "third_party/simdutf",
+        "third_party/fp16/src/include",
+        "third_party/icu/source/common",
+        "third_party/icu/source/i18n",
+        "third_party/highway/src",
+        "v8/third_party"
+      ],
+      "defines": [
+        "V8_ARRAY_BUFFER_INTERNAL_FIELD_COUNT=0",
+        "V8_ARRAY_BUFFER_VIEW_INTERNAL_FIELD_COUNT=0",
+        "V8_PROMISE_INTERNAL_FIELD_COUNT=0",
+        "V8_EMBEDDER_DATA_ARRAY_SIZE=5",
+        "V8_USE_DEFAULT_HASHER_SECRET=true",
+        "V8_COMPRESS_POINTERS",
+        "V8_COMPRESS_POINTERS_IN_SHARED_CAGE",
+        "V8_31BIT_SMIS_ON_64BIT_ARCH",
+        "V8_ENABLE_SANDBOX",
+        "V8_DEPRECATION_WARNINGS",
+        "V8_DISALLOW_JS_IN_API_INTERRUPTS_IS_CHECKED",
+        "V8_IMMINENT_DEPRECATION_WARNINGS",
+        "V8_SUPPORT_LA57",
+        "V8_HAVE_TARGET_OS",
+        "V8_TARGET_OS_LINUX",
+        "CPPGC_SUPPORTS_OBJECT_NAMES",
+        "CPPGC_CAGED_HEAP",
+        "CPPGC_YOUNG_GENERATION",
+        "CPPGC_POINTER_COMPRESSION",
+        "CPPGC_ENABLE_LARGER_CAGE",
+        "CPPGC_ENABLE_OBJECT_SECTION_GCINFO",
+        "CPPGC_SLIM_WRITE_BARRIER",
+        "V8_TYPED_ARRAY_MAX_SIZE_IN_HEAP=64",
+        "V8_LOGGING_LEVEL=1",
+        "V8_CONTIGUOUS_COMPRESSED_RO_SPACE",
+        "V8_CONTIGUOUS_COMPRESSED_RO_SPACE_SIZE_MB=16",
+        "BUILTIN_BLOCK_POSITION",
+        "V8_USE_HOST_CPU_ARM_FEATURES",
+        "V8_USE_EXTERNAL_STARTUP_DATA",
+        "V8_ATOMIC_OBJECT_FIELD_WRITES",
+        "V8_ENABLE_LAZY_SOURCE_POSITIONS",
+        "V8_WIN64_UNWINDING_INFO",
+        "V8_ENABLE_REGEXP_INTERPRETER_THREADED_DISPATCH",
+        "V8_SHORT_BUILTIN_CALLS",
+        "V8_EXTERNAL_CODE_SPACE",
+        "V8_ENABLE_SPARKPLUG",
+        "V8_ENABLE_SPARKPLUG_PLUS",
+        "V8_ENABLE_MAGLEV",
+        "V8_ENABLE_TURBOFAN",
+        "V8_ENABLE_WEBASSEMBLY",
+        "V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA",
+        "V8_ALLOCATION_FOLDING",
+        "V8_ALLOCATION_SITE_TRACKING",
+        "V8_ADVANCED_BIGINT_ALGORITHMS",
+        "V8_STATIC_ROOTS",
+        "V8_ENABLE_TDZ_HOLE",
+        "V8_USE_ZLIB",
+        "V8_ENABLE_MAGLEV_GRAPH_PRINTER",
+        "V8_ENABLE_BUILTIN_JUMP_TABLE_SWITCH",
+        "V8_ENABLE_EXTENSIBLE_RO_SNAPSHOT",
+        "V8_ENABLE_BLACK_ALLOCATED_PAGES",
+        "V8_ENABLE_UNDEFINED_DOUBLE",
+        "V8_ENABLE_PARTITION_ALLOC"
+      ],
+      "deps": [
+        "v8_base",
+        "v8_platform",
+        "absl_sync",
+        "simdutf"
+      ],
+      "std": "c++20",
+      "libs": [
+        "pthread"
+      ],
+      "ldflags": [
+        "-Wl,--start-group"
+      ],
+      "flags": [
+        "-Wl,--end-group"
+      ]
+    },
+    {
+      "name": "generate_bytecode_builtins_list",
+      "type": "action",
+      "description": "gen/builtins-generated/bytecodes-builtins-list.h: mirrors GN action(\"generate_bytecode_builtins_list\") (v8/BUILD.gn:3108) - runs the generator through v8/tools/run.py (GN's script= shim; it just execs argv[1:]). Every engine TU reaches this header through v8/src/builtins/bytecodes-builtins-list.h, so nothing in v8_engine can compile without it. Re-runs when the generator binary changes (PlanAction hashes dep output_sha) or when the interpreter/builtins source trees change.",
+      "command": [
+        "python3",
+        "v8/tools/run.py",
+        "out/bytecode_builtins_list_generator/bytecode_builtins_list_generator",
+        "gen/builtins-generated/bytecodes-builtins-list.h"
+      ],
+      "inputs": [
+        "v8/src/interpreter",
+        "v8/src/builtins/generate-bytecodes-builtins-list.cc",
+        "v8/tools/run.py"
+      ],
+      "outputs": [
+        "gen/builtins-generated/bytecodes-builtins-list.h"
+      ],
+      "deps": [
+        "bytecode_builtins_list_generator"
       ]
     }
   ]

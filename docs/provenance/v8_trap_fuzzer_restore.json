@@ -1,0 +1,39 @@
+{
+ "counts": {
+  "restored": 2
+ },
+ "files": [
+  {
+   "blob": "977bf3acf61b5d37c510b29655b35437095f9bbd",
+   "bytes": 17452,
+   "mode": "100644",
+   "path": "v8/src/sandbox/trap-fuzzer.cc",
+   "sha256": "07d3957bec65f09d275b141a7157291c1188e0c85d3e6e40eba434306c41e34b",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "f2731c62e9b56341f6e110153736c657e47568bf",
+   "bytes": 5853,
+   "mode": "100644",
+   "path": "v8/src/sandbox/trap-fuzzer.h",
+   "sha256": "3834daaea789a165b1a46e1e8ab0ec7148159b85714c336a443f15e3d572f81b",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "restored",
+   "verified": true
+  }
+ ],
+ "generated_utc": "2026-12-03T19:00:01Z",
+ "scope": "tools/upstream/scopes/v8_trap_fuzzer.json",
+ "sources": [
+  "v8/v8@b601a2347f005e8bfadd32f285df97ffba5cf1bd"
+ ],
+ "tool": "tools/upstream/fetch_upstream.py"
+}
