@@ -30,7 +30,7 @@
 #include "../src/codegen.h"
 #include "../src/compile.h"
 #include "../src/filehash.h"
-#include "../src/process.h"
+#include "../src/platform_process.h"
 #endif  // ! _WIN32
 
 namespace {

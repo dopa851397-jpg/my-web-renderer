@@ -40,13 +40,15 @@ jobs:
         working-directory: tools\mw
         run: |
           call build_msvc.cmd > mw_build_log.txt 2>&1
-          rem MW-8: stash ERRORLEVEL IMMEDIATELY - echo/type below reset it
-          rem to 0, and "exit /b %ERRORLEVEL%" after them reported false
-          rem success while the MSVC build had actually failed.
-          set "BOOTSTRAP_EXIT=%ERRORLEVEL%"
-          echo bootstrap_exit=%BOOTSTRAP_EXIT%>> mw_build_log.txt
           type mw_build_log.txt
-          exit /b %BOOTSTRAP_EXIT%
+          rem MW-9: the ERRORLEVEL stash ("set BOOTSTRAP_EXIT=%ERRORLEVEL%")
+          rem demonstrably captured EMPTY on windows-latest (run
+          rem 47178648716 logged "bootstrap_exit=" with nothing after it),
+          rem so success is decided by artifact existence instead - single-
+          rem line ifs only, no parenthesized blocks (MW-8 cmd.exe lesson).
+          if not exist mw.exe exit /b 1
+          if not exist mw_test.exe exit /b 1
+          exit /b 0
 
       - name: Diagnostics on bootstrap failure (annotation channel)
         if: failure() && steps.bootstrap.outcome == 'failure'

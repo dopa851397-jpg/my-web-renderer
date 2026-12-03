@@ -4,14 +4,20 @@
 //
 // Minimal cross-platform process runner for MW.
 //
+// NAME: platform_process.h, NOT process.h - MSVC searches /I dirs before the
+// system INCLUDE path, so a src/process.h would SHADOW the CRT <process.h>
+// inside the STL's <thread> (stl/inc/thread:17 includes it; line 79 calls
+// _beginthreadex). That shadowing broke every windows-latest bootstrap with
+// C2039/C3861 (CI runs 47165413337..47178693988). Do not rename back.
+//
 // Platform status (honest):
 //   - POSIX (Linux/macOS): implemented (fork/exec + pipes + timeout).
 //   - Windows: returns kNotImplemented until MW-4 lands the CreateProcess
 //     backend (cl.exe response files, job objects). Design is platform-
 //     neutral; only this translation unit is platform-specific.
 
-#ifndef MW_SRC_PROCESS_H_
-#define MW_SRC_PROCESS_H_
+#ifndef MW_SRC_PLATFORM_PROCESS_H_
+#define MW_SRC_PLATFORM_PROCESS_H_
 
 #include <map>
 #include <string>

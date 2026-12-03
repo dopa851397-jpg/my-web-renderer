@@ -19,7 +19,7 @@
 
 #include "filehash.h"
 #include "json.h"
-#include "process.h"
+#include "platform_process.h"
 #include "sha256.h"
 
 namespace fs = std::filesystem;
