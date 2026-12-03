@@ -18,9 +18,11 @@
 | [`RUNTIME_ARCHITECTURE.md`](RUNTIME_ARCHITECTURE.md) | التصور المعماري للـ Runtime |
 | [`WEB_PLATFORM_SUPPORT.md`](WEB_PLATFORM_SUPPORT.md) | مصفوفة دعم واجهات الويب |
 | [`BUILD_SYSTEM_REMOVAL.md`](BUILD_SYSTEM_REMOVAL.md) | توثيق إزالة منظومة بناء Chromium |
+| [`CODEGEN.md`](CODEGEN.md) | حالة سلسلة توليد WebIDL/Codegen (مستعادة + مُشغّلة + متحقق منها) |
+| [`PROGRESS.md`](PROGRESS.md) | سجل دورات العمل (سجل حي) |
 | [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) | تراخيص المكونات والمكتبات |
 | [`docs/logs/`](docs/logs/) | السجلات الخام (JSON): حذف/إضافة/تنزيل/فحص |
-| [`docs/provenance/`](docs/provenance/) | لقطة DEPS الأصلية (مرجع الإصدارات) |
+| [`docs/provenance/`](docs/provenance/) | لقطة DEPS الأصلية + سجلات استعادة متحقق منها (blob SHA-1/sha256) |
 
 ### وثائق التقليم السابق (خط الأساس — محفوظة للسجل التاريخي)
 `KEEP_ROOTS.md`, `DOWNLOADS.md`, `NEEDED_DEPS.md`, `CUT_DEPS.md`, `REACHABLE.txt`, `UNREACHABLE.txt`, `REMOVED.txt`, `MISSING_INCLUDES.txt`.
