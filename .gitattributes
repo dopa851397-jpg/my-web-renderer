@@ -1,0 +1,7 @@
+# MW-8: Windows batch files must reach checkouts with CRLF line endings.
+# cmd.exe mis-parses LF-only .cmd/.bat files in known ways (the MW-7 CI
+# bootstrap failure ". was unexpected at this time." traces to this class of
+# bug). `text` normalizes the repo blob to LF; `eol=crlf` converts on
+# checkout, so every platform's working tree gets what cmd.exe expects.
+*.cmd text eol=crlf
+*.bat text eol=crlf

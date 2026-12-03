@@ -10,7 +10,7 @@ name: MW CI (Windows MSVC path + Linux regression)
 on:
   push:
     branches:
-      - arena/0b6f2d62-my-web-renderer
+      - arena/2a24eb6d-my-web-renderer
   pull_request:
   workflow_dispatch:
 
@@ -44,22 +44,40 @@ jobs:
           type mw_build_log.txt
           exit /b %ERRORLEVEL%
 
-      - name: Diagnostics on bootstrap failure (cl location/banner, single-TU compile)
+      - name: Diagnostics on bootstrap failure (annotation channel)
         if: failure() && steps.bootstrap.outcome == 'failure'
+        continue-on-error: true
         shell: pwsh
         run: |
-          "DIAG where cl.exe" | ForEach-Object { "::error::$_" }
-          (cmd /c "where cl.exe 2>&1") -join "`n" | ForEach-Object { "::error::$_" }
-          "DIAG cl bare banner (first 5 lines)" | ForEach-Object { "::error::$_" }
-          ((cmd /c "cl.exe 2>&1") | Select-Object -First 5) -join "`n" | ForEach-Object { "::error::$_" }
-          "DIAG single-TU compile" | ForEach-Object { "::error::$_" }
-          $c = (cmd /c "cl /nologo /std:c++17 /EHsc /O2 /W3 /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /Itools\mw\src /Fotools\mw\obj\ tools\mw\dbg1.cpp 2>&1")
-          ($c | Select-Object -First 10) -join "`n" | ForEach-Object { "::error::$_" }
-          "DIAG compile_exit=$LASTEXITCODE" | ForEach-Object { "::error::$_" }
-          "DIAG bootstrap log (tools\mw\mw_build_log.txt)" | ForEach-Object { "::error::$_" }
-          if (Test-Path tools\mw\mw_build_log.txt) {
-            ((Get-Content tools\mw\mw_build_log.txt) -join "`n") | ForEach-Object { "::error::$_" }
-          } else { "DIAG bootstrap log missing" | ForEach-Object { "::error::$_" } }
+          # The job-log host (results-receiver blob storage) is unreachable
+          # from the dev sandbox, so diagnostics travel as workflow-command
+          # annotations. One annotation PER LINE: a multi-line message only
+          # surfaces its first line (MW-8 lesson from the earlier runs).
+          function Diag { param([string[]]$L) $L | ForEach-Object { "::error::$_" } }
+          try {
+            Diag @("DIAG begin")
+            Diag @("DIAG where cl.exe:")
+            Diag @(cmd /c "where cl.exe 2>&1")
+            Diag @("DIAG cl version line:")
+            $v = @(cmd /c "cl.exe 2>&1" | Select-Object -First 1)
+            if ($v.Count -gt 0) { Diag @([string]$v[0]) } else { Diag @("cl.exe produced no output") }
+            Diag @("DIAG single-TU compile, obj dir pre-created:")
+            New-Item -ItemType Directory -Force -Path "tools\mw\obj" | Out-Null
+            $c = @(cmd /c "cl /nologo /std:c++17 /EHsc /O2 /W3 /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /Itools\mw\src /Fotools\mw\obj\ tools\mw\dbg1.cpp 2>&1")
+            Diag @($c | Select-Object -First 6)
+            Diag @("DIAG compile_exit=$LASTEXITCODE")
+            Diag @("DIAG bootstrap log tools\mw\mw_build_log.txt:")
+            if (Test-Path "tools\mw\mw_build_log.txt") {
+              $log = @(Get-Content "tools\mw\mw_build_log.txt")
+              Diag @("  total=$($log.Count) lines, first 15:")
+              Diag @($log | Select-Object -First 15)
+            } else {
+              Diag @("  bootstrap log MISSING")
+            }
+            Diag @("DIAG end")
+          } catch {
+            Diag @("DIAG pwsh exception: $($_.Exception.Message)")
+          }
 
       - name: Upload MSVC failure logs
         if: always()
@@ -67,9 +85,7 @@ jobs:
         with:
           name: msvc-bootstrap-logs
           path: |
-            dbg_cl_where.txt
-            dbg_cl_bare.txt
-            dbg_cl_compile.txt
+            tools/mw/mw_build_log.txt
           if-no-files-found: ignore
 
       - name: MW unit tests (portable subset; POSIX-gated tests skip on Windows)
@@ -108,6 +124,20 @@ jobs:
 
       - name: Toolchain
         run: g++ --version
+
+      - name: Lint - Windows batch files must check out as CRLF
+        run: |
+          # Regression guard for the MW-8 root cause: LF-only .cmd/.bat files
+          # break cmd.exe parsing on windows-latest. .gitattributes enforces
+          # eol=crlf; this step fails if a batch file ever sneaks in LF-only.
+          fail=0
+          while IFS= read -r f; do
+            if ! grep -qU $'\r' "$f"; then
+              echo "::error::LF-only batch file (cmd.exe mis-parses these): $f"
+              fail=1
+            fi
+          done < <(git ls-files '*.cmd' '*.bat')
+          exit $fail
 
       - name: Build mw (bootstrap) + unit tests
         working-directory: tools/mw
