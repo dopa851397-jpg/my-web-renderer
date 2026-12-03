@@ -7,6 +7,7 @@
 #include "compile.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -14,6 +15,7 @@
 #include <functional>
 #include <iomanip>
 #include <sstream>
+#include <thread>
 
 #include "filehash.h"
 #include "json.h"
@@ -81,6 +83,71 @@ std::string SourceStem(const std::string& source_rel) {
   std::string stem = p.stem().string();
   std::replace(stem.begin(), stem.end(), '.', '_');
   return stem;
+}
+
+// MW-8: workspace object/dep-file name for a source. The stem alone collides
+// when two sources in one target share a basename (V8 is full of those:
+// src/compiler/x64/backend.cc vs src/compiler/arm64/backend.cc, multiple
+// builtins-*.cc families, ...), which would make them overwrite each other's
+// .o/.d. A short content-independent hash of the repo-relative source path
+// keeps names unique and stable across runs (it is a path property, not a
+// content property, so it never invalidates stamps).
+std::string WorkspaceName(const std::string& source_rel) {
+  return SourceStem(source_rel) + "-" + Sha256Hex(source_rel).substr(0, 12);
+}
+
+bool IsAsmSource(const std::string& source_rel) {
+  fs::path p(source_rel);
+  std::string ext = p.extension().string();
+  return ext == ".S" || ext == ".s";
+}
+
+// Content stamp for one input/output entry: a file hashes to its sha256; a
+// directory hashes to sha256 over the sorted (repo-relative path, file sha256)
+// list, so adds/removes/changes inside it all move the stamp. Missing paths
+// report an error through |err|.
+bool HashPathTree(const std::string& abs_path, std::string* hash_out,
+                  std::string* err) {
+  std::error_code ec;
+  if (!fs::exists(abs_path, ec)) {
+    *err = "path not found: " + abs_path;
+    return false;
+  }
+  if (fs::is_regular_file(abs_path, ec)) {
+    FileStamp sf = HashFile(abs_path);
+    if (!sf.exists) {
+      *err = "cannot hash file: " + abs_path;
+      return false;
+    }
+    *hash_out = sf.sha256;
+    return true;
+  }
+  if (!fs::is_directory(abs_path, ec)) {
+    *err = "not a file or directory: " + abs_path;
+    return false;
+  }
+  std::vector<std::pair<std::string, std::string>> entries;
+  fs::recursive_directory_iterator it(abs_path, fs::directory_options::skip_permission_denied, ec), end;
+  if (ec) {
+    *err = "cannot walk directory: " + abs_path + " (" + ec.message() + ")";
+    return false;
+  }
+  for (; it != end; it.increment(ec)) {
+    if (ec) {
+      *err = "directory walk failed in " + abs_path + " (" + ec.message() + ")";
+      return false;
+    }
+    if (!it->is_regular_file(ec)) continue;
+    FileStamp sf = HashFile(it->path().string());
+    if (!sf.exists) continue;  // unreadable file: absence is part of the stamp
+    std::string rel = RelGeneric(it->path(), fs::path(abs_path).parent_path());
+    entries.emplace_back(rel, sf.sha256);
+  }
+  std::sort(entries.begin(), entries.end());
+  std::ostringstream os;
+  for (const auto& [rel, sha] : entries) os << rel << ":" << sha << "\n";
+  *hash_out = Sha256Hex(os.str());
+  return true;
 }
 
 }  // namespace
@@ -158,9 +225,10 @@ bool BuildManifest::LoadFile(const std::string& path, std::string* err) {
       *err = path + ": target without name";
       return false;
     }
-    if (t.type != "executable" && t.type != "static_library") {
+    if (t.type != "executable" && t.type != "static_library" &&
+        t.type != "action") {
       *err = path + ": target \"" + t.name + "\" has bad type \"" + t.type +
-             "\" (executable|static_library)";
+             "\" (executable|static_library|action)";
       return false;
     }
     for (const Json& s : tj.get_array("sources"))
@@ -171,8 +239,30 @@ bool BuildManifest::LoadFile(const std::string& path, std::string* err) {
       if (s.is_string()) t.defines.push_back(s.string_value());
     for (const Json& s : tj.get_array("deps"))
       if (s.is_string()) t.deps.push_back(s.string_value());
+    for (const Json& s : tj.get_array("command"))
+      if (s.is_string()) t.command.push_back(s.string_value());
+    for (const Json& s : tj.get_array("inputs"))
+      if (s.is_string()) t.inputs.push_back(s.string_value());
+    for (const Json& s : tj.get_array("outputs"))
+      if (s.is_string()) t.outputs.push_back(s.string_value());
     t.std = tj.get_string("std", "c++17");
-    if (t.sources.empty()) {
+    if (t.type == "action") {
+      // MW-8 action targets: a command that turns |inputs| into |outputs|.
+      if (t.command.empty()) {
+        *err = path + ": action target \"" + t.name + "\" has no command";
+        return false;
+      }
+      if (t.outputs.empty()) {
+        *err = path + ": action target \"" + t.name +
+               "\" declares no outputs (nothing to verify)";
+        return false;
+      }
+      if (!t.sources.empty()) {
+        *err = path + ": action target \"" + t.name +
+               "\" must not list sources (it runs a command, not a compiler)";
+        return false;
+      }
+    } else if (t.sources.empty()) {
       *err = path + ": target \"" + t.name + "\" has no sources";
       return false;
     }
@@ -241,6 +331,9 @@ Json TargetStateJson(const std::string& name, const TargetState& st) {
     objs.push_back(Json::Object(om));
   }
   m["objects"] = Json::Array(objs);
+  std::map<std::string, Json> aom;
+  for (const auto& [p, h] : st.action_outputs) aom[p] = Json::String(h);
+  m["action_outputs"] = Json::Object(aom);
   return Json::Object(m);
 }
 
@@ -267,6 +360,11 @@ TargetState TargetStateFromJson(const Json& j) {
     o.dep_file = oj.get_string("dep_file");
     o.dep_d_sha = oj.get_string("dep_d_sha");
     st.objects.push_back(o);
+  }
+  // Optional (MW-8): absent in state files written before action targets.
+  if (j.has("action_outputs") && j.at("action_outputs").is_object()) {
+    for (const auto& [k, v] : j.at("action_outputs").object_value())
+      if (v.is_string()) st.action_outputs[k] = v.string_value();
   }
   return st;
 }
@@ -493,7 +591,10 @@ bool BuildEngine::CompileObject(const BuildTarget& t, const ObjectPlan& op,
   std::error_code ec;
   fs::create_directories(tdir, ec);
 
-  std::string dep_path = (tdir / (SourceStem(op.state.source) + ".d")).string();
+  // Use the workspace paths the planner assigned (MW-8: unique per source
+  // path via WorkspaceName; previously recomputed from the stem here, which
+  // collided for same-basename sources and could drift from the plan).
+  std::string dep_path = op.dep_path;
   std::vector<std::string> argv =
       CompileArgs(t, op.source_abs, op.obj_path, dep_path);
 
@@ -646,6 +747,80 @@ bool BuildEngine::EnsureToolchain(std::string* err) {
   return false;
 }
 
+// MW-8: shared action stamping/decision logic (Build + PlanAll). The stamp
+// covers the command argv, the CONTENT of every input (files and directory
+// trees), and the dependency targets' output stamps — so neither editing a
+// generator invocation nor touching an input nor rebuilding a dep can leave
+// a stale action silently in place. Up-to-date additionally re-verifies every
+// recorded output hash on disk (tamper-evident, like compile targets).
+BuildEngine::ActionPlan BuildEngine::PlanAction(const BuildTarget& t,
+                                                const BuildStateStore& state,
+                                                bool dep_failed) const {
+  ActionPlan ap;
+  if (dep_failed) {
+    ap.decision = BuildDecision::kDepFailed;
+    ap.reason = "dependency did not build in this run";
+    return ap;
+  }
+  std::vector<std::pair<std::string, std::string>> in_hashes;
+  for (const auto& in : t.inputs) {
+    std::string abs = (fs::path(options_.repo_root) / in).string();
+    std::string h, e2;
+    if (!HashPathTree(abs, &h, &e2)) {
+      ap.decision = BuildDecision::kInputMissing;
+      ap.reason = e2;
+      return ap;
+    }
+    in_hashes.emplace_back(in, h);
+  }
+  std::ostringstream th;
+  th << "mw-action-v1\n"
+     << "name:" << t.name << "\n";
+  for (const auto& c : t.command) th << "cmd:" << c << "\n";
+  for (const auto& [p, h] : in_hashes) th << "in:" << p << ":" << h << "\n";
+  for (const auto& d : t.deps) {
+    auto dit = state.targets.find(d);
+    th << "dep:" << d << ":"
+       << (dit != state.targets.end() ? dit->second.output_sha
+                                      : std::string("MISSING"))
+       << "\n";
+  }
+  ap.inputs_hash = Sha256Hex(th.str());
+
+  auto it = state.targets.find(t.name);
+  bool up = false;
+  if (it != state.targets.end() && it->second.status == "built" &&
+      it->second.inputs_hash == ap.inputs_hash) {
+    up = true;
+    for (const auto& [p, h] : it->second.action_outputs) {
+      std::string now, e2;
+      if (!HashPathTree((fs::path(options_.repo_root) / p).string(), &now,
+                        &e2) ||
+          now != h) {
+        up = false;
+        break;
+      }
+    }
+  }
+  if (up && !options_.force) {
+    ap.decision = BuildDecision::kUpToDate;
+    ap.reason = "inputs unchanged and outputs verified";
+  } else if (it == state.targets.end()) {
+    ap.decision = BuildDecision::kNoState;
+    ap.reason = "no prior state";
+  } else if (it->second.status == "failed") {
+    ap.decision = BuildDecision::kFailedPrev;
+    ap.reason = "previous run failed; retrying";
+  } else if (options_.force) {
+    ap.decision = BuildDecision::kBuildForced;
+    ap.reason = "forced";
+  } else {
+    ap.decision = BuildDecision::kBuild;
+    ap.reason = "inputs changed or outputs drifted";
+  }
+  return ap;
+}
+
 BuildReport BuildEngine::Build(const BuildStateStore& prior,
                                const std::string& only, bool write_state) {
   BuildReport report;
@@ -693,6 +868,112 @@ BuildReport BuildEngine::Build(const BuildStateStore& prior,
       if (dit != dep_ok.end() && !dit->second) dep_failed = true;
     }
 
+    // ---- MW-8 action targets: run |command|, verify |outputs|, stamp both.
+    // Actions are how V8's generator chain (torque, mksnapshot) runs under
+    // MW itself - no GN/Ninja as a parallel build system.
+    if (t.type == "action") {
+      ActionPlan ap = PlanAction(t, state, dep_failed);
+      BuildPlanEntry entry;
+      entry.name = t.name;
+      entry.decision = ap.decision;
+      entry.reason = ap.reason;
+      report.plan.push_back(entry);
+      BuildResult rr;
+      rr.name = t.name;
+      if (ap.decision == BuildDecision::kUpToDate) {
+        rr.ok = true;
+        rr.ran = false;
+        report.results.push_back(rr);
+        dep_ok[t.name] = true;
+        continue;
+      }
+      if (ap.decision == BuildDecision::kDepFailed ||
+          ap.decision == BuildDecision::kInputMissing) {
+        rr.ok = false;
+        rr.error = ap.reason;
+        report.results.push_back(rr);
+        dep_ok[t.name] = false;
+        aborted = true;
+        continue;
+      }
+      // Execute (kNoState / kFailedPrev / kBuild / kBuildForced).
+      long long t0 = NowMs();
+      std::string cmd_line;
+      for (const auto& c : t.command)
+        cmd_line += (cmd_line.empty() ? "" : " ") + c;
+      ProcessResult pr =
+          RunTool(t.command, options_.repo_root, options_.timeout_sec);
+      TargetState st;
+      st.toolchain = toolchain_.identity();
+      st.inputs_hash = ap.inputs_hash;
+      st.duration_ms = NowMs() - t0;
+      st.last_run_utc = UtfNow();
+      st.command = cmd_line;
+      rr.duration_ms = st.duration_ms;
+      if (!pr.ok()) {
+        st.status = "failed";
+        st.error = !pr.started
+                       ? pr.error
+                       : pr.timed_out
+                             ? "timeout after " +
+                                       std::to_string(options_.timeout_sec) +
+                                       "s"
+                             : "action exited with code " +
+                                   std::to_string(pr.exit_code);
+        st.diagnostics = ExtractDiagnostics(pr.output, 40);
+        if (st.diagnostics.empty()) st.diagnostics = FirstLine(pr.output);
+        state.targets[t.name] = st;
+        if (write_state) state.Save(state.path);
+        rr.ok = false;
+        rr.ran = pr.started;
+        rr.error = st.error;
+        rr.diagnostics = st.diagnostics;
+        report.results.push_back(rr);
+        dep_ok[t.name] = false;
+        aborted = true;
+        continue;
+      }
+      // Success: every declared output must exist; hash files and trees.
+      std::map<std::string, std::string> outs;
+      std::string fail_what;
+      for (const auto& outp : t.outputs) {
+        std::string abs = (fs::path(options_.repo_root) / outp).string();
+        std::string h, e2;
+        if (!HashPathTree(abs, &h, &e2)) {
+          fail_what = "action succeeded but output is missing: " + outp;
+          break;
+        }
+        outs[outp] = h;
+      }
+      if (!fail_what.empty()) {
+        st.status = "failed";
+        st.error = fail_what;
+        state.targets[t.name] = st;
+        if (write_state) state.Save(state.path);
+        rr.ok = false;
+        rr.ran = true;
+        rr.error = fail_what;
+        report.results.push_back(rr);
+        dep_ok[t.name] = false;
+        aborted = true;
+        continue;
+      }
+      std::ostringstream oh;
+      for (const auto& [p, h] : outs) oh << p << ":" << h << "\n";
+      st.status = "built";
+      st.output_sha = Sha256Hex(oh.str());  // content stamp over all outputs
+      st.output_path = "";
+      st.action_outputs = outs;
+      state.targets[t.name] = st;
+      if (write_state) state.Save(state.path);
+      rr.ok = true;
+      rr.ran = true;
+      report.results.push_back(rr);
+      dep_ok[t.name] = true;
+      continue;
+    }
+
+
     // ---- Plan objects.
     std::vector<ObjectPlan> objs;
     size_t stale = 0;
@@ -702,12 +983,25 @@ BuildReport BuildEngine::Build(const BuildStateStore& prior,
       op.state.source = src;
       op.source_abs = (fs::path(options_.repo_root) / src).string();
       fs::path tdir = fs::path(options_.mw_root) / "build" / t.name;
-      op.obj_path = (tdir / (SourceStem(src) + ".o")).string();
-      op.dep_path = (tdir / (SourceStem(src) + ".d")).string();
+      // MW-8: unique-per-source-path workspace names (stem alone collided
+      // for same-basename sources in one target — common in V8).
+      op.obj_path = (tdir / (WorkspaceName(src) + ".o")).string();
+      op.dep_path = (tdir / (WorkspaceName(src) + ".d")).string();
       op.base_hash = BaseHash(t, op.source_abs, src);
       FileStamp sf = HashFile(op.source_abs);
       if (!sf.exists) {
         op.missing = "source not found: " + src;
+        missing.push_back(src);
+      }
+      // Honest platform boundary (MW-8): GNU-as .S files cannot be compiled
+      // by cl.exe. The Windows embedded-blob path needs V8's win writer
+      // (platform-embedded-file-writer-win.cc -> .asm) — future work, and we
+      // say so instead of failing with a cryptic assembler error.
+      if (op.missing.empty() && toolchain_.kind == "msvc" &&
+          IsAsmSource(src)) {
+        op.missing = "source not supported by the MSVC toolchain: " + src +
+                     " (GNU-as syntax; Windows V8 blob generation is future "
+                     "work — see BUILD_SYSTEM.md)";
         missing.push_back(src);
       }
       if (it != state.targets.end())
@@ -888,9 +1182,61 @@ BuildReport BuildEngine::Build(const BuildStateStore& prior,
       }
     }
 
+    // ---- Compile phase (MW-8: parallel within a target via --jobs).
+    // Worker threads ONLY run the compiler process; CAS puts, dependency
+    // hashing and all state recording happen afterwards on this thread in
+    // source order, so results are byte-identical to the serial build
+    // (verified by TestBuildParallel). Fail-fast: the first failing source
+    // stops further scheduling; the report names the first failure in
+    // source order, exactly as the serial loop did.
+    struct SlotResult {
+      bool attempted = false;
+      bool ok = false;
+      std::string cmd;
+      std::string diag;
+    };
+    std::vector<SlotResult> slots(objs.size());
+    std::vector<size_t> stale_idx;
+    for (size_t i = 0; i < objs.size(); ++i)
+      if (!objs[i].up_to_date) stale_idx.push_back(i);
+
+    std::atomic<size_t> next_task(0);
+    std::atomic<bool> stop_scheduling(false);
+    auto compile_slot = [&](size_t i) {
+      SlotResult& sr = slots[i];
+      sr.attempted = true;
+      sr.ok = CompileObject(t, objs[i], &sr.cmd, &sr.diag);
+    };
+    auto work_loop = [&]() {
+      for (;;) {
+        size_t k = next_task.fetch_add(1);
+        if (k >= stale_idx.size() || stop_scheduling.load()) break;
+        compile_slot(stale_idx[k]);
+        if (!slots[stale_idx[k]].ok) stop_scheduling.store(true);
+      }
+    };
+
+    int jobs = options_.jobs <= 0
+                   ? static_cast<int>(std::thread::hardware_concurrency())
+                   : options_.jobs;
+    if (jobs < 1) jobs = 1;
+    jobs = std::min<int>(jobs, static_cast<int>(stale_idx.size()));
+    if (jobs > 1) {
+      // RunProcess is fork-guarded for concurrent callers (process.cpp).
+      std::vector<std::thread> pool;
+      pool.reserve(static_cast<size_t>(jobs - 1));
+      for (int w = 1; w < jobs; ++w)
+        pool.emplace_back([&]() { work_loop(); });
+      work_loop();  // the calling thread is worker 0
+      for (auto& th : pool) th.join();
+    } else {
+      work_loop();
+    }
+
     std::vector<ObjectState> new_objects;
     std::vector<std::string> obj_paths;
-    for (auto& op : objs) {
+    for (size_t i = 0; i < objs.size(); ++i) {
+      const ObjectPlan& op = objs[i];
       ObjectState os;
       os.source = op.state.source;
       os.dep_file = op.dep_path;
@@ -901,31 +1247,42 @@ BuildReport BuildEngine::Build(const BuildStateStore& prior,
         os.obj_sha = op.state.obj_sha;
         os.dep_d_sha = op.state.dep_d_sha;  // keep CAS .d for clean workspaces
         rr.reused.push_back(op.state.source);
-      } else {
-        os.base_hash = op.base_hash;
-        std::string cmd;
-        if (!CompileObject(t, op, &cmd, &diagnostics)) {
-          ok = false;
-          rr.error = "compile failed: " + op.state.source;
-          rr.diagnostics = diagnostics;
-          break;
-        }
-        ran_any = true;
-        rr.compiled.push_back(op.state.source);
-        if (command_line.empty()) command_line = cmd;
-        if (fs::exists(op.dep_path, ec)) {
-          os.dep_hash = DepSetHash(op.dep_path);
-          os.dep_list_hash = DepListHash(op.dep_path);
-          os.dep_d_sha = cas_->PutFile(op.dep_path);
-        }
-        std::string osha = cas_->PutFile(op.obj_path);
-        if (osha.empty()) {
-          ok = false;
-          rr.error = "CAS put failed for " + op.obj_path;
-          break;
-        }
-        os.obj_sha = osha;
+        new_objects.push_back(os);
+        obj_paths.push_back(op.obj_path);
+        continue;
       }
+      const SlotResult& sr = slots[i];
+      if (!sr.attempted) {
+        // Unreachable in practice (scheduling is in source order and the
+        // loop below breaks at the first failure) — kept as a safety net.
+        ok = false;
+        if (rr.error.empty())
+          rr.error = "source not compiled (earlier failure in this target)";
+        break;
+      }
+      if (!sr.ok) {
+        ok = false;
+        rr.error = "compile failed: " + op.state.source;
+        rr.diagnostics = sr.diag;
+        if (command_line.empty()) command_line = sr.cmd;
+        break;
+      }
+      os.base_hash = op.base_hash;
+      ran_any = true;
+      rr.compiled.push_back(op.state.source);
+      if (command_line.empty()) command_line = sr.cmd;
+      if (fs::exists(op.dep_path, ec)) {
+        os.dep_hash = DepSetHash(op.dep_path);
+        os.dep_list_hash = DepListHash(op.dep_path);
+        os.dep_d_sha = cas_->PutFile(op.dep_path);
+      }
+      std::string osha = cas_->PutFile(op.obj_path);
+      if (osha.empty()) {
+        ok = false;
+        rr.error = "CAS put failed for " + op.obj_path;
+        break;
+      }
+      os.obj_sha = osha;
       new_objects.push_back(os);
       obj_paths.push_back(op.obj_path);
     }
@@ -940,6 +1297,9 @@ BuildReport BuildEngine::Build(const BuildStateStore& prior,
       bool deps_present = true;
       std::string missing_dep;
       for (const auto& d : t.deps) {
+        // MW-8: action deps provide ordering + generated inputs only — they
+        // have no archive to link (their outputs are files on disk).
+        if (manifest_.targets[manifest_.index.at(d)].type == "action") continue;
         auto dit = state.targets.find(d);
         if (dit == state.targets.end() || dit->second.output_path.empty()) {
           deps_present = false;
@@ -1053,6 +1413,19 @@ std::vector<BuildPlanEntry> BuildEngine::PlanAll(
     }
     auto it = state.targets.find(t.name);
 
+    // MW-8 action targets: same decision logic as Build (shared PlanAction).
+    if (t.type == "action") {
+      ActionPlan ap = PlanAction(t, state, dep_failed);
+      BuildPlanEntry ae;
+      ae.name = t.name;
+      ae.decision = ap.decision;
+      ae.reason = ap.reason;
+      dep_ok[t.name] = ap.decision != BuildDecision::kDepFailed &&
+                       ap.decision != BuildDecision::kInputMissing;
+      plan.push_back(ae);
+      continue;
+    }
+
     // Per-object staleness (same rules as Build, minus execution).
     std::vector<std::pair<std::string, std::string>> obj_shas;  // (src, sha|"STALE")
     size_t stale = 0;
@@ -1075,7 +1448,7 @@ std::vector<BuildPlanEntry> BuildEngine::PlanAll(
           prior_obj->base_hash == base) {
         std::string dep_path =
             ((fs::path(options_.mw_root) / "build" / t.name) /
-             (SourceStem(src) + ".d"))
+             (WorkspaceName(src) + ".d"))
                 .string();
         if (!prior_obj->dep_hash.empty()) {
           std::string dcontent;
@@ -1091,7 +1464,7 @@ std::vector<BuildPlanEntry> BuildEngine::PlanAll(
           if (up) {
             std::string obj_path =
                 ((fs::path(options_.mw_root) / "build" / t.name) /
-                 (SourceStem(src) + ".o"))
+                 (WorkspaceName(src) + ".o"))
                     .string();
             FileStamp os = HashFile(obj_path);
             up = (os.exists && os.sha256 == prior_obj->obj_sha) ||

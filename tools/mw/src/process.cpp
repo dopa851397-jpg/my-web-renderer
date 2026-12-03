@@ -34,6 +34,7 @@ ProcessResult RunProcess(const std::vector<std::string>&,
 #include <array>
 #include <cerrno>
 #include <cstring>
+#include <mutex>
 
 extern char** environ;
 
@@ -67,7 +68,33 @@ ProcessResult RunProcess(const std::vector<std::string>& argv,
     if (!options.env.count(key)) env_strings.push_back(entry);
   }
 
-  pid_t pid = fork();
+  // MW-8: `mw build --jobs N` compiles from several threads, so RunProcess
+  // can be called concurrently. fork() in a multithreaded process is only
+  // safe when the child touches nothing the parent held at fork time, so:
+  //   1. the child's argv/env arrays are built HERE, in the parent — the
+  //      child path below is allocation-free up to exec;
+  //   2. the fork() call itself is serialized by a process-wide mutex.
+  std::vector<char*> cargv;
+  cargv.reserve(argv.size() + 1);
+  for (const auto& a : argv) cargv.push_back(const_cast<char*>(a.c_str()));
+  cargv.push_back(nullptr);
+  std::vector<char*> cenv;
+  cenv.reserve(env_strings.size() + 1);
+  for (const auto& e : env_strings)
+    cenv.push_back(const_cast<char*>(e.c_str()));
+  cenv.push_back(nullptr);
+
+  pid_t pid;
+  {
+    static std::mutex fork_mutex;
+    fork_mutex.lock();
+    pid = fork();
+    if (pid != 0) fork_mutex.unlock();
+    // The child deliberately does NOT unlock: the inherited mutex copy is
+    // never used again on the child path (no allocations, straight to exec),
+    // and unlocking a mutex owned by a thread that does not exist in the
+    // child would be worse than leaving it.
+  }
   if (pid < 0) {
     result.error = std::string("fork failed: ") + std::strerror(errno);
     close(pipe_fd[0]);
@@ -75,7 +102,7 @@ ProcessResult RunProcess(const std::vector<std::string>& argv,
     return result;
   }
   if (pid == 0) {
-    // Child.
+    // Child (allocation-free path: only close/dup2/chdir/environ/exec).
     close(pipe_fd[0]);
     dup2(pipe_fd[1], STDOUT_FILENO);
     dup2(pipe_fd[1], STDERR_FILENO);
@@ -83,14 +110,6 @@ ProcessResult RunProcess(const std::vector<std::string>& argv,
     if (!options.cwd.empty()) {
       if (chdir(options.cwd.c_str()) != 0) _exit(127);
     }
-    std::vector<char*> cargv;
-    cargv.reserve(argv.size() + 1);
-    for (auto& a : argv) cargv.push_back(const_cast<char*>(a.c_str()));
-    cargv.push_back(nullptr);
-    std::vector<char*> cenv;
-    cenv.reserve(env_strings.size() + 1);
-    for (auto& e : env_strings) cenv.push_back(const_cast<char*>(e.c_str()));
-    cenv.push_back(nullptr);
     // Apply the merged environment to the child (execvp/execv inherit the
     // global `environ`, so it must be rebound first).
     environ = cenv.data();

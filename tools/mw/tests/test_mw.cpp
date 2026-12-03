@@ -7,6 +7,7 @@
 
 #include <iostream>
 #include <map>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -1612,6 +1613,423 @@ void TestBuildEngine() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// MW-8: --jobs parallel compilation (byte-identical to serial), .S assembly
+// sources end-to-end, and "action" targets — the mechanism that runs V8's
+// generator chain (torque, mksnapshot) under MW itself, with no GN/Ninja.
+// ---------------------------------------------------------------------------
+void TestBuildParallelAsm() {
+  g_test = "build.parallel_asm";
+  std::string root = MakeSandbox("bldpar");
+  fs::path r(root);
+
+  // 6 sources in 6 dirs — SAME basename everywhere — also proves the MW-8
+  // workspace naming fix (stem-only names collided for these).
+  auto write_fixture = [&](const std::string& rt) {
+    fs::path rr(rt);
+    for (int i = 0; i < 6; ++i) {
+      std::string dir = "d" + std::to_string(i);
+      WriteText(rr / dir / "same.cpp",
+                "int par_val" + std::to_string(i) + "() { return " +
+                    std::to_string(i) + "; }\n");
+    }
+    WriteText(rr / "app" / "main.cpp",
+              "#include <cstdio>\n"
+              "int par_val0(); int par_val5();\n"
+              "int main() { std::printf(\"%d%d\\n\", par_val0(), par_val5()); "
+              "return 0; }\n");
+  };
+  write_fixture(root);
+
+  std::string src_list;
+  for (int i = 0; i < 6; ++i) {
+    std::string dir = "d" + std::to_string(i);
+    src_list += std::string(i ? "," : "") + "\"" + dir + "/same.cpp\"";
+  }
+  std::string base_manifest =
+      std::string(R"({"schema":"mw-build-v1","targets":[)") +
+      R"({"name":"parlib","type":"static_library","sources":[)" + src_list +
+      R"(],"includes":[],"defines":[],"deps":[],"std":"c++17"},)" +
+      R"({"name":"papp","type":"executable","sources":["app/main.cpp"],)" +
+      R"("includes":[],"defines":[],"deps":["parlib"],"std":"c++17"}]})";
+  WriteText(r / "build.json", base_manifest);
+  mw::BuildManifest manifest;
+  std::string err;
+  CHECK(manifest.LoadFile((r / "build.json").string(), &err));
+  CHECK(err.empty());
+
+  auto make_options = [&](const std::string& rt, int jobs) {
+    mw::BuildOptions o;
+    o.repo_root = rt;
+    o.out_dir = (fs::path(rt) / "out").string();
+    o.mw_root = (fs::path(rt) / ".mw").string();
+    o.cas_root = (fs::path(rt) / ".mw-cache").string();
+    o.timeout_sec = 120;
+    o.jobs = jobs;
+    return o;
+  };
+
+  // ---- Serial baseline (jobs=1): the historical behavior.
+  std::string serial_archive;
+  {
+    mw::Cas cas((r / ".mw-cache").string());
+    mw::BuildEngine engine(manifest, make_options(root, 1), &cas);
+    CHECK(engine.EnsureToolchain(&err));
+    mw::BuildReport rep = engine.Build(mw::BuildStateStore(), "", true);
+    CHECK(rep.ok);
+    CHECK(mw::ReadFileBytes((r / "out" / "parlib" / "libparlib.a").string(),
+                            &serial_archive));
+    CHECK(!serial_archive.empty());
+    mw::ProcessOptions po;
+    po.timeout_sec = 30;
+    mw::ProcessResult pr =
+        mw::RunProcess({(r / "out" / "papp" / "papp").string()}, po);
+    CHECK(pr.ok());
+    CHECK(pr.output.find("05") != std::string::npos);
+  }
+
+  // ---- Parallel build (jobs=4) in a fresh sandbox: archives must be
+  // byte-identical to the serial build (ar rcsD determinism, MW-4).
+  std::string root2 = MakeSandbox("bldpar2");
+  write_fixture(root2);
+  WriteText(fs::path(root2) / "build.json", base_manifest);
+  {
+    mw::BuildManifest m2;
+    std::string e2;
+    CHECK(m2.LoadFile((fs::path(root2) / "build.json").string(), &e2));
+    mw::Cas cas((fs::path(root2) / ".mw-cache").string());
+    mw::BuildEngine engine(m2, make_options(root2, 4), &cas);
+    CHECK(engine.EnsureToolchain(&e2));
+    mw::BuildReport rep = engine.Build(mw::BuildStateStore(), "", true);
+    CHECK(rep.ok);
+    const mw::BuildResult* rl = nullptr;
+    for (const auto& x : rep.results)
+      if (x.name == "parlib") rl = &x;
+    CHECK(rl && rl->ok && rl->ran);
+    CHECK_EQ(rl->compiled.size(), size_t(6));
+    std::string par_archive;
+    CHECK(mw::ReadFileBytes(
+        (fs::path(root2) / "out" / "parlib" / "libparlib.a").string(),
+        &par_archive));
+    CHECK(par_archive == serial_archive);
+
+    // Second parallel build: everything up-to-date, nothing recompiled.
+    mw::BuildStateStore st;
+    CHECK(st.Load(
+        (fs::path(root2) / ".mw" / "state" / "build.json").string()));
+    mw::BuildReport rep2 = engine.Build(st, "", true);
+    CHECK(rep2.ok);
+    for (const auto& x : rep2.results)
+      CHECK(x.ok && !x.ran);
+
+    // ---- Failure path: a broken 7th source (appended last) fails the
+    // target even with jobs=2; the error names it.
+    WriteText(fs::path(root2) / "d0" / "bad.cpp", "this is not c++;\n");
+    std::string bad_manifest =
+        std::string(R"({"schema":"mw-build-v1","targets":[)") +
+        R"({"name":"parlib","type":"static_library","sources":[)" + src_list +
+        R"(,"d0/bad.cpp"],"includes":[],"defines":[],"deps":[],"std":"c++17"},)" +
+        R"({"name":"papp","type":"executable","sources":["app/main.cpp"],)" +
+        R"("includes":[],"defines":[],"deps":["parlib"],"std":"c++17"}]})";
+    WriteText(fs::path(root2) / "bad.json", bad_manifest);
+    mw::BuildManifest mb;
+    std::string e3;
+    CHECK(mb.LoadFile((fs::path(root2) / "bad.json").string(), &e3));
+    mw::Cas cas2((fs::path(root2) / ".mw-cache-bad").string());
+    mw::BuildOptions bo = make_options(root2, 2);
+    bo.mw_root = (fs::path(root2) / ".mw-bad").string();
+    bo.out_dir = (fs::path(root2) / "out-bad").string();
+    mw::BuildEngine ebad(mb, bo, &cas2);
+    CHECK(ebad.EnsureToolchain(&e3));
+    mw::BuildReport rep3 = ebad.Build(mw::BuildStateStore(), "", true);
+    CHECK(!rep3.ok);
+    const mw::BuildResult* rf = nullptr;
+    for (const auto& x : rep3.results)
+      if (x.name == "parlib") rf = &x;
+    CHECK(rf && !rf->ok);
+    CHECK(rf->error.find("bad.cpp") != std::string::npos);
+
+    // ---- Fix the broken source: incremental retry recompiles ONLY it.
+    WriteText(fs::path(root2) / "d0" / "bad.cpp",
+              "int par_val_bad() { return -1; }\n");
+    mw::BuildStateStore stbad;
+    CHECK(stbad.Load(
+        (fs::path(root2) / ".mw-bad" / "state" / "build.json").string()));
+    mw::BuildReport rep4 = ebad.Build(stbad, "", true);
+    CHECK(rep4.ok);
+    const mw::BuildResult* rg = nullptr;
+    for (const auto& x : rep4.results)
+      if (x.name == "parlib") rg = &x;
+    CHECK(rg && rg->ok);
+    CHECK_EQ(rg->compiled.size(), size_t(1));
+    CHECK_EQ(rg->reused.size(), size_t(6));
+  }
+
+#if defined(__x86_64__)
+  // ---- .S assembly source: compile + archive + link + RUN (x86-64 host).
+  WriteText(r / "asmlib.S",
+            "        .text\n"
+            "        .globl asm_add\n"
+            "        .type asm_add, @function\n"
+            "asm_add:\n"
+            "        lea (%rdi,%rsi), %eax\n"
+            "        ret\n"
+            "        .size asm_add, .-asm_add\n");
+  WriteText(r / "app2" / "main.cpp",
+            "#include <cstdio>\n"
+            "extern \"C\" int asm_add(int, int);\n"
+            "int main() { std::printf(\"%d\\n\", asm_add(3, 4)); return 0; }\n");
+  std::string asm_json =
+      std::string(R"({"schema":"mw-build-v1","targets":[)") +
+      R"({"name":"asmlib","type":"static_library","sources":["asmlib.S"],)" +
+      R"("includes":[],"defines":[],"deps":[],"std":"c++17"},)" +
+      R"({"name":"asmapp","type":"executable","sources":["app2/main.cpp"],)" +
+      R"("includes":[],"defines":[],"deps":["asmlib"],"std":"c++17"}]})";
+  WriteText(r / "asm.json", asm_json);
+  mw::BuildManifest asm_manifest;
+  std::string e4;
+  CHECK(asm_manifest.LoadFile((r / "asm.json").string(), &e4));
+  CHECK(e4.empty());
+  {
+    mw::Cas cas((r / ".mw-cache").string());
+    mw::BuildEngine engine(asm_manifest, make_options(root, 2), &cas);
+    CHECK(engine.EnsureToolchain(&e4));
+    mw::BuildReport rep = engine.Build(mw::BuildStateStore(), "", true);
+    CHECK(rep.ok);
+    std::string arch;
+    CHECK(mw::ReadFileBytes((r / "out" / "asmlib" / "libasmlib.a").string(),
+                            &arch));
+    CHECK(arch.compare(0, 8, "!<arch>\n") == 0);
+    mw::ProcessOptions po;
+    po.timeout_sec = 30;
+    mw::ProcessResult pr =
+        mw::RunProcess({(r / "out" / "asmapp" / "asmapp").string()}, po);
+    CHECK(pr.ok());
+    CHECK(pr.output.find("7") != std::string::npos);
+    // Rebuild: up-to-date (the .S dep file was recorded like any other).
+    mw::BuildStateStore st;
+    CHECK(st.Load((r / ".mw" / "state" / "build.json").string()));
+    mw::BuildReport rep2 = engine.Build(st, "", true);
+    CHECK(rep2.ok);
+    for (const auto& x : rep2.results)
+      CHECK(x.ok && !x.ran);
+  }
+#endif
+}
+
+void TestBuildActions() {
+  g_test = "build.actions";
+  std::string root = MakeSandbox("bldact");
+  fs::path r(root);
+  std::string err;
+
+  WriteText(r / "in" / "note.txt", "hello actions\n");
+  WriteText(r / "use" / "use.cpp", "int gen_val() { return 42; }\n");
+
+  std::string mj =
+      std::string(R"({"schema":"mw-build-v1","targets":[)") +
+      R"({"name":"act_gen","type":"action","command":["/bin/sh","-c","mkdir -p out && printf '42\\n' > out/answer.txt"],"inputs":[],"outputs":["out/answer.txt"]},)" +
+      R"({"name":"act_copy","type":"action","command":["/bin/sh","-c","mkdir -p out && cp in/note.txt out/note.copy"],"inputs":["in/note.txt"],"outputs":["out/note.copy"]},)" +
+      R"({"name":"act_chain","type":"action","deps":["act_copy"],"command":["/bin/sh","-c","cp out/note.copy out/chain.txt"],"inputs":[],"outputs":["out/chain.txt"]},)" +
+      R"({"name":"gen_lib","type":"static_library","sources":["use/use.cpp"],"includes":[],"defines":[],"deps":["act_gen"],"std":"c++17"}]})";
+  WriteText(r / "build.json", mj);
+  mw::BuildManifest manifest;
+  CHECK(manifest.LoadFile((r / "build.json").string(), &err));
+  CHECK(err.empty());
+  CHECK_EQ(manifest.targets.size(), size_t(4));
+
+  mw::Cas cas((r / ".mw-cache").string());
+  mw::BuildOptions options;
+  options.repo_root = root;
+  options.out_dir = (r / "out").string();
+  options.mw_root = (r / ".mw").string();
+  options.cas_root = (r / ".mw-cache").string();
+  options.timeout_sec = 120;
+  mw::BuildEngine engine(manifest, options, &cas);
+  CHECK(engine.EnsureToolchain(&err));
+
+  auto find_res = [](const mw::BuildReport& rep, const std::string& name)
+      -> const mw::BuildResult* {
+    for (const auto& x : rep.results)
+      if (x.name == name) return &x;
+    return nullptr;
+  };
+  auto read_txt = [&](const std::string& rel) {
+    std::string s;
+    mw::ReadFileBytes((r / rel).string(), &s);
+    return s;
+  };
+
+  // ---- Fresh build: all four targets run; outputs materialized.
+  mw::BuildReport rep1 = engine.Build(mw::BuildStateStore(), "", true);
+  CHECK(rep1.ok);
+  {
+    const mw::BuildResult* g = find_res(rep1, "act_gen");
+    CHECK(g && g->ok && g->ran);
+    const mw::BuildResult* c = find_res(rep1, "act_copy");
+    CHECK(c && c->ok && c->ran);
+    const mw::BuildResult* ch = find_res(rep1, "act_chain");
+    CHECK(ch && ch->ok && ch->ran);
+    const mw::BuildResult* gl = find_res(rep1, "gen_lib");
+    CHECK(gl && gl->ok && gl->ran);  // lib depends on an action: ordering only
+  }
+  CHECK(read_txt("out/answer.txt") == "42\n");
+  CHECK(read_txt("out/note.copy") == "hello actions\n");
+  CHECK(read_txt("out/chain.txt") == "hello actions\n");
+  {
+    std::string arch;
+    CHECK(mw::ReadFileBytes((r / "out" / "gen_lib" / "libgen_lib.a").string(),
+                            &arch));
+    CHECK(arch.compare(0, 8, "!<arch>\n") == 0);
+  }
+
+  // ---- State: action outputs recorded with hashes.
+  mw::BuildStateStore st1;
+  CHECK(st1.Load((r / ".mw" / "state" / "build.json").string()));
+  CHECK(st1.targets["act_gen"].status == "built");
+  CHECK_EQ(st1.targets["act_gen"].action_outputs.size(), size_t(1));
+  CHECK(!st1.targets["act_gen"].action_outputs["out/answer.txt"].empty());
+  CHECK(!st1.targets["act_gen"].output_sha.empty());
+  CHECK_EQ(st1.targets["gen_lib"].objects.size(), size_t(1));
+
+  // ---- Steady state: everything up-to-date (plan agrees with build).
+  mw::BuildReport rep2 = engine.Build(st1, "", true);
+  CHECK(rep2.ok);
+  for (const auto& x : rep2.results)
+    CHECK(x.ok && !x.ran);
+  {
+    auto plan = engine.PlanAll(st1);
+    for (const auto& p : plan)
+      CHECK(p.decision == mw::BuildDecision::kUpToDate);
+  }
+
+  // ---- Input change re-runs the action that reads it AND its dependent
+  // chain; unrelated actions stay up-to-date.
+  WriteText(r / "in" / "note.txt", "changed input\n");
+  mw::BuildReport rep3 = engine.Build(st1, "", true);
+  CHECK(rep3.ok);
+  CHECK(find_res(rep3, "act_gen") && !find_res(rep3, "act_gen")->ran);
+  CHECK(find_res(rep3, "act_copy") && find_res(rep3, "act_copy")->ran);
+  CHECK(find_res(rep3, "act_chain") && find_res(rep3, "act_chain")->ran);
+  CHECK(find_res(rep3, "gen_lib") && !find_res(rep3, "gen_lib")->ran);
+  CHECK(read_txt("out/note.copy") == "changed input\n");
+  CHECK(read_txt("out/chain.txt") == "changed input\n");
+
+  // ---- Output tampering is detected and healed by a rerun.
+  WriteText(r / "out" / "answer.txt", "tampered\n");
+  mw::BuildStateStore st3;
+  CHECK(st3.Load((r / ".mw" / "state" / "build.json").string()));
+  mw::BuildReport rep4 = engine.Build(st3, "", true);
+  CHECK(rep4.ok);
+  CHECK(find_res(rep4, "act_gen") && find_res(rep4, "act_gen")->ran);
+  CHECK(read_txt("out/answer.txt") == "42\n");
+
+  // ---- Failure scenarios (isolated manifests/sandboxes).
+  std::vector<std::unique_ptr<mw::Cas>> cas_keepalive;
+  auto bad_engine = [&](const std::string& json, const std::string& tag,
+                        std::unique_ptr<mw::BuildManifest>* out_m,
+                        std::unique_ptr<mw::BuildEngine>* out_e) {
+    WriteText(r / (tag + ".json"), json);
+    auto m = std::make_unique<mw::BuildManifest>();
+    std::string e;
+    CHECK(m->LoadFile((r / (tag + ".json")).string(), &e));
+    CHECK(e.empty());
+    auto c = std::make_unique<mw::Cas>((r / (".mw-cache-" + tag)).string());
+    mw::BuildOptions o = options;
+    o.mw_root = (r / (".mw-" + tag)).string();
+    o.out_dir = (r / ("out-" + tag)).string();
+    out_m->swap(m);
+    out_e->reset(new mw::BuildEngine(**out_m, o, c.get()));
+    cas_keepalive.push_back(std::move(c));
+  };
+
+  // Command fails: exit code + diagnostics recorded; retry re-runs.
+  {
+    std::unique_ptr<mw::BuildManifest> m;
+    std::unique_ptr<mw::BuildEngine> e;
+    bad_engine(std::string(R"({"schema":"mw-build-v1","targets":[)") +
+               R"({"name":"act_fail","type":"action","command":["/bin/sh","-c","echo boom >&2; exit 3"],"inputs":[],"outputs":["never.txt"]}]})",
+               "fail", &m, &e);
+    CHECK(e->EnsureToolchain(&err));
+    mw::BuildReport rep = e->Build(mw::BuildStateStore(), "", true);
+    CHECK(!rep.ok);
+    const mw::BuildResult* g = find_res(rep, "act_fail");
+    CHECK(g && !g->ok);
+    CHECK(g->error.find("exited with code 3") != std::string::npos);
+    CHECK(g->diagnostics.find("boom") != std::string::npos);
+    mw::BuildStateStore st;
+    CHECK(st.Load((r / ".mw-fail" / "state" / "build.json").string()));
+    CHECK(st.targets["act_fail"].status == "failed");
+    auto plan = e->PlanAll(st);
+    CHECK_EQ(plan.size(), size_t(1));
+    CHECK(plan[0].decision == mw::BuildDecision::kFailedPrev);
+  }
+
+  // Dependent of a failed action: kDepFailed, never runs.
+  {
+    std::unique_ptr<mw::BuildManifest> m;
+    std::unique_ptr<mw::BuildEngine> e;
+    bad_engine(std::string(R"({"schema":"mw-build-v1","targets":[)") +
+               R"({"name":"act_fail","type":"action","command":["/bin/sh","-c","exit 1"],"inputs":[],"outputs":["x.txt"]},)" +
+               R"({"name":"act_after","type":"action","deps":["act_fail"],"command":["/bin/sh","-c","true"],"inputs":[],"outputs":["y.txt"]}]})",
+               "depfail", &m, &e);
+    CHECK(e->EnsureToolchain(&err));
+    mw::BuildReport rep = e->Build(mw::BuildStateStore(), "", true);
+    CHECK(!rep.ok);
+    const mw::BuildResult* g = find_res(rep, "act_after");
+    CHECK(g && !g->ok);
+    CHECK(g->error.find("dependency") != std::string::npos);
+  }
+
+  // Command succeeds but a declared output is missing: honest failure.
+  {
+    std::unique_ptr<mw::BuildManifest> m;
+    std::unique_ptr<mw::BuildEngine> e;
+    bad_engine(std::string(R"({"schema":"mw-build-v1","targets":[)") +
+               R"({"name":"act_ghost","type":"action","command":["/bin/sh","-c","true"],"inputs":[],"outputs":["ghost.txt"]}]})",
+               "ghost", &m, &e);
+    CHECK(e->EnsureToolchain(&err));
+    mw::BuildReport rep = e->Build(mw::BuildStateStore(), "", true);
+    CHECK(!rep.ok);
+    const mw::BuildResult* g = find_res(rep, "act_ghost");
+    CHECK(g && !g->ok);
+    CHECK(g->error.find("output is missing") != std::string::npos);
+  }
+
+  // Missing declared input: kInputMissing, nothing runs.
+  {
+    std::unique_ptr<mw::BuildManifest> m;
+    std::unique_ptr<mw::BuildEngine> e;
+    bad_engine(std::string(R"({"schema":"mw-build-v1","targets":[)") +
+               R"({"name":"act_noin","type":"action","command":["/bin/sh","-c","true"],"inputs":["in/gone.txt"],"outputs":["z.txt"]}]})",
+               "noin", &m, &e);
+    CHECK(e->EnsureToolchain(&err));
+    mw::BuildReport rep = e->Build(mw::BuildStateStore(), "", true);
+    CHECK(!rep.ok);
+    const mw::BuildResult* g = find_res(rep, "act_noin");
+    CHECK(g && !g->ok);
+    CHECK(g->error.find("not found") != std::string::npos);
+  }
+
+  // ---- Manifest validation for action targets.
+  auto bad_manifest = [&](const std::string& json, const std::string& needle) {
+    WriteText(r / "badact.json", json);
+    mw::BuildManifest mm;
+    std::string e;
+    CHECK(!mm.LoadFile((r / "badact.json").string(), &e));
+    CHECK(e.find(needle) != std::string::npos);
+  };
+  bad_manifest(R"({"schema":"mw-build-v1","targets":[
+      {"name":"a","type":"action","inputs":[],"outputs":["o"]}]})",
+               "no command");
+  bad_manifest(R"({"schema":"mw-build-v1","targets":[
+      {"name":"a","type":"action","command":["/bin/sh","-c","true"],"inputs":[]}]})",
+               "no outputs");
+  bad_manifest(R"({"schema":"mw-build-v1","targets":[
+      {"name":"a","type":"action","command":["/bin/sh","-c","true"],
+       "sources":["x.cpp"],"outputs":["o"]}]})",
+               "must not list sources");
+}
 int main() {
   TestJsonRoundTrip();
   TestJsonErrors();
@@ -1632,6 +2050,8 @@ int main() {
   TestCodegenStagedInputs();
   TestCodegenContracts();
   TestBuildEngine();
+  TestBuildParallelAsm();
+  TestBuildActions();
 #endif
   std::cout << (g_failures ? "FAILED" : "PASSED") << ": " << (g_checks - g_failures)
             << "/" << g_checks << " checks passed\n";

@@ -82,7 +82,7 @@ void Usage() {
       "  mw codegen-clean [--root <repo>] [--outputs] [--state] [--cas]\n"
       "                  [--staging] [--logs] [--all]\n"
       "  mw build       [--root <repo>] [--manifest <mw_build.json>] [--target <name>]\n"
-      "                 [--force] [--out F|-]\n"
+      "                 [--force] [--jobs N] [--out F|-]\n"
       "  mw build-plan  [--root <repo>] [--manifest <mw_build.json>] [--out F|-]\n";
 }
 
@@ -610,6 +610,25 @@ int CmdBuild(int argc, char** argv, bool plan_only) {
   for (int i = 0; i < argc; ++i)
     if (std::string(argv[i]) == "--force") force = true;
 
+  // MW-8: parallel compilation within a target. Default 1 (historical
+  // serial behavior); 0 means "one worker per host core"; N > 1 caps it.
+  int jobs = 1;
+  std::string jobs_s;
+  if (HasFlag(argc, argv, "jobs", &jobs_s)) {
+    bool bad = jobs_s.empty();
+    long v = 0;
+    if (!bad) {
+      v = std::strtol(jobs_s.c_str(), nullptr, 10);
+      if (v < 0 || v > 4096 || std::to_string(v) != jobs_s) bad = true;
+    }
+    if (bad) {
+      std::cerr << "error: --jobs wants a non-negative integer, got \""
+                << jobs_s << "\"\n";
+      return 2;
+    }
+    jobs = static_cast<int>(v);
+  }
+
   mw::BuildManifest bm;
   std::string err;
   if (!bm.LoadFile(manifest, &err)) {
@@ -630,6 +649,7 @@ int CmdBuild(int argc, char** argv, bool plan_only) {
   options.cas_root = repo_root + "/.mw-cache";
   HasFlag(argc, argv, "cas-root", &options.cas_root);
   options.force = force;
+  options.jobs = jobs;
 
   mw::Cas cas(options.cas_root);
   mw::BuildEngine engine(bm, options, &cas);

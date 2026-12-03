@@ -54,12 +54,23 @@ bool DiscoverToolchain(std::string* err, Toolchain* out);
 
 struct BuildTarget {
   std::string name;
-  std::string type;  // "executable" | "static_library"
-  std::vector<std::string> sources;  // repo-relative .cpp/.c files
+  // "executable" | "static_library" | "action" (MW-8).
+  // An "action" runs |command| (argv, cwd = repo root) to produce |outputs|
+  // from |inputs| — the MW-native equivalent of a GN action, used for V8's
+  // generator chain (torque, mksnapshot) without GN/Ninja as a parallel
+  // build system. Actions have no sources/archives; other targets may list
+  // an action in |deps| for ordering (the action produces no archive to
+  // link, only outputs on disk + a content stamp).
+  std::string type;
+  std::vector<std::string> sources;  // repo-relative .cpp/.c/.S files
   std::vector<std::string> includes; // repo-relative -I dirs
   std::vector<std::string> defines;  // -D entries (NAME or NAME=VALUE)
-  std::vector<std::string> deps;     // other targets (static libraries)
+  std::vector<std::string> deps;     // other targets (libraries or actions)
   std::string std = "c++17";         // language standard
+  // Action-only fields (ignored, and sources rejected, for libraries):
+  std::vector<std::string> command;  // argv[0..n], run with cwd = repo root
+  std::vector<std::string> inputs;   // repo-relative files/dirs (stamped)
+  std::vector<std::string> outputs;  // repo-relative files/dirs (verified)
 };
 
 struct BuildManifest {
@@ -91,8 +102,13 @@ struct TargetState {
   std::string status;        // "built" | "failed"
   std::string toolchain;     // toolchain identity at build time
   std::string inputs_hash;   // target-level stamp (see BuildEngine)
-  std::string output_sha;    // CAS hash of the archive/executable
-  std::string output_path;   // repo-relative materialized path
+  std::string output_sha;    // CAS hash of the archive/executable; for an
+                             // action: content stamp over all output hashes
+  std::string output_path;   // repo-relative materialized path ("" for actions)
+  // Action targets only: repo-relative output path -> sha256 of its content
+  // (a directory output maps to its recursive tree hash). Verified on every
+  // up-to-date check so tampering with generated files is detected.
+  std::map<std::string, std::string> action_outputs;
   std::vector<ObjectState> objects;
   long long duration_ms = 0;
   std::string last_run_utc;
@@ -119,6 +135,13 @@ struct BuildOptions {
   std::string cas_root;   // shared CAS root (.mw-cache)
   bool force = false;
   int timeout_sec = 1800;
+  // MW-8: parallel compilation within a target. 1 (default) keeps the
+  // historical serial behavior; <=0 means "as many as the host has".
+  // Objects are compiled by worker threads; CAS puts, dependency hashing
+  // and state recording stay on the calling thread, so results are
+  // deterministic and byte-identical to the serial build (verified by
+  // TestBuildParallel).
+  int jobs = 1;
 };
 
 enum class BuildDecision {
@@ -219,6 +242,16 @@ class BuildEngine {
                                        const std::string& obj_path,
                                        const std::string& dep_path) const;
   std::string OutputRelPath(const BuildTarget& t) const;
+
+  // MW-8: shared stamping/decision logic for "action" targets, used by both
+  // Build() and PlanAll() so dry-runs and real runs can never diverge.
+  struct ActionPlan {
+    BuildDecision decision = BuildDecision::kBuild;
+    std::string reason;
+    std::string inputs_hash;  // command + input trees + dependency stamps
+  };
+  ActionPlan PlanAction(const BuildTarget& t, const BuildStateStore& state,
+                        bool dep_failed) const;
 
   const BuildManifest& manifest_;
   BuildOptions options_;
