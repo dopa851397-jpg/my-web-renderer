@@ -50,8 +50,8 @@ jobs:
           if not exist mw_test.exe exit /b 1
           exit /b 0
 
-      - name: Diagnostics on bootstrap failure (annotation channel)
-        if: failure() && steps.bootstrap.outcome == 'failure'
+      - name: Diagnostics on failure (annotation channel)
+        if: failure()
         continue-on-error: true
         shell: pwsh
         run: |
@@ -63,34 +63,41 @@ jobs:
           # MW-8 round 3 lesson, measured: GitHub records EXACTLY 10
           # annotations per step and silently drops the rest (run
           # 47165413337: 10 DIAG lines survived, the b64 chunks after them
-          # did not; run 47164524206: same). So the whole budget goes to the
-          # base64 channel: the COMPLETE bootstrap log in <=7 single-line
-          # chunks + begin/meta/end markers = 10. If the log exceeds the
-          # budget, an explicit TRUNCATED marker says so instead of failing
-          # quietly.
+          # did not; run 47164524206: same). MW-9: the channel now covers
+          # whichever step failed - the bootstrap log (tools/mw/
+          # mw_build_log.txt) or the V8 build log (v8_build_log.txt,
+          # preferred when present). Oversized logs send head (1 chunk) +
+          # tail (5 chunks): compiler errors land at the END of the log;
+          # the head only proves the run started. Budget: begin + meta +
+          # (TRUNCATED + head + 5 tail) + end = 10 max.
           function Diag { param([string]$L) "::error::$L" }
           try {
             Diag "DIAG begin"
-            $logPath = "tools\mw\mw_build_log.txt"
+            $logPath = "v8_build_log.txt"
+            if (-not (Test-Path $logPath)) { $logPath = "tools\mw\mw_build_log.txt" }
             if (-not (Test-Path $logPath)) {
-              Diag "DIAG bootstrap log MISSING at $logPath"
+              Diag "DIAG logs MISSING (neither v8_build_log.txt nor tools/mw/mw_build_log.txt)"
               Diag "DIAG end"
               return
             }
             $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $logPath))
             $b64 = [Convert]::ToBase64String($bytes)
-            # 7 chunks x 900 chars = 6300 b64 chars ~ 4700 log bytes; with
-            # begin/meta/end markers this stays at or under the measured
-            # 10-annotation-per-step cap.
-            $maxB64 = 6300
-            $truncated = $b64.Length -gt $maxB64
-            if ($truncated) { $b64 = $b64.Substring(0, $maxB64) }
-            $n = [Math]::Ceiling($b64.Length / 900.0)
-            Diag ("DIAG b64 total={0} chunks={1} truncated={2} logbytes={3}" -f `
-              $bytes.Length, $n, $truncated, $bytes.Length)
-            for ($c = 0; $c -lt $n; $c++) {
-              $len = [Math]::Min(900, $b64.Length - $c * 900)
-              Diag ("DIAG b64[{0}/{1}] {2}" -f $c, ($n - 1), $b64.Substring($c * 900, $len))
+            Diag ("DIAG log={0} b64total={1} logbytes={2}" -f $logPath, $b64.Length, $bytes.Length)
+            if ($b64.Length -le 5400) {
+              $n = [Math]::Ceiling($b64.Length / 900.0)
+              for ($c = 0; $c -lt $n; $c++) {
+                $len = [Math]::Min(900, $b64.Length - $c * 900)
+                Diag ("DIAG b64[{0}/{1}] {2}" -f $c, ($n - 1), $b64.Substring($c * 900, $len))
+              }
+            } else {
+              Diag "DIAG TRUNCATED-middle sending head+tail"
+              Diag ("DIAG b64[head] {0}" -f $b64.Substring(0, 900))
+              $tail = $b64.Substring($b64.Length - 4500)
+              $n = [Math]::Ceiling($tail.Length / 900.0)
+              for ($c = 0; $c -lt $n; $c++) {
+                $len = [Math]::Min(900, $tail.Length - $c * 900)
+                Diag ("DIAG b64[tail{0}/{1}] {2}" -f $c, ($n - 1), $tail.Substring($c * 900, $len))
+              }
             }
             Diag "DIAG end"
           } catch {
@@ -104,6 +111,7 @@ jobs:
           name: msvc-bootstrap-logs
           path: |
             tools/mw/mw_build_log.txt
+            v8_build_log.txt
           if-no-files-found: ignore
 
       - name: MW unit tests (portable subset; POSIX-gated tests skip on Windows)
@@ -136,7 +144,17 @@ jobs:
 
       - name: Build Windows V8 targets (mw_build_windows.json)
         shell: cmd
-        run: tools\mw\mw.exe build --manifest mw_build_windows.json
+        run: |
+          tools\mw\mw.exe build --manifest mw_build_windows.json > v8_build_log.txt 2>&1
+          type v8_build_log.txt
+          rem MW-9: same ERRORLEVEL lesson as the bootstrap step - success is
+          rem decided by artifact existence, single-line ifs only. The log
+          rem also feeds the diagnostics step (annotation channel).
+          if not exist out\mw_demo_app\mw_demo_app.exe exit /b 1
+          if not exist out\mw_demo_lib\libmw_demo_lib.lib exit /b 1
+          if not exist out\v8_base_probe\v8_base_probe.exe exit /b 1
+          if not exist out\v8_platform_strings_probe\v8_platform_strings_probe.exe exit /b 1
+          exit /b 0
 
       - name: Probe must print VERIFIED
         shell: bash
