@@ -72,6 +72,19 @@ mw_build.json + examples/hello_mw/   أول أهداف المستودع المُ
                                      V8 15.8 ‏js_engine، معيار c++20 لكل
                                      هدف) + `v8_base_probe` (يربط كود V8
                                      الحقيقي ويتحقق من دلالته — exit 0).
+                                     **MW-6c**: توسّع مُثبَت بالاعتماديات
+                                     الحقيقية: `simdutf` (1 TU) +
+                                     `absl_sync` (38 TU — إغلاق الربط الفعلي
+                                     المشتق بـ nm/ld من الـ TUs المطلوبة، ليس من
+                                     GN) + توسيع `v8_base` (+logging/once/
+                                     random-number-generator) +
+                                     `v8_platform` (9 TUs) + `v8_strings`
+                                     (3 TUs) + `v8_platform_strings_probe`
+                                     (27 فحصًا على رموز حقيقية عبر كل
+                                     المكتبات — VERIFIED، exit 0، ويشغّله MW
+                                     بنفسه). googletest 0b656495 + ترويسات
+                                     testing/gtest مستعادة بـ blob-SHA
+                                     (docs/provenance/v8_deps_restore.json).
 
 tools/codegen/mw_codegen.json          سجل مولّدات WebIDL (9 مولدات، كل واحد
                                        يحاكي استدعاءً رسميًا واحدًا من Chromium

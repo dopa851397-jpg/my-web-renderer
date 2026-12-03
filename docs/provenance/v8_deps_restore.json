@@ -1,0 +1,404 @@
+{
+ "counts": {
+  "restored": 30
+ },
+ "files": [
+  {
+   "blob": "e5158b2ddd3f43330886d2920d04d58c527ec3d2",
+   "bytes": 669,
+   "mode": "100644",
+   "path": "testing/gtest/include/gtest/gtest-death-test.h",
+   "sha256": "8c235e3882ddcb9fc8c50a295f742eb621e883d04cf06ce414ed7ed8ac3691a5",
+   "source": {
+    "ref": "1de57fa19722fa6d6841d4f596c394d015580656",
+    "repo": "chromium/chromium"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "51e106e41a13e4f4468612abc2fe67048bc2ec4b",
+   "bytes": 657,
+   "mode": "100644",
+   "path": "testing/gtest/include/gtest/gtest-message.h",
+   "sha256": "b5d53f10e6567f4d2f1c4db8bdf6684b4791493491026e7bd8489aad39fb43af",
+   "source": {
+    "ref": "1de57fa19722fa6d6841d4f596c394d015580656",
+    "repo": "chromium/chromium"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "f2373ab812ea00e91b33ca2301870076a28e983d",
+   "bytes": 669,
+   "mode": "100644",
+   "path": "testing/gtest/include/gtest/gtest-param-test.h",
+   "sha256": "d6264006d407580e24dfc9458d0edb1a76eec21d7392ae7e1e63b090b11e2b05",
+   "source": {
+    "ref": "1de57fa19722fa6d6841d4f596c394d015580656",
+    "repo": "chromium/chromium"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "dffaee1b71ed4bfbd3b2854baf4bc91a506cbac5",
+   "bytes": 641,
+   "mode": "100644",
+   "path": "testing/gtest/include/gtest/gtest-spi.h",
+   "sha256": "b2690e4f7b570486ebe5b8dcc995f6e36cec2cbf87681b13757a410ecb0166cc",
+   "source": {
+    "ref": "1de57fa19722fa6d6841d4f596c394d015580656",
+    "repo": "chromium/chromium"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "ede1e42574c3fe102860179cc8c62c2cdf4b3a7e",
+   "bytes": 625,
+   "mode": "100644",
+   "path": "testing/gtest/include/gtest/gtest.h",
+   "sha256": "e65bc0f551d8016c5027352b013ecd90f0ee3c61ff0ddd9d1f8e7ba6676dee58",
+   "source": {
+    "ref": "1de57fa19722fa6d6841d4f596c394d015580656",
+    "repo": "chromium/chromium"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "313c16d191fd09a5599300e60e5c3f216d8f29ba",
+   "bytes": 645,
+   "mode": "100644",
+   "path": "testing/gtest/include/gtest/gtest_prod.h",
+   "sha256": "d6bb3a59058a0850c1ff6fa68e51b65065001cd7e94de7179fbe253274f3ee53",
+   "source": {
+    "ref": "1de57fa19722fa6d6841d4f596c394d015580656",
+    "repo": "chromium/chromium"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "954e7c40f3af8b9b3661fa5c7845dac4323fbb73",
+   "bytes": 8703,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/gtest-assertion-result.h",
+   "sha256": "26e1b24865009327384eb87a3839bd89e73fd85e2dbb72d108361283b2710bc4",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "3c61909726f3c15764c825a77d48599e728551b6",
+   "bytes": 14917,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/gtest-death-test.h",
+   "sha256": "ed31824987ec67ecd85a40a1be3b26293b22e888c9b73833e4e371cfc6add0f0",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "bd8dfe999d368107004b9c541fb0ea677a470640",
+   "bytes": 33866,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/gtest-matchers.h",
+   "sha256": "b04f710fecf2005601b03ed6123871c07101e37d14329a3f85a981a530663c0b",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "448ac6b7ee2e09e221f3afe6cb185bbae77b372c",
+   "bytes": 9147,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/gtest-message.h",
+   "sha256": "f31bd107af1abe237bfb85cb09966571c7aa63a6c96a06f89352f382d5e38989",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "9e023f96dc60f7e06d747321c5c66ef33aaf4d5e",
+   "bytes": 26376,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/gtest-param-test.h",
+   "sha256": "7a246e017cb84010ae4bad5b6f789fb16941b4e46a130ffb8de9f328fa19ee78",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "048c32db2e7c2e2de8094dd1d8a6cc5314dbd53b",
+   "bytes": 43992,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/gtest-printers.h",
+   "sha256": "b575b25d8ff1a57e2483e4e26b6aa64e6a1f0fc80cb49af569f26d9615fb1ff5",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "c0613b6959560be931c52f5d0fd8f9bdf927dcbd",
+   "bytes": 12843,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/gtest-spi.h",
+   "sha256": "fc0bbebaeb211b81a2ec3df388e5e5f25a7c22e90186839854d2e5b26ce226e6",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "41c8a9a0d0e31fad50cb6b11adcf514f8261c544",
+   "bytes": 7164,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/gtest-test-part.h",
+   "sha256": "2279b9bfd08aff7c0f764a2716bde0d3a61dc12573687a2cff91256b17681bf0",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "ae24f94915d004039304f7e97a05c0790f99e15e",
+   "bytes": 15809,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/gtest-typed-test.h",
+   "sha256": "725a870e66409ce0d3bc8a6c1bfa7c71d8599602448509bf56ac5eaeb0de6987",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "69994ee9dc3a36267057aa8c2506ed83b55a386e",
+   "bytes": 92636,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/gtest.h",
+   "sha256": "d7f3bb2a0ae21d13bb65243aef9ca31e09bc850247f2473ec2f4b81f20509ed9",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "47a24aa687af6ebfed8423bee7802192e73d97ac",
+   "bytes": 12783,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/gtest_pred_impl.h",
+   "sha256": "85e850e735a42ebb5f9a01a018708c1c0b9b7d83c94b14b7d5d29512c00b6ffd",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "1f37dc31c347228e21f2474e1dbf0aed6b988189",
+   "bytes": 2502,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/gtest_prod.h",
+   "sha256": "3c6301ef533db8686e474dd5a0de4d98a31cbb630e2273f712472d1be25aa261",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "cb49e2c754c250ed975e371551267b938ebcdfa1",
+   "bytes": 1269,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/internal/custom/README.md",
+   "sha256": "608ec5ac574a6e64e4fc2f4bce2cfc7ff753a04d6822d6ff96e43fff51c6ccc1",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "db02881c0c899a74f07985980afa2e6e98c68875",
+   "bytes": 1873,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/internal/custom/gtest-port.h",
+   "sha256": "5e06747c9e8b86e9d841fabd61c2f045b2bb1133716f127be4a963ced1c44e01",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "b9495d83783bcde050f5fdc177036aa4880b3fd9",
+   "bytes": 2094,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/internal/custom/gtest-printers.h",
+   "sha256": "b95afda2426e8c4f09c11d3296d522fb336b248c0da7e078388db4bb072c2166",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "afaaf17ba28e3beb790a12638cffec8dba5698ea",
+   "bytes": 1858,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/internal/custom/gtest.h",
+   "sha256": "21d20a1c64ea38c20c4b12337c261a1a18989d2a30710a83dfb5cd9a3bb3c55e",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "b363259ec6020375171d3f88dba7fdcb5ef0b417",
+   "bytes": 13854,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/internal/gtest-death-test-internal.h",
+   "sha256": "7089f8bc0f0d880aa7ed99c8ba091270dc6fdc7af83f6ce2e55172ca7dc7013f",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "6dc47be54ad3e79a6bbaaab80c4e6a8153cd30d2",
+   "bytes": 10552,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/internal/gtest-filepath.h",
+   "sha256": "71c925cac74a844d5da43bdec9d4f3196cdef80df54ad13ad8dd7192587ce3ea",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "808d89be91439aa5e736e05bff6d487fcb1fcfa0",
+   "bytes": 61548,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/internal/gtest-internal.h",
+   "sha256": "f3745bd2715e459cf06dc36218fe57e217d27dfc71689fbbe2af28aed9055b17",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "a092a86adab27d5b42bb7b68a7ca0f6b2f382ce5",
+   "bytes": 39712,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h",
+   "sha256": "4a80c7d76380d172ae2948c8ab3075ba8df6ab5eb82f44e0089ccac692c5a3bd",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "7ec968f312e4f41647e18dc7c736988153098353",
+   "bytes": 4392,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/internal/gtest-port-arch.h",
+   "sha256": "36c1e834eef0cdb6a1c0dc69c9f6896d1b974a85c3bfd43ff8b839dc77d96e2b",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "d433f05459c76ab24657fc3a204219c8a30e1844",
+   "bytes": 86605,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/internal/gtest-port.h",
+   "sha256": "12e46623fd93c24e0c5b85a01d01369f43b3bb52c65922b1800a0f51154dcf05",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "7c05b58339f681ef1584b81568e0c6f4bfbab870",
+   "bytes": 7323,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/internal/gtest-string.h",
+   "sha256": "0cc08c746bceb2b101c61ffbc905c598eb62fee3c262c4585c21b10d8a3e6508",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "78da05316d6b0a1688a0992212527359a0e4e1ad",
+   "bytes": 7324,
+   "mode": "100644",
+   "path": "third_party/googletest/src/googletest/include/gtest/internal/gtest-type-util.h",
+   "sha256": "94336b1703807db6d9d2b729b5a30cf53016fd236b14774af118467d27f94ad8",
+   "source": {
+    "ref": "0b656495436f57212be8700794a3d5fb14000c5f",
+    "repo": "google/googletest"
+   },
+   "status": "restored",
+   "verified": true
+  }
+ ],
+ "generated_utc": "2026-12-03T05:21:42Z",
+ "scope": "tools/upstream/scopes/v8_deps.json",
+ "sources": [
+  "chromium/chromium@1de57fa19722fa6d6841d4f596c394d015580656",
+  "google/googletest@0b656495436f57212be8700794a3d5fb14000c5f"
+ ],
+ "tool": "tools/upstream/fetch_upstream.py"
+}

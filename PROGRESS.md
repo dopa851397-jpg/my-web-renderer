@@ -436,3 +436,118 @@ file-utils، llvm-libc لـ ieee754، absl لـ bounded-page-allocator — مر�
    بـ V8 15.8 — ثم وحدات V8 أوسع (‏`src/base/platform`، ‏`src/strings`).
 2. كشف سكربتات upstream التي تطبع أخطاء وتخرج 0 من جهة MW (قيد مؤجل).
 3. Windows/MSVC: تشغيل فعلي قبل أي ادعاء.
+
+
+---
+
+## دورة 2026-12-03 (8) — MW-6c: توسيع V8 باعتماديات مُشتقة تجريبيًا (platform + strings + absl + simdutf + googletest) — منجز
+
+### ما تم (Restored / Compiled / Archived / Linked / Run / Verified)
+
+**أولًا — اشتقاق الاعتماديات الفعلية (لا النظرية):**
+- مسح شامل لكل تضمينات TUs ‏`v8/src/base` (‏78 ملف .cc ‏في
+  `v8/src/base/**`، منها 20 في `platform`) و`v8/src/strings` (‏7 TUs).
+- تحقق تجريبي **وحدات-بحدات** بـ `g++ -fsyntax-only` بمجموعات تضمين مرشحة:
+  ‏9/9 وحدات `platform` صارت نظيفة، و3/7 وحدات `strings` نظيفة.
+- **استعيد googletest** ‏(`0b656495436f57212be8700794a3d5fb14000c5f` — نفس
+  التثبيت في DEPS الخاصة بـ V8 وChromium) + ترويسات
+  `testing/gtest/include` الوسيطة من Chromium ‏(`1de57fa1…`) عبر
+  `tools/upstream/scopes/v8_deps.json` — ‏30 ملفًا، كلها blob-SHA verified
+  (‏`docs/provenance/v8_deps_restore.json`). ‏`platform.h` في V8 يتضمّن
+  `testing/gtest/include/gtest/gtest_prod.h` — هذا كان النقص الوحيد
+  المتبقي لـ 5 وحدات platform.
+- **اكتُشف أن abseil-cpp وhighway وsimdutf موجودة أصلًا** في الشجرة
+  (استعادة الطور الأول الموثقة) وكانت كافية تجريبيًا — لم تُستعد مرة أخرى
+  (لا ازدواجية مصادر).‏ `v8/include/cppgc` موجود — كان `-Iv8/include`
+  ناقصًا فقط.
+- **أُجِّل بصدق:** ‏`char-predicates.cc` (يتطلب ترويسات ICU —
+  `third_party/icu` في الشجرة هيكل فارغ بلا ترويسات) و4 وحدات strings
+  (‏`string-hasher`/`string-stream`/`string-builder`/`uri`) التي تحتاج
+  مخرجات **metagen** الخاصة بـ V8 (‏`instance-types.h`،
+  `bytecodes-builtins-list.h`) — MW لا يولد بعدُ مخرجات metagen.
+
+**ثانيًا — إغلاق الربط مشتق تجريبيًا (nm/ld، ليس نسخة من GN):**
+- ‏`v8::base::Mutex` ينفذ عبر `absl::Mutex` **خارج الخط** ⇒ لا بد من ترجمة
+  `absl/synchronization/mutex.cc` نفسه. اشتُق الإغلاق بالتكرار: كل رمز
+  `U absl::…` غير المحلول يقود إلى مصدره في الشجرة حتى الاستقرار:
+  **38 TU** ‏(mutex + futex/per_thread_sem/kernel_timeout/waiter_base +
+  spinlock/spinlock_wait/sysinfo/thread_identity/low_level_alloc/
+  cycleclock/unscaledcycleclock/raw_logging + stacktrace/symbolize +
+  demangle/demangle_rust/elf_mem_image/vdso_support/address_is_readable/
+  decode_rust_punycode/utf8_for_code_point + duration/clock/time/civil_time
+  + ‏10 ملفات cctz المدمجة). استُبعد `stdcpp_waiter` و`sem_waiter` بعد أن
+  أثبت الربط أنهما غير مطلوبين — **الإغلاق الأدنى المُثبت بالربط**.
+- `unicode.o` غير محلول عند `simdutf::validate_utf8` و
+  `simdutf::to_well_formed_utf16` ⇒ مكتبة `simdutf` (TU واحد، مصدر 2.9MB،
+  ~10s عند -O0). ‏`platform-posix.o`/`logging.o` تقود إلى
+  `g_abort_mode`/`V8_Fatal`/`CallOnceImpl`/`RandomNumberGenerator` ⇒
+  توسيع `v8_base` بثلاثة TUs إضافية.
+- كل مجموعة تضمينات لكل هدف **اختبرت فعليًا** قبل كتابتها في
+  `mw_build.json` (لا تضمينات زائدة، لا ناقصة).
+
+**ثالثًا — الـ probe ‏(`examples/v8_platform_strings_probe`):**
+- 27 فحصًا على رموز حقيقية عبر كل المكتبات: ‏`Mutex` (خيطان × 1000 زيادة،
+  ‏2000) + ‏`TryLock` مثنوي + ‏`RecursiveMutex` متداخل +
+  `ConditionVariable` (‏`Wait` مستيقظًا بـ `NotifyOne` من خيط آخر، و
+  `WaitFor` ينتهي بوقت محدد) + ‏`Semaphore` + ‏`Time`/`TimeDelta`/
+  `TimeTicks`/`ThreadTicks` + ‏`OS::GetCurrentThreadId`/`Stack::
+  GetStackStart` + ‏`MemoryProtectionKey` (‏seccomp في الحاوية يرفض
+  `pkey_alloc` — يُسجَّل كملحوظة لا كفشل) + `RandomNumberGenerator` +
+  `FastAsciiConvert<ToLowercase>` (‏"HeLLo MW"→"hello mw") +
+  `FastAsciiCasePrefixLength<ToUppercase>` + جداول `unibrow`
+  (‏`WhiteSpace`/`Letter`/`Uppercase`/`ToLowercase::Convert` — صُحّحت
+  التوقعات مقابل **حقيقة تجريبية** بمسح الجداول).
+- **VERIFIED، exit 0** — و**MW نفسه شغّل الهدف** (‏`ran: true` في نتيجة
+  البناء، ليس تشغيلًا يدويًا).
+
+**رابعًا — تدقيق الأرشيفات (وجود `.a` ليس نجاحًا):**
+- ‏`libsimdutf.a` (‏4.9MB، عضو واحد): ‏`simdutf::validate_utf8`/
+  `to_well_formed_utf16` رموز T.
+- ‏`libabsl_sync.a` (‏2.6MB، **38 عضوًا**): ‏28 رمز T ‏لـ `absl::Mutex`.
+- ‏`libv8_base.a` (‏356KB، 6 أعضاء): ‏`g_abort_mode` (D)، ‏`V8_Fatal`،
+  `CallOnceImpl`، `NextBytes`، `SignedDiv32`…
+- ‏`libv8_platform.a` (‏432KB، 9 أعضاء): ‏`Mutex::Lock`،
+  `OS::GetCurrentThreadId`، `ConditionVariable::Wait`، `Time::Now`،
+  `MemoryProtectionKey::AllocateKey`…
+- ‏`libv8_strings.a` (‏188KB، 3 أعضاء): ‏`unibrow::WhiteSpace::Is`،
+  `ToLowercase::Convert`…
+- **انحدار:** ‏`v8_base_probe` القديم ما زال VERIFIED بعد توسيع
+  ‏`v8_base`.
+
+**خامسًا — مصفوفة التزايي/الكاش/المفقود/التخريب (كلها مجراة فعليًا):**
+1. تعديل `platform.cc` بتغيير/sh ⇒ إعادة ترجمة **وحدته فقط** (reused:8)؛
+   لا شيء آخر تُرجم.
+2. تعديل تعليق فقط ⇒ الكائن **متطابق بايتيًا** (وضع حتمي) ⇒ هاش الأرشيف
+   لم يتغير ⇒ **لم يُعد ربط الـ probe** (صحة سلوكية).
+3. تعديل مُغيّر للـ codegen (رمز جديد `Mw6cRelinkProbe`) ⇒ إعادة أرشفة ⇒
+   **إعادة ربط الـ probe** (‏`ran: true`) والرمز الجديد ظاهر في `.a` —
+   إثبات أن تغيّر أرشيف اعتمادية يعيد الربط (‏`inputs_hash` يشمل
+   `output_sha` لكل اعتمادية).
+4. `rm out/v8_platform/libv8_platform.a` ⇒ **استعادة من CAS بصفر إعادة
+   ترجمة** (‏9 كائنات لم تُلمس).
+5. حذف كائن عمل (‏`mutex.o`) مع وجود Blob ⇒ استعادة من CAS بلا مترجم.
+6. حذف كائن عمل + Blob ⇒ إعادة ترجمة + **إعادة تدفق الـ Blob بهاش مطابق**
+   (‏`07c383a0…`).
+7. تخريب الأرشيف (إلحاق 8 بايت) ⇒ اكتُشف عبر `output_sha` ⇒ استعادة
+   **للبايتات المضبوطة** (هاش مطابق لحالة ما بعد الاستعادة) والـ probe ما
+   زال VERIFIED.
+8. revert ⇒ استقرار كامل (كل الهدفات `compiled=[]`).
+
+### حدود هذا التسليم (بصدق)
+- ‏4 وحدات strings ما زالت خارج البناء: `char-predicates.cc` (ICU) و
+  `string-hasher`/`string-stream`/`string-builder`/`uri` (metagen) —
+  الأسباب والأدلة أعلاه؛ استعادة ICU (حجيمتها كبيرة) ودمج metagen في
+  `mw codegen` قرارات دورة منفصلة.
+- مسار MSVC/Windows لم يُتحقق منه (لا مضيف Windows) — المهمة 4 معلقة؛
+  أشكال أوامر MSVC في MW منفذة وفق المواثيق لكن **لا ادعاء بناء**.
+- هذا **ليس بعدُ JS runtime** (المهمة 5): ‏isolate/heap الخاصَّان بـ V8
+  لم يُبنيا؛ ما ثبت هنا هو طبقتا platform/strings + الاعتماديات.
+
+### المهمة التالية (حسب ترتيب الاعتماديات)
+1. **المهمة 3 — تدقيق مخرجات توليد الكود:** لكل مولّد مستعاد (‏9
+   buildflags + WebIDL + mojom): قائمة المخرجات المتوقعة، فحص الوجود،
+   فحص عدم الفراغ حيث يلزم بيان، استخدام Validator حيث يتوفر، بصمات
+   المدخلات+المخرجات، كشف المخرجات القديمة/الناقصة، واختبارات فشل/نقص
+   المولّد — الخروج 0 وحده ليس كافيًا.
+2. المهمة 4 (‏MSVC + CI) ثم المهمة 5 (‏JS runtime: metagen/codegen خاص
+   بـ V8 ثم isolate).

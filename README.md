@@ -7,7 +7,10 @@
 > أي نظام بناء بديل — MW يملك الآن سلسلة توليد WebIDL/mojom/buildflags
 > (‏`mw codegen`)، **ويترجم ويربط ويشغّل فعليًا** أهداف C++ حقيقية
 > (‏`mw build`): أهداف العرض (‏`examples/hello_mw`) **وأول كود محرك
-> حقيقي — وحدات من V8 15.8 (‏`v8_base` + probe متحقق من دلالته)**. شجرة
+> حقيقي — وحدات من V8 15.8: ‏`v8_base` + `v8_platform` + `v8_strings`
+> + الاعتماديات المشتقة تجريبيًا (‏`absl_sync` 38 TU، ‏`simdutf`،
+> googletest مستعاد blob-verified) وprobe بـ 27 فحصًا VERIFIED —
+> MW-6b/6c). شجرة
 > Chromium نفسها (Blink/base) **لم تُبنَ بعد** — جدار مكتبة C++23 على هذا
 > المضيف موثق بصدق (PROGRESS.md دورة 6)، والتقدم نحو Blink/V8 الكامل يمر
 > عبر V8 أولًا. التفاصيل في [`BUILD_SYSTEM.md`](BUILD_SYSTEM.md)
