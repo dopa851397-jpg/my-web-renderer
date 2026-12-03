@@ -35,9 +35,34 @@ jobs:
         continue-on-error: true # bare cl.exe prints banner+usage, exits nonzero
 
       - name: Bootstrap mw.exe + mw_test.exe with MSVC
+        id: bootstrap
         shell: cmd
         working-directory: tools\mw
-        run: build_msvc.cmd
+        run: |
+          call build_msvc.cmd > mw_build_log.txt 2>&1
+          echo bootstrap_exit=%ERRORLEVEL%>> mw_build_log.txt
+          type mw_build_log.txt
+          exit /b %ERRORLEVEL%
+
+      - name: Diagnostics on bootstrap failure (cl location/banner, single-TU compile)
+        if: failure() && steps.bootstrap.outcome == 'failure'
+        shell: cmd
+        run: |
+          where cl.exe > dbg_cl_where.txt 2>&1
+          cl.exe > dbg_cl_bare.txt 2>&1
+          cl /nologo /std:c++17 /EHsc /O2 /W3 /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /Itools\mw\src /Fotools\mw\obj\ tools\mw\dbg1.cpp > dbg_cl_compile.txt 2>&1
+          echo compile_exit=%ERRORLEVEL%>> dbg_cl_compile.txt
+
+      - name: Upload MSVC failure logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: msvc-bootstrap-logs
+          path: |
+            dbg_cl_where.txt
+            dbg_cl_bare.txt
+            dbg_cl_compile.txt
+          if-no-files-found: ignore
 
       - name: MW unit tests (portable subset; POSIX-gated tests skip on Windows)
         shell: cmd
