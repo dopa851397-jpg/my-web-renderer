@@ -239,6 +239,12 @@ bool BuildManifest::LoadFile(const std::string& path, std::string* err) {
       if (s.is_string()) t.defines.push_back(s.string_value());
     for (const Json& s : tj.get_array("deps"))
       if (s.is_string()) t.deps.push_back(s.string_value());
+    for (const Json& s : tj.get_array("libs"))
+      if (s.is_string()) t.libs.push_back(s.string_value());
+    for (const Json& s : tj.get_array("flags"))
+      if (s.is_string()) t.flags.push_back(s.string_value());
+    for (const Json& s : tj.get_array("ldflags"))
+      if (s.is_string()) t.ldflags.push_back(s.string_value());
     for (const Json& s : tj.get_array("command"))
       if (s.is_string()) t.command.push_back(s.string_value());
     for (const Json& s : tj.get_array("inputs"))
@@ -262,7 +268,10 @@ bool BuildManifest::LoadFile(const std::string& path, std::string* err) {
                "\" must not list sources (it runs a command, not a compiler)";
         return false;
       }
-    } else if (t.sources.empty()) {
+    } else if (t.type == "static_library" && t.sources.empty()) {
+      // Executables may have no sources of their own (pure link targets,
+      // e.g. torque_executable: deps-only, all objects come from the
+      // dependency archives). Action targets are checked above.
       *err = path + ": target \"" + t.name + "\" has no sources";
       return false;
     }
@@ -698,11 +707,28 @@ bool BuildEngine::ArchiveOrLink(const BuildTarget& t,
       std::vector<std::string> a = {"link.exe", "/nologo", "/OUT:" + out_abs};
       for (const auto& o : obj_paths) a.push_back(o);
       for (const auto& l : dep_archives) a.push_back(l);
+      for (const auto& f : t.ldflags) a.push_back(f);
+      for (const auto& f : t.flags) a.push_back(f);
       attempts.push_back(a);
     } else {
+      // POSIX link: target objects, then dependency archives, then raw
+      // linker flags. Order matters and is fixed by the manifest:
+      //   t.ldflags verbatim (e.g. -Wl,--start-group),
+      //   dep archives (manifest-declared order),
+      //   t.flags verbatim (e.g. -Wl,--end-group),
+      //   -l entries from t.libs (e.g. "pthread" -> -lpthread),
+      //   t.ldflags again (trailing -lpthread after group markers, etc.).
+      // MW links each executable's own objects first and relies on dep
+      // archives appearing after the objects that reference them, like a
+      // Makefile. (--start-group is available via ldflags for the cases
+      // where archive order alone cannot resolve cyclic references.)
       std::vector<std::string> a = {toolchain_.cxx, "-o", out_abs};
+      for (const auto& f : t.ldflags) a.push_back(f);
       for (const auto& o : obj_paths) a.push_back(o);
       for (const auto& l : dep_archives) a.push_back(l);
+      for (const auto& f : t.flags) a.push_back(f);
+      for (const auto& l : t.libs) a.push_back("-l" + l);
+      for (const auto& f : t.ldflags) a.push_back(f);
       attempts.push_back(a);
     }
   }
@@ -901,6 +927,16 @@ BuildReport BuildEngine::Build(const BuildStateStore& prior,
       std::string cmd_line;
       for (const auto& c : t.command)
         cmd_line += (cmd_line.empty() ? "" : " ") + c;
+      // Ninja-equivalent: pre-create the parent directories of every declared
+      // output so action writers can open output paths directly. GN relies on
+      // ninja for this (e.g. dump_build_config.py opens its output without
+      // mkdir; run_torque's per-file outputs need whole subtrees - its wrapper
+      // creates those itself).
+      for (const auto& outp : t.outputs) {
+        std::error_code mdc;
+        fs::create_directories(
+            (fs::path(options_.repo_root) / outp).parent_path(), mdc);
+      }
       ProcessResult pr =
           RunTool(t.command, options_.repo_root, options_.timeout_sec);
       TargetState st;
@@ -1094,6 +1130,9 @@ BuildReport BuildEngine::Build(const BuildStateStore& prior,
          << "std:" << t.std << "\n";
       for (const auto& d : t.defines) th << "D:" << d << "\n";
       for (const auto& i : t.includes) th << "I:" << i << "\n";
+      for (const auto& f : t.libs) th << "L:" << f << "\n";
+      for (const auto& f : t.flags) th << "F:" << f << "\n";
+      for (const auto& f : t.ldflags) th << "G:" << f << "\n";
       for (const auto& d : t.deps) {
         auto dit = state.targets.find(d);
         th << "dep:" << d << ":"
@@ -1189,6 +1228,13 @@ BuildReport BuildEngine::Build(const BuildStateStore& prior,
     // (verified by TestBuildParallel). Fail-fast: the first failing source
     // stops further scheduling; the report names the first failure in
     // source order, exactly as the serial loop did.
+    //
+    // slots is sized before the pool starts and never resized, so the
+    // element references workers take are stable. (An earlier segfault here
+    // was NOT a slots race: the bootstrap Makefile's hand-written main.o
+    // prerequisites omitted compile.h, so a BuildTarget layout change left
+    // a stale main.o linked against the new compile.o - an ODR violation.
+    // The Makefile now tracks header deps automatically with -MMD -MP.)
     struct SlotResult {
       bool attempted = false;
       bool ok = false;
@@ -1494,6 +1540,9 @@ std::vector<BuildPlanEntry> BuildEngine::PlanAll(
          << "std:" << t.std << "\n";
       for (const auto& d : t.defines) th << "D:" << d << "\n";
       for (const auto& i : t.includes) th << "I:" << i << "\n";
+      for (const auto& f : t.libs) th << "L:" << f << "\n";
+      for (const auto& f : t.flags) th << "F:" << f << "\n";
+      for (const auto& f : t.ldflags) th << "G:" << f << "\n";
       for (const auto& d : t.deps) {
         auto dit = state.targets.find(d);
         th << "dep:" << d << ":"

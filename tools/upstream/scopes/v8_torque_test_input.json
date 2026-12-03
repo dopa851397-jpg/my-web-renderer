@@ -1,0 +1,13 @@
+{
+  "name": "v8-torque-test-input",
+  "description": "MW-8/Task-5: v8/BUILD.gn torque_files lists test/torque/test-torque.tq (line 2462), but the pruned local tree has no v8/test/torque/. Torque cannot complete a generation run without the full torque_files set, so this input is restored verbatim from the project-wide V8 pin b601a2347f005e8bfadd32f285df97ffba5cf1bd (Version 15.8.62.31). Reference/generator input only.",
+  "repo": "v8/v8",
+  "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+  "paths": [
+    {
+      "path": "test/torque/test-torque.tq",
+      "dest": "v8/test/torque/test-torque.tq",
+      "note": "torque_files entry in v8/BUILD.gn:2462; generator input, not a runtime source"
+    }
+  ]
+}

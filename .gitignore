@@ -9,6 +9,13 @@ tools/mw/mw
 tools/mw/mw_test
 tools/mw/src/*.o
 tools/mw/tests/*.o
+tools/mw/src/*.d
+tools/mw/tests/*.d
+
+# Staged toolchain inputs (regenerate: python3 tools/upstream/stage_llvm_libclang.py;
+# provenance: docs/provenance/llvm_libclang_staging.json). 69 MB native library
+# stays out of git on purpose.
+tools/upstream/llvm-libclang/
 
 # Python
 __pycache__/

@@ -1,0 +1,26 @@
+{
+ "counts": {
+  "restored": 1
+ },
+ "files": [
+  {
+   "blob": "2aba78f52924f09c27a12779372ce41ae7b12383",
+   "bytes": 29527,
+   "mode": "100644",
+   "path": "v8/test/torque/test-torque.tq",
+   "sha256": "bdfd7a47277bc296169864078a11234127140020cd5201b11fe00862695fa6f8",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "restored",
+   "verified": true
+  }
+ ],
+ "generated_utc": "2026-12-03T18:33:54Z",
+ "scope": "tools/upstream/scopes/v8_torque_test_input.json",
+ "sources": [
+  "v8/v8@b601a2347f005e8bfadd32f285df97ffba5cf1bd"
+ ],
+ "tool": "tools/upstream/fetch_upstream.py"
+}

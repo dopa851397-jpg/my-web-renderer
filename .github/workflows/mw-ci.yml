@@ -180,6 +180,9 @@ jobs:
           make -j2
           make test
 
+      - name: Stage libclang for metagen (run_metagen input; see docs/provenance/llvm_libclang_staging.json)
+        run: python3 tools/upstream/stage_llvm_libclang.py
+
       - name: mw build (all Linux targets; MW runs the executables itself)
         run: ./tools/mw/mw build --manifest mw_build.json
 

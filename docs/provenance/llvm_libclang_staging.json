@@ -1,0 +1,25 @@
+{
+  "staged": "tools/upstream/llvm-libclang (gitignored; regenerate with tools/upstream/stage_llvm_libclang.py)",
+  "purpose": "V8 15.8 metagen's libclang harvest (run_metagen MW action). Upstream consumes the llvm-libclang GCS package; this project's network policy cannot reach GCS, so MW stages the version-equivalent content from two pinned public sources.",
+  "sources": [
+    {
+      "what": "Python bindings (clang/{__init__,cindex,enumerations}.py) + native libclang.so",
+      "where": "PyPI wheel libclang-18.1.1-py2.py3-none-manylinux2010_x86_64.whl",
+      "url": "https://pypi.org/project/libclang/18.1.1/",
+      "sha256_wheel": "c533091d8a3bbf7460a00cb6c1a71da93bffe148f172c7d03b1c31fbf8aa2a0b",
+      "sha256_libclang_so": "a8612b1c9a7125701277f63e5616f1d1eb9c91410c4bf195878067868c927f94"
+    },
+    {
+      "what": "clang builtin headers (resource/include: stddef.h, xmmintrin.h, ...)",
+      "where": "llvm/llvm-project @ llvmorg-18.1.1, clang/lib/Headers (195 files)",
+      "url": "https://github.com/llvm/llvm-project/tree/llvmorg-18.1.1/clang/lib/Headers",
+      "note": "GCC resource-dir headers do NOT work: libclang 18 rejects their intrinsic definitions (\"definition of builtin function '_mm_getcsr'\"). Headers must match the 18.1.1 bindings/native library."
+    }
+  ],
+  "modifications": [
+    "cindex.py carries an appended MW compatibility shim (Type.get_bases via CXX_BASE_SPECIFIER children; Cursor.__eq__ None-safe). The shim text lives in tools/upstream/stage_llvm_libclang.py (SHIM) and is re-applied idempotently on every staging run. Rationale and divergence analysis: see the shim header comment.",
+    "sha256 of the shimmed cindex.py: 94deeda1c34fb64b194a648dd8f75e04590c40ae97411738153d1cdd03487780"
+  ],
+  "verification": "Full metagen harvest + torque generation ran against this staging: gen/metagen/{instance-types.h,layouts.json} (394 classes incl. SortState) and 765 torque outputs, rc=0.",
+  "not_vendored": "The 69 MB native library is deliberately NOT committed; .gitignore excludes tools/upstream/llvm-libclang/. CI stages it before mw build (see .github/workflows/mw-ci.yml)."
+}

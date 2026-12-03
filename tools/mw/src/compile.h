@@ -66,6 +66,14 @@ struct BuildTarget {
   std::vector<std::string> includes; // repo-relative -I dirs
   std::vector<std::string> defines;  // -D entries (NAME or NAME=VALUE)
   std::vector<std::string> deps;     // other targets (libraries or actions)
+  // Raw positional flags, EXECUTABLE-LINK ONLY (appended after the objects
+  // and dep archives). "libs" entries are convenience -l entries (e.g.
+  // "pthread" -> -lpthread); "flags"/"ldflags" pass through verbatim
+  // (e.g. "-pthread", "-Wl,--start-group"). V8's link lines need -pthread
+  // and group markers that the fixed command shape cannot express.
+  std::vector<std::string> libs;
+  std::vector<std::string> flags;
+  std::vector<std::string> ldflags;
   std::string std = "c++17";         // language standard
   // Action-only fields (ignored, and sources rejected, for libraries):
   std::vector<std::string> command;  // argv[0..n], run with cwd = repo root
