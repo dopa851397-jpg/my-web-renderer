@@ -234,7 +234,7 @@
     {
       "name": "torque",
       "type": "static_library",
-      "description": "V8's torque generator as an MW static library: the .cc translation units of the //v8:torque_base GN target (tsa-generator.cc stays out - v8_enable_experimental_tq_to_tsa=false). Defines are the x64-Linux release GN configuration derived from v8/BUILD.gn + v8/gni/v8.gni (pointer compression, shared cage, external code space, sandbox, webassembly, i18n). torque_main holds main(). Also carries the vendored-abseil support TUs the generator needs at link time (hashtablez_sampler_force_weak_definition, raw_hash_set, hashtablez_sampler, hash, city, stackdump_emul) - GN builds these as separate absl targets; under MW they ride along so the torque_executable link needs only the v8 archives plus -lpthread.",
+      "description": "V8's torque generator as an MW static library: the .cc translation units of the //v8:torque_base GN target (tsa-generator.cc stays out - v8_enable_experimental_tq_to_tsa=false). Defines are the x64-Linux release GN configuration derived from v8/BUILD.gn + v8/gni/v8.gni (pointer compression, shared cage, external code space, sandbox, webassembly, i18n). torque_main holds main(). Also carries the vendored-abseil support TUs the generator needs at link time (hashtablez_sampler_force_weak_definition, raw_hash_set, hashtablez_sampler, hash, city, stackdump_emul) - GN builds these as separate absl targets; under MW they ride along so the torque_executable link needs only the v8 archives plus -lpthread. DEFINES AUDIT (MW-9): torque's @if(...) conditions in .tq files evaluate against BuildFlags baked into the torque BINARY at compile time (v8/src/torque/torque-parser.cc:39-95), so the torque target must carry exactly the engine-config flags torque reads. Aligned with tools/mw/v8_engine_config.json: added V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA (promise-misc.tq/@if gated the Get/SetContinuationPreservedEmbedderData builtins -> maglev-graph-builder.h:927 failed to find Builtin::kGetContinuationPreservedEmbedderData in the zig smoke) and V8_ENABLE_UNDEFINED_DOUBLE (array-map/base/cast/convert .tq @if blocks); removed V8_INTL_SUPPORT (the recorded deviation sets v8_enable_i18n_support=false, so the engine compiles without it; array-join.tq @if(V8_INTL_SUPPORT) must agree). Flag-by-flag comparison table lives in the PROGRESS cycle entry.",
       "sources": [
         "v8/src/torque/cc-generator.cc",
         "v8/src/torque/cfg.cc",
@@ -286,8 +286,9 @@
         "V8_EXTERNAL_CODE_SPACE",
         "V8_ENABLE_SANDBOX",
         "V8_ENABLE_WEBASSEMBLY",
-        "V8_INTL_SUPPORT",
-        "NDEBUG"
+        "NDEBUG",
+        "V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA",
+        "V8_ENABLE_UNDEFINED_DOUBLE"
       ],
       "deps": [],
       "std": "c++20"
