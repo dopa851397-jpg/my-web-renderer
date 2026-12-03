@@ -44,7 +44,46 @@
 - `check_generated_file_list.py` / `generate_event_interface_names.py`.
 
 ### المهمة التالية (محددة)
-1. **نظام البناء MW** (الأولوية #4): هيكل C++17 أولي تحت `tools/mw/` — Module Registry،
-   تحليل المانيفست، حل الاعتماديات (topological sort)، Build Fingerprint، واختبارات.
+1. ~~نظام البناء MW~~ → **نُفّذ في الدورة التالية (أدناه)**.
 2. دمج مولّدات mojom في خط أنابيب codegen بعد دراسة استدعاءاتها من BUILD.gn الرسمية.
 3. تشغيل `generate_event_interface_names.py` و`check_generated_file_list.py`.
+
+---
+
+## دورة 2026-12-03 (2) — نواة نظام البناء MW (v0.1.0)
+
+### ما نُفّذ
+1. **`tools/mw/`** — نواة نظام البناء الموحد MW بلغة C++17 بدون أي تبعيات خارجية:
+   - `src/json.{h,cpp}`: محلل/مُسلِّك JSON صارم + dump قانوني (مفاتيح مرتبة) للهاشنغ الحتمي.
+   - `src/sha256.{h,cpp}`: SHA-256 (FIPS 180-4) — متجهات الاختبار الرسمية ناجحة.
+   - `src/manifest.{h,cpp}`: نماذج `mw.json` + Module Registry.
+   - `src/resolve.{h,cpp}`: محلل Precision Build — اختيار الوحدات من الميزات، إغلاق
+     الاعتماديات الانتقالي، قواعد أمان الاستبعاد (لا استبعاد لإلزامية أو ليعتمد عليها
+     مختار)، ترتيب طوبولوجي حتمي (Kahn + كسر التعادل بالمعرّف)، كشف الدورات.
+   - `src/fingerprint.{h,cpp}`: Build Fingerprint حتمي (mw-fingerprint-v1).
+   - `src/main.cpp`: CLI ‏`version | plan | fingerprint | doctor`.
+   - `tests/test_mw.cpp`: **64/64 فحصًا ناجحًا** (`make test`).
+   - `examples/module_registry.json` (13 وحدة تعكس RUNTIME_ARCHITECTURE.md) +
+     `examples/minimal_app/mw.json`.
+2. **`BUILD_SYSTEM.md`**: معمارية MW وسياسة الـ bootstrap وخارطة الطريق MW-2…MW-8.
+3. **`tools/mw/README.md`**: التوثيق والقواعد الملزمة (نظام بناء واحد، C++ أولًا، حتمية).
+
+### ما اختُبر فعليًا (Verified)
+- `make test` → PASSED 64/64.
+- `mw plan` على المثال: 9 وحدات مضمّنة مع الأسباب (بما فيها `graphics_engine` الاختيارية
+  المضمّنة كاعتمادية إلزامية لـ rendering_engine)، 4 مستبعدة مع الأسباب، الترتيب الطوبولوجي
+  صحيح، و8/8 ميزات محلوّة لمقدميها.
+- `mw fingerprint` مرتين → نفس الـ SHA-256 ‏(e1269a6f…) = حتمية عبر التشغيل.
+- `mw doctor --root ../..` → 18 فحصًا؛ الناقص فقط clang++/cl.exe (غير موجودين على مضيف
+  تطوير Linux — متوقع).
+
+### حدود هذا التسليم (بصدق)
+- MW v0.1.0 = **تخطيط وبصمة وتدقيق** فقط؛ لا يترجم/يربط C++ بعد (MW-4 في Roadmap).
+- الـ registry المبدئي بأسماء وحدات خشنة؛ المسارات الحقيقية تُربط في MW-6.
+- الـ bootstrap: `tools/mw/Makefile` يبني ثنائي mw نفسه بـ g++ على المضيف؛ مسار MSVC/Windows في MW-4.
+
+### المهمة التالية (محددة)
+1. **MW-2**: دمج خط WebIDL codegen في MW كخطوة build (تشغيل `webidl_pipeline.py` +
+   كاش content-hash + dependency tracking).
+2. **MW-3**: دراسة استدعاءات مولّدات mojom من BUILD.gn الرسمية ودمجها.
+3. **MW-4**: بدء ترجمة أول هدف C++ حقيقي عبر MW (هدف صغير قابل للقياس).

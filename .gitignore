@@ -4,6 +4,12 @@ out/
 .mw/
 .mw-cache/
 
+# MW bootstrap build artifacts (tools/mw builds only the mw host binary)
+tools/mw/mw
+tools/mw/mw_test
+tools/mw/src/*.o
+tools/mw/tests/*.o
+
 # Python
 __pycache__/
 *.pyc

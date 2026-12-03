@@ -1,5 +1,10 @@
 # MISSING_COMPONENTS.md — المكونات الناقصة وكيفية استكمالها والمتبقي
 
+> **تحديث 2026-12-03:** استُعيدت سلسلة توليد WebIDL/Codegen بالكامل (652 ملفًا)
+> بالإضافة إلى **591 ملف IDL مفقودًا** (قوائم `idl_in_{core,modules}.gni` الرسمية)،
+> وأُعيد تشغيلها فعليًا: قاعدة WebIDL + **5,859 ملف C++ مولّد** + validate «No new error».
+> التفاصيل والتحقق: [`CODEGEN.md`](CODEGEN.md) و[`PROGRESS.md`](PROGRESS.md).
+
 > الإصدار المرجعي: Chromium `1de57fa19722fa6d6841d4f596c394d015580656` (158.0.8127.89). جميع الاستعادات من مصادر رسمية مطابقة (Chromium/V8/Skia/ANGLE/Dawn/WebRTC/BoringSSL/Khronos/TensorFlow). السجلات: `docs/logs/fetch_manifest*.json` (روابط + SHA256).
 
 ## أ. مكونات كانت مفقودة وأُكملت بالكامل
