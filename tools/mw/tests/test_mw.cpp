@@ -1018,6 +1018,17 @@ void TestCodegenStagedInputs() {
 
 }  // namespace
 
+#ifndef _WIN32
+// MW-8/Windows fix: everything below is POSIX-only. The sandbox helpers
+// (MakeSandbox, WriteText, fs::path) live inside the _WIN32-excluded block
+// above, the codegen fixtures run /bin/sh, and the parallel-asm test
+// assembles .S sources. main() registers these tests under the same gate,
+// so an MSVC build compiles the portable subset only (CI: mw-ci.yml
+// "MW unit tests (portable subset...)"). Before this gate existed, these
+// definitions referenced POSIX-only helpers unconditionally and could not
+// compile under cl.exe - latent since MW-6d, first exposed when the MSVC
+// bootstrap parse fix let the build actually reach test_mw.cpp.
+
 // ---------------------------------------------------------------- MW-6d ----
 // Output contracts: "exit code 0" is never sufficient. A generator that
 // exits 0 but produces missing/empty/marker-less/magic-less outputs is a
@@ -2030,6 +2041,8 @@ void TestBuildActions() {
        "sources":["x.cpp"],"outputs":["o"]}]})",
                "must not list sources");
 }
+#endif  // !_WIN32
+
 int main() {
   TestJsonRoundTrip();
   TestJsonErrors();

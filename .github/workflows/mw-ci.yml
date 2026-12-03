@@ -40,9 +40,13 @@ jobs:
         working-directory: tools\mw
         run: |
           call build_msvc.cmd > mw_build_log.txt 2>&1
-          echo bootstrap_exit=%ERRORLEVEL%>> mw_build_log.txt
+          rem MW-8: stash ERRORLEVEL IMMEDIATELY - echo/type below reset it
+          rem to 0, and "exit /b %ERRORLEVEL%" after them reported false
+          rem success while the MSVC build had actually failed.
+          set "BOOTSTRAP_EXIT=%ERRORLEVEL%"
+          echo bootstrap_exit=%BOOTSTRAP_EXIT%>> mw_build_log.txt
           type mw_build_log.txt
-          exit /b %ERRORLEVEL%
+          exit /b %BOOTSTRAP_EXIT%
 
       - name: Diagnostics on bootstrap failure (annotation channel)
         if: failure() && steps.bootstrap.outcome == 'failure'
@@ -71,6 +75,9 @@ jobs:
               $log = @(Get-Content "tools\mw\mw_build_log.txt")
               Diag @("  total=$($log.Count) lines, first 15:")
               Diag @($log | Select-Object -First 15)
+              # cl.exe diagnostics land at the END of the log - surface both.
+              Diag @("  last 40 lines:")
+              Diag @($log | Select-Object -Last 40)
             } else {
               Diag @("  bootstrap log MISSING")
             }
@@ -89,9 +96,28 @@ jobs:
           if-no-files-found: ignore
 
       - name: MW unit tests (portable subset; POSIX-gated tests skip on Windows)
-        shell: cmd
+        shell: pwsh
         working-directory: tools\mw
-        run: mw_test.exe
+        run: |
+          # Job logs are unreachable from the dev sandbox, so every FAIL /
+          # summary line travels as a per-line ::error:: annotation (the
+          # pattern proven in the bootstrap diagnostics step). The full
+          # output also goes to mw_test_log.txt (uploaded below).
+          $output = & .\mw_test.exe 2>&1 | ForEach-Object { [string]$_ }
+          $code = $LASTEXITCODE
+          $output | Set-Content -Path mw_test_log.txt -Encoding utf8
+          $notable = @($output | Where-Object { $_ -match '^(FAIL|PASSED|FAILED)' })
+          foreach ($line in $notable) { "::error::$line" }
+          Write-Output ("mw_test exit=$code, annotated_lines=$($notable.Count)")
+          exit $code
+
+      - name: Upload MW test log (Windows)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: msvc-test-log
+          path: tools/mw/mw_test_log.txt
+          if-no-files-found: ignore
 
       - name: mw doctor (report only; always exits 0)
         shell: cmd
