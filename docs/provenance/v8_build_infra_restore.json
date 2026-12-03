@@ -1,0 +1,300 @@
+{
+ "counts": {
+  "restored": 8,
+  "unchanged": 14
+ },
+ "files": [
+  {
+   "blob": "d0531ca88958cabd830c45dd8ee4248c7d3ffbac",
+   "bytes": 326902,
+   "mode": "100644",
+   "path": "v8/BUILD.gn",
+   "sha256": "5af036de65dae2f993abf6d472b5d0097a0626337124b672a173c7061eb871f6",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "3d760d7ebce9632854771364fae26ca910115d69",
+   "bytes": 40539,
+   "mode": "100644",
+   "path": "v8/DEPS",
+   "sha256": "a96a34a0881ac037c5bc47ab57b7352c2326dbd974756e0184b5c500291183db",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "f56ebb9f3989428630ad9b5a746af4f4980a9b26",
+   "bytes": 1057,
+   "mode": "100644",
+   "path": "v8/gni/Info.plist",
+   "sha256": "d8111d10c1e935b715083514890f3c749fd1c1d406461ce0683f8b599c12c06f",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "f6423bf4bb4a4b56cc53f9838d096c41b1035a63",
+   "bytes": 63,
+   "mode": "100644",
+   "path": "v8/gni/OWNERS",
+   "sha256": "27396bbd49b5dcc9490fe11bcf27ef0d909cfd3e5bb618b32878c920c8a840e7",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "a8493964c6e0fc2ad7980517acbfecf75171b59f",
+   "bytes": 7203,
+   "mode": "100644",
+   "path": "v8/gni/cluster_build.gni",
+   "sha256": "f6cc8935c7d7c05544a797c01365b996bd4c1b9444fb08a52e2d6183b2532d79",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "37ed262640d048a6fa5923279ae0388c1c0ae766",
+   "bytes": 5765,
+   "mode": "100644",
+   "path": "v8/gni/snapshot_toolchain.gni",
+   "sha256": "a991fe1579543cc75e60335b7a0f8e9c95a52956406004aa8528aeb4787ec3d7",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "c72665e245f0ee3d247889d4035f5a4f7f7bfc3d",
+   "bytes": 3035,
+   "mode": "100644",
+   "path": "v8/gni/split_static_library.gni",
+   "sha256": "81584654eebc9a6a15cdfca60018935d82aa836389ee8a2bb5cd1a5c4c288ac2",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "4d74c7626cfb361ae69cb14dd1c9bdbff9f7f6c7",
+   "bytes": 394,
+   "mode": "100644",
+   "path": "v8/gni/v8.cml",
+   "sha256": "bf66fb9a5aeb510bebabaab03159f6e0789f2a154c4f71d1dc773045557be81b",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "d4b4ac3a8f5c9a6968cdf6ea0d9304e41b0e404b",
+   "bytes": 21516,
+   "mode": "100644",
+   "path": "v8/gni/v8.gni",
+   "sha256": "0e83a48b393460f7e6b1e3334f8e1926b34487166edbe89a80166c9e7a01709c",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "48d72aea5eec2247f3af9a6f835e7f43d99c4475",
+   "bytes": 25,
+   "mode": "100644",
+   "path": "v8/src/extensions/OWNERS",
+   "sha256": "1b6b9e3620ca857569481fff2efbbae9955817687e0dc540f43d4c7e817b1426",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "restored",
+   "verified": true
+  },
+  {
+   "blob": "714ce73b3b065e68549cfe593c5b0d57c9f0df34",
+   "bytes": 1742,
+   "mode": "100644",
+   "path": "v8/src/extensions/cputracemark-extension.cc",
+   "sha256": "65cbd7fe649ac1120f6eb2e7665f5d4972f5a413fe9c3fb9622718b3ee6d2a84",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "1ae5b58cbbbc6007c6a4f635c1f68cf20d4d8cb8",
+   "bytes": 1145,
+   "mode": "100644",
+   "path": "v8/src/extensions/cputracemark-extension.h",
+   "sha256": "f812a345835339c9ab31a8b5471ee9391726cba4bfb2940e8572706a43023dea",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "4f871cc64ec2764d6073e5bdb08752d9f0e87552",
+   "bytes": 12236,
+   "mode": "100644",
+   "path": "v8/src/extensions/externalize-string-extension.cc",
+   "sha256": "1a940c5742c8be845e8a8c8dcb8ab9cf46a8951e99b1513a775f257e54bdab0d",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "00b772ad8718059b23645f79f9aa9ae157e27041",
+   "bytes": 1260,
+   "mode": "100644",
+   "path": "v8/src/extensions/externalize-string-extension.h",
+   "sha256": "5d6297381ae7593b198c2d66391916fc0e434631abeaddff5355d95ce3b5edbf",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "7454fceb8cc66a8ba6bfce7230a0e79f157fa158",
+   "bytes": 11641,
+   "mode": "100644",
+   "path": "v8/src/extensions/gc-extension.cc",
+   "sha256": "f2250d3c4ef46511ac6264016642ca40614c9d91cb964a7e668aa487d09a15dc",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "178b1b66c65d09e47cfbc31bf703556b3f9385e0",
+   "bytes": 2583,
+   "mode": "100644",
+   "path": "v8/src/extensions/gc-extension.h",
+   "sha256": "40262f5b0618bc0e2b2b7cfb4547eadeb558c896909f5f50a13982d23ff4936c",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "5f3c8c687cb260f0984d8bee94cec133957db463",
+   "bytes": 7710,
+   "mode": "100644",
+   "path": "v8/src/extensions/statistics-extension.cc",
+   "sha256": "47f1e666d47a00ad408a8b8ece07c0c2a202d65acc57c3645c8aa2d4da05bb38",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "d06ef45404fdc2d42bd455e0ee82b63a9c8e8cb9",
+   "bytes": 862,
+   "mode": "100644",
+   "path": "v8/src/extensions/statistics-extension.h",
+   "sha256": "f4e1bcf6f328ebb864b22f89537b034d6a1504968a84385298214b88d4cf250b",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "19e2eb790da8431b3b124c1684a05b38e2c59a8a",
+   "bytes": 1806,
+   "mode": "100644",
+   "path": "v8/src/extensions/trigger-failure-extension.cc",
+   "sha256": "cf5d7a63497c4376054020d68d51c633c1db1cf779ba2408d966df713d643ab2",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "1a34f86d040656135407921b47f8905d8c676f82",
+   "bytes": 1087,
+   "mode": "100644",
+   "path": "v8/src/extensions/trigger-failure-extension.h",
+   "sha256": "b4b61650b29f2fa813d3e4ebf53482717d39e6da4843f6ee1ada3f5d02c66077",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "d3b28e243c1e2e8bee47c996349623f8f55d8976",
+   "bytes": 4091,
+   "mode": "100644",
+   "path": "v8/src/extensions/vtunedomain-support-extension.cc",
+   "sha256": "e588a080235dfc27f2175ea5f71e2d0ff1555acb84d56dc7440b2d41a74478ac",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  },
+  {
+   "blob": "86d9ee39b4a1f6ed76d2d3dce699576cc3bb718c",
+   "bytes": 1516,
+   "mode": "100644",
+   "path": "v8/src/extensions/vtunedomain-support-extension.h",
+   "sha256": "30a1ccb24994d064b64c8380c6633fc3fe354fe2379178f8589870382cfa168b",
+   "source": {
+    "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "repo": "v8/v8"
+   },
+   "status": "unchanged",
+   "verified": true
+  }
+ ],
+ "generated_utc": "2026-12-03T17:41:58Z",
+ "scope": "tools/upstream/scopes/v8_build_infra.json",
+ "sources": [
+  "v8/v8@b601a2347f005e8bfadd32f285df97ffba5cf1bd"
+ ],
+ "tool": "tools/upstream/fetch_upstream.py"
+}

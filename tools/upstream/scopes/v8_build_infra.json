@@ -1,0 +1,29 @@
+{
+  "name": "v8-build-infra",
+  "description": "MW-8/Task-5 stage 1: restore the V8 build infrastructure needed to derive the real runtime dependency closure from source + DEPS (never from old reports) and to compile the build inputs the pruned tree lacks. Pinned at the same V8 commit used project-wide: b601a2347f005e8bfadd32f285df97ffba5cf1bd (Version 15.8.62.31). BUILD.gn/gni are restored strictly as REFERENCE material for deriving MW target source lists - GN/Ninja are never executed (MW remains the single build system). DEPS is reference for pinning external dependencies (icu, zlib, ...). src/extensions are real build inputs: the root BUILD.gn compiles src/extensions/*.cc into v8_base_without_compiler (empirically missing from the pruned tree: per-file diff of upstream src/ vs local found exactly 12 build-relevant absent files, all under extensions/).",
+  "repo": "v8/v8",
+  "ref": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+  "include_excluded": true,
+  "paths": [
+    {
+      "path": "DEPS",
+      "dest": "v8/DEPS",
+      "note": "V8 dependency pin file - reference for deriving external deps of the full runtime; read-only input to MW target design"
+    },
+    {
+      "path": "BUILD.gn",
+      "dest": "v8/BUILD.gn",
+      "note": "root build definition - REFERENCE ONLY for deriving MW source closures (v8_component/v8_source_set deps); never executed as a build system"
+    },
+    {
+      "path": "gni",
+      "dest": "v8/gni",
+      "note": "V8 .gni build variables (v8.gni, cluster_build.gni, snapshot_toolchain.gni, split_static_library.gni) - reference for target parameters/defines"
+    },
+    {
+      "path": "src/extensions",
+      "dest": "v8/src/extensions",
+      "note": "real sources: the 6 extensions the root BUILD.gn compiles into v8_base_without_compiler (cputracemark, externalize-string, gc, statistics, trigger-failure, vtunedomain-support)"
+    }
+  ]
+}

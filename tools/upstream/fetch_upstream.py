@@ -207,9 +207,14 @@ def expand_tree(api: Api, repo: str, ref: str,
 
 
 def fetch_one(api: Api, repo: str, ref: str, dest_root: str, ent: dict,
-              dest_rel: str, force: bool):
+              dest_rel: str, force: bool, allow_excluded: bool = False):
     dest = os.path.normpath(dest_rel)
-    if excluded(dest):
+    # The exclusion list (BUILD.gn/DEPS/*.gni/OWNERS/...) exists so routine
+    # restores never smuggle GN inputs into the tree. Scopes may opt in per
+    # scope with "include_excluded": true - for Task-5 reference material
+    # that MW reads to DERIVE source closures (GN/Ninja are still never
+    # executed). Every file is still fetched + blob-SHA verified.
+    if excluded(dest) and not allow_excluded:
         return {"path": dest, "status": "excluded", "blob": ent["sha"],
                 "source": {"repo": repo, "ref": ref}}
     target = os.path.join(dest_root, dest)
@@ -286,6 +291,11 @@ def main() -> int:
                 "files": item.get("files")})
 
     dest_root = os.path.abspath(args.dest)
+    include_excluded = bool(scope.get("include_excluded", False))
+    if include_excluded:
+        print("[scope] include_excluded=true - GN/DEPS reference files will "
+              "be fetched (verification unchanged; they are never executed)",
+              file=sys.stderr)
     api = Api(get_token())
 
     # 1. Expand all top-level paths. Entries may carry pre-resolved "files"
@@ -320,7 +330,7 @@ def main() -> int:
     done = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as ex:
         futs = [ex.submit(fetch_one, api, repo, ref, dest_root, e, dest_rel,
-                          args.force)
+                          args.force, include_excluded)
                 for repo, ref, dest_rel, e in jobs]
         for fut in concurrent.futures.as_completed(futs):
             r = fut.result()
