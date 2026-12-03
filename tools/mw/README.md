@@ -26,7 +26,7 @@ Implemented and unit-tested (dependency-free C++17):
 | CLI | `src/main.cpp` | `version` / `plan` / `fingerprint` / `doctor` / `codegen` / `codegen-plan` / `codegen-verify` / `codegen-clean` / `build` / `build-plan` |
 | Tests | `tests/test_mw.cpp` | `make test` — 392 checks incl. synthetic codegen pipelines and a real sandbox compile/archive/link/run suite (incremental per-TU reuse, header dep tracking, unaffected-target isolation, CAS restore, tamper healing, determinism, failure gating, retry, state round-trip) |
 | Example registry + app | `examples/` | mirrors RUNTIME_ARCHITECTURE.md modules |
-| Demo build manifest | `../../mw_build.json` + `../../examples/hello_mw/` | the first **actually compiled, archived, linked and run** targets of the repo (static lib + executable) |
+| Demo build manifest | `../../mw_build.json` + `../../examples/hello_mw/` + `../../examples/v8_base_probe/` | the repo's actually compiled, archived, linked and run targets: demo lib+exe (MW-4) and **`v8_base` — the first real engine-component library (V8 15.8 `src/base` sources, C++20) plus a probe that links and verifies real V8 code** (MW-6b) |
 
 Codegen **registries** (both loaded and merged by every `mw codegen*`
 command; `--registry` is repeatable to override):
