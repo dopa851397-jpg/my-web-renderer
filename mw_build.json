@@ -3,9 +3,10 @@
   "description": [
     "MW build manifest (mw build / mw build-plan).",
     "MW-4 starts with a small standalone target (examples/hello_mw) that is",
-    "actually compiled, archived, linked and run by MW itself. Engine module",
-    "targets (mojo/public/cpp, blink, v8, ...) are added as MW-4 grows —",
-    "see BUILD_SYSTEM.md roadmap."
+    "actually compiled, archived, linked and run by MW itself. MW-6b adds the",
+    "first REAL engine-component targets: v8_base (V8 15.8 js_engine sources,",
+    "C++20) + v8_base_probe (links and verifies real V8 code). Engine module",
+    "targets grow as MW-6 continues — see BUILD_SYSTEM.md roadmap."
   ],
   "targets": [
     {
@@ -25,6 +26,28 @@
       "defines": [],
       "deps": ["mw_demo_lib"],
       "std": "c++17"
+    },
+    {
+      "name": "v8_base",
+      "type": "static_library",
+      "sources": [
+        "v8/src/base/bits.cc",
+        "v8/src/base/division-by-constant.cc",
+        "v8/src/base/abort-mode.cc"
+      ],
+      "includes": ["v8"],
+      "defines": ["NDEBUG"],
+      "deps": [],
+      "std": "c++20"
+    },
+    {
+      "name": "v8_base_probe",
+      "type": "executable",
+      "sources": ["examples/v8_base_probe/main.cpp"],
+      "includes": ["v8"],
+      "defines": ["NDEBUG"],
+      "deps": ["v8_base"],
+      "std": "c++20"
     }
   ]
 }
