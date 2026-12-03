@@ -28,6 +28,7 @@ ProcessResult RunProcess(const std::vector<std::string>&,
 #include <poll.h>
 #include <signal.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <array>
@@ -103,46 +104,81 @@ ProcessResult RunProcess(const std::vector<std::string>& argv,
   close(pipe_fd[1]);
   result.started = true;
 
+  // Wait loop design notes (hardened after a real starvation bug):
+  //  - Timeouts use a monotonic wall clock, never an iteration counter: a
+  //    counter-based budget can expire "instantly" when poll returns
+  //    immediately, killing healthy children.
+  //  - POLLHUP/POLLERR/POLLNVAL are treated like readability: drain the
+  //    pipe, then reap. EOF (read==0) means every writer is gone.
+  //  - Whenever the loop cannot make progress (EOF but child not reaped
+  //    yet, or non-POLLIN events), it sleeps 1ms instead of spinning: a
+  //    tight poll/waitpid spin can starve the child of CPU under cgroup
+  //    CPU limits (observed: child stuck in state R with zero CPU time
+  //    while the parent spun), which deadlocks the wait until timeout.
+  auto monotonic_ms = []() -> long long {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return static_cast<long long>(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000;
+  };
+  const long long started_ms = monotonic_ms();
+  const long long deadline_ms =
+      options.timeout_sec > 0
+          ? started_ms + static_cast<long long>(options.timeout_sec) * 1000
+          : 0;
+
   std::string output;
   std::array<char, 4096> buf;
   bool timed_out = false;
-  long elapsed_ms = 0;
-  const long kPollIntervalMs = 50;
   for (;;) {
     struct pollfd pfd;
     pfd.fd = pipe_fd[0];
     pfd.events = POLLIN;
     pfd.revents = 0;
-    int pr = poll(&pfd, 1, kPollIntervalMs);
-    if (pr > 0 && (pfd.revents & POLLIN)) {
-      ssize_t n = read(pipe_fd[0], buf.data(), buf.size());
-      if (n > 0) {
-        output.append(buf.data(), static_cast<size_t>(n));
-        continue;
-      }
-      if (n == 0) break;  // EOF (child closed write end)
-      if (n < 0 && errno != EINTR) break;
-    }
-    int status = 0;
-    pid_t done = waitpid(pid, &status, WNOHANG);
-    if (done == pid) {
-      // Drain remaining output.
+    int pr = poll(&pfd, 1, 20);
+    if (pr > 0 &&
+        (pfd.revents & (POLLIN | POLLHUP | POLLERR | POLLNVAL))) {
+      // Drain everything currently available.
+      bool eof = false;
       for (;;) {
         ssize_t n = read(pipe_fd[0], buf.data(), buf.size());
-        if (n > 0) { output.append(buf.data(), static_cast<size_t>(n)); continue; }
-        break;
+        if (n > 0) {
+          output.append(buf.data(), static_cast<size_t>(n));
+          continue;
+        }
+        eof = (n == 0);
+        break;  // 0 = EOF, <0 = EAGAIN/error
       }
-      close(pipe_fd[0]);
-      if (WIFEXITED(status)) result.exit_code = WEXITSTATUS(status);
-      else if (WIFSIGNALED(status)) result.exit_code = 128 + WTERMSIG(status);
-      result.output = std::move(output);
-      return result;
+      if (eof) {
+        // All writers closed: the child exited (or closed its descriptors).
+        // Reap without blocking; if it is not a zombie yet, yield and retry
+        // (never tight-spin).
+        int status = 0;
+        pid_t done = waitpid(pid, &status, WNOHANG);
+        if (done == pid) {
+          close(pipe_fd[0]);
+          if (WIFEXITED(status)) result.exit_code = WEXITSTATUS(status);
+          else if (WIFSIGNALED(status))
+            result.exit_code = 128 + WTERMSIG(status);
+          result.output = std::move(output);
+          return result;
+        }
+        if (done < 0 && errno != EINTR) {
+          // Child reaped elsewhere (should not happen): status unknown.
+          close(pipe_fd[0]);
+          result.exit_code = -1;
+          result.output = std::move(output);
+          return result;
+        }
+        usleep(1000);  // yield CPU; child will exit on its own
+        continue;
+      }
+      // Data was read (or spurious event): keep polling.
+      continue;
     }
-    elapsed_ms += kPollIntervalMs;
-    if (options.timeout_sec > 0 &&
-        elapsed_ms > static_cast<long>(options.timeout_sec) * 1000) {
+    if (deadline_ms && monotonic_ms() > deadline_ms) {
       timed_out = true;
       kill(pid, SIGKILL);
+      int status = 0;
       waitpid(pid, &status, 0);
       break;
     }
