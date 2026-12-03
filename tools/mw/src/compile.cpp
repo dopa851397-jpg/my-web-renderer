@@ -94,16 +94,20 @@ bool DiscoverToolchain(std::string* err, Toolchain* out) {
 
 #ifdef _WIN32
   // MSVC first on Windows: cl.exe is on PATH only inside a Developer
-  // environment, so "it starts" is the discovery signal. NOT TESTED on this
-  // host (Linux) — chartered rule: never claim MSVC success without running.
+  // environment, so "it starts" is the discovery signal. Bare `cl.exe`
+  // prints its version banner on stdout and exits nonzero — that is
+  // expected; the banner (first line) becomes the recorded toolchain
+  // version. NOT TESTED on this host (Linux) — chartered rule: never claim
+  // MSVC success without running.
   if (!override_cxx || *override_cxx == '\0') {
-    ProcessResult pr = RunTool({"cl.exe", "/?"}, "", 60);
+    ProcessResult pr = RunTool({"cl.exe"}, "", 60);
     if (pr.started && !pr.timed_out && pr.error.empty()) {
       out->kind = "msvc";
       out->cxx = "cl.exe";
       out->archiver =
           (override_ar && *override_ar) ? override_ar : std::string("lib.exe");
-      out->version = "msvc";
+      std::string v = FirstLine(pr.output);
+      out->version = v.empty() ? std::string("msvc") : v;
       return true;
     }
   }
@@ -457,9 +461,13 @@ std::vector<std::string> BuildEngine::CompileArgs(
   std::vector<std::string> argv;
   if (toolchain_.kind == "msvc") {
     // MSVC: flags via response file (documented convention; untested here).
+    // Language selection is left to the file extension (.cpp -> C++, .c -> C,
+    // cl.exe default). An earlier revision passed /Tc, which forces C
+    // compilation and could never build a C++ TU — removed in MW-7 after the
+    // Task-4 audit of the untested path.
     argv.push_back("@" + dep_path + ".rsp");
     argv.push_back("/Fo" + obj_path);
-    argv.push_back("/Tc" + source_abs);
+    argv.push_back(source_abs);
     return argv;
   }
   argv.push_back(toolchain_.cxx);
@@ -490,12 +498,21 @@ bool BuildEngine::CompileObject(const BuildTarget& t, const ObjectPlan& op,
       CompileArgs(t, op.source_abs, op.obj_path, dep_path);
 
   if (toolchain_.kind == "msvc") {
-    // Write the response file: one quoted argument per line.
+    // Write the response file: one argument per line.
     std::ostringstream rsp;
     rsp << "/nologo\n/c\n/std:" << t.std << "\n/showIncludes\n";
     for (const auto& i : t.includes)
       rsp << "/I\"" << (fs::path(options_.repo_root) / i).string() << "\"\n";
-    for (const auto& d : t.defines) rsp << "/D\"" << d << "\"\n";
+    for (const auto& d : t.defines) {
+      // cl.exe /D parser: escape embedded quotes (e.g. MACRO="value" stamps).
+      // No outer quoting — it would collide with the embedded quotes.
+      rsp << "/D";
+      for (char ch : d) {
+        if (ch == '"') rsp << "\\\"";
+        rsp << ch;
+      }
+      rsp << "\n";
+    }
     if (!WriteFileAtomic(dep_path + ".rsp", rsp.str())) {
       *diagnostics_out = "cannot write response file";
       return false;

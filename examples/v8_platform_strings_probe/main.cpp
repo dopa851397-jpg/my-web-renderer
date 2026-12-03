@@ -13,6 +13,7 @@
 #include <cstring>
 #include <thread>
 
+#include "src/base/build_config.h"  // V8_HAS_PKU_SUPPORT (MW-7 cross-platform probe)
 #include "src/base/logging.h"
 #include "src/base/platform/memory-protection-key.h"
 #include "src/base/platform/mutex.h"
@@ -142,6 +143,9 @@ int main() {
   }
 
   // ---- v8::base::MemoryProtectionKey (platform/memory-protection-key.cc) ----
+  // PKU support is x86/Linux-only in V8 (V8_HAS_PKU_SUPPORT); on other
+  // platforms the whole class is compiled out, so the probe skips it there.
+#if V8_HAS_PKU_SUPPORT
   {
     if (v8::base::MemoryProtectionKey::HasMemoryProtectionKeyAPIs()) {
       // glibc exposes the pkey_* symbols, but the sandbox seccomp policy may
@@ -158,6 +162,9 @@ int main() {
       std::printf("note: pkey APIs unavailable on this system\n");
     }
   }
+#else
+  std::printf("note: V8_HAS_PKU_SUPPORT=0 on this platform (probe skips MPK)\n");
+#endif  // V8_HAS_PKU_SUPPORT
 
   // ---- v8::base::RandomNumberGenerator (utils/random-number-generator.cc) ----
   {

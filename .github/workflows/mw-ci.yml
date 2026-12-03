@@ -1,0 +1,91 @@
+name: MW CI (Windows MSVC path + Linux regression)
+
+# MW-7 (Task 4): the Windows/MSVC path is PREPARED here, not run from the
+# development host (no Windows host exists in this environment — no MSVC
+# build is claimed locally). This workflow is the evidence channel: when it
+# runs green on windows-latest, the MSVC path has genuinely executed; when
+# red, the failure log is the next iteration's input. The Linux job proves
+# the same MW pipeline on a clean checkout (regression guard).
+
+on:
+  push:
+    branches:
+      - arena/0b6f2d62-my-web-renderer
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  msvc:
+    name: Windows / MSVC 2022 (prepared path — CI is the evidence)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Enter MSVC developer environment (vcvars64, x64)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Toolchain banner (recorded in the log)
+        shell: cmd
+        run: cl.exe
+        continue-on-error: true # bare cl.exe prints banner+usage, exits nonzero
+
+      - name: Bootstrap mw.exe + mw_test.exe with MSVC
+        shell: cmd
+        working-directory: tools\mw
+        run: build_msvc.cmd
+
+      - name: MW unit tests (portable subset; POSIX-gated tests skip on Windows)
+        shell: cmd
+        working-directory: tools\mw
+        run: mw_test.exe
+
+      - name: mw doctor (report only; always exits 0)
+        shell: cmd
+        run: tools\mw\mw.exe doctor
+
+      - name: Build Windows V8 targets (mw_build_windows.json)
+        shell: cmd
+        run: tools\mw\mw.exe build --manifest mw_build_windows.json
+
+      - name: Probe must print VERIFIED
+        shell: bash
+        run: |
+          ./out/v8_platform_strings_probe/v8_platform_strings_probe.exe | tee probe_win.log
+          grep -q "VERIFIED" probe_win.log
+          echo "WINDOWS PROBE VERIFIED"
+
+      - name: Upload probe log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-probe-log
+          path: probe_win.log
+          if-no-files-found: ignore
+
+  linux:
+    name: Linux / GCC regression (clean checkout, same pipeline)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: g++ --version
+
+      - name: Build mw (bootstrap) + unit tests
+        working-directory: tools/mw
+        run: |
+          make -j2
+          make test
+
+      - name: mw build (all Linux targets; MW runs the executables itself)
+        run: ./tools/mw/mw build --manifest mw_build.json
+
+      - name: Probe output must contain VERIFIED
+        run: |
+          ./out/v8_platform_strings_probe/v8_platform_strings_probe | tee probe_linux.log
+          grep -q "VERIFIED" probe_linux.log

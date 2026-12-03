@@ -602,3 +602,41 @@ file-utils، llvm-libc لـ ieee754، absl لـ bounded-page-allocator — مر�
 2. **المهمة 5 — JS runtime:** metagen/codegen خاص بـ V8 في `mw codegen`،
    أهداف V8 بترتيب الاعتماديات، ثم برنامج يهيئ isolate ويشغّل JS حقيقيًا
    (تنفيذ، إرجاع قيمة، أخطاء، ذاكرة، إيقاف) — Blink ممنوع قبل إثباته.
+
+
+---
+
+## دورة 2026-12-03 (10) — MW-7: مسار Windows/MSVC ‏(المهمة 4) — مُجهَّز + CI (لم يُشغَّل على هذا المضيف)
+
+### ما تم (Audited / Fixed / Prepared / CI-committed)
+- **تدقيق مسار MSVC في MW وكشف خلل حرج:** ‏`/Tc` يفرض ترجمة C — كان سيمنع
+  بناء أي TU ‏C++ على Windows إطلاقًا. أُصلح (اللغة من الامتداد).
+- إصلاح اقتباس `/D` (الآن بتهريب `\"` المضمّنة) + كشف نسخة cl من الـ banner
+  الفعلية بدل السلكية.
+- **الـ probe أصبح متعدد المنصات:** كتلة MPK محروسة بـ
+  `V8_HAS_PKU_SUPPORT` — أُعيد التحقق على Linux (VERIFIED، exit 0) عبر MW
+  وحده (أعاد ترجمة/ربط/تشغيل الـ probe فقط).
+- **`mw_build_windows.json`:** ‏platform-win32.cc بدل TUs ‏posix؛
+  `_CRT_RAND_S` لـ v8_base (متطلب `rand_s` الموثق من Microsoft — ‏V8 لا
+  يعرّفه في المصدر)؛ الباقي مطابق (simdutf/absl/strings تدعم MSVC).
+- **`tools/mw/build_msvc.cmd`:** bootstrap ‏MSVC بنفس مصادر/معيار Makefile
+  (‏C++17) — يبني mw.exe + mw_test.exe.
+- **`.github/workflows/mw-ci.yml`:** وظيفة `windows-latest` (dev-cmd ←
+  bootstrap ← اختبارات ← doctor ← بناء Windows ← probe VERIFIED + artifact)
+  + وظيفة `ubuntu-latest` (انحدار على checkout نظيف: make test + mw build +
+  probe).
+- **الحالة بصدق: لا مضيف Windows — لا ادعاء بناء MSVC هنا.** ‏CI هي قناة
+  الدليل؛ إن كان أحمر، السجل هو مدخل التكرار التالي.
+
+### حدود هذا التسليم (بصدق)
+- لا حقل `libs` في MW — يُضاف فقط إذا أظهر CI حاجة ربط حقيقية (مثل dbghelp).
+- اختبارات MW على Windows = المجموعة المحمولة فقط (الاختبارات المقيدة بـ
+  POSIX مستثناة بالتصميم `#ifndef _WIN32`).
+- تحليل `/showIncludes` بالإنجليزية فقط (قيد موثق منذ MW-4).
+
+### المهمة التالية (حسب ترتيب الاعتماديات)
+1. **المهمة 5 — JS runtime** (المتبقية الوحيدة): metagen/codegen خاص بـ V8
+   إلى `mw codegen`، أهداف V8 بترتيب الاعتماديات، ثم برنامج يهيئ isolate
+   ويشغّل JS حقيقيًا (تنفيذ، إرجاع قيمة، أخطاء، ذاكرة، إيقاف) — Blink ممنوع
+   قبل إثباته من داخل هذا المشروع.
+2. مراقبة نتائج CI لمسار Windows والتكرار من الأدلة.

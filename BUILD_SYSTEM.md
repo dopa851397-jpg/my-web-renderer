@@ -198,6 +198,54 @@ build/write_buildflag_header.py        مولّد buildflags الرسمي (مس�
 البدء بأهداف صغيرة قابلة للقياس (مثل: ترجمة unit واحدة، ثم مكتبة core، ...)
 بدون ادعاءات الإنجاز الكامل.
 
+## 3ب. مسار Windows/MSVC ‏(MW-7 — مُجهَّز؛ لم يُشغَّل على هذا المضيف)
+
+**الحالة بصدق:** لا مضيف Windows في هذه البيئة — **لا يُدّى بأي بناء MSVC هنا**.
+المُنجَز: (1) تدقيق وإصلاح مسار MSVC في MW، (2) مانيفست Windows، (3) سكربت
+bootstrap ‏MSVC، (4) سير عمل CI كقناة دليل. عندما يعمل أخضر على
+`windows-latest` فذلك هو الدليل الفعلي (ينسب إلى CI، لا إلى هذا المضيف).
+
+### المتطلبات (مشتقة من متطلبات المصادر الحقيقية)
+- Visual Studio 2022 / Build Tools 2022 (MSVC 19.3x) + Windows 10/11 SDK
+  (ucrt + um).
+- ‏MW نفسه: ‏C++17 (مثل Makefile)؛ أهداف V8/absl/simdutf: ‏C++20 (لكل هدف).
+- بيئة Developer ‏(vcvars64): ‏PATH+INCLUDE+LIB ‏لـ cl.exe/lib.exe/link.exe.
+
+### كشف الـ toolchain ‏(‏`DiscoverToolchain` تحت `#ifdef _WIN32`)
+- MSVC أولًا: إطلاق `cl.exe` **بلا وسائط** هو إشارة الكشف (يطبع نسخة
+  banner ويخرج غير صفري — متوقع)؛ السطر الأول من الـ banner يصبح `version`
+  المسجلة (تحسين MW-7: كانت سلكية "msvc" سابقًا).
+- التراجع: clang++ ← g++ ← c++؛ التجاوز بـ `$MW_CXX`/`$MW_AR`.
+- الأرشيف على Windows: `lib.exe`؛ الربط: `link.exe` (أرشيف COFF حتمي بطبيعته
+  — لا حاجة لـ `rcsD`).
+
+### إصلاحات تدقيق مسار MSVC ‏(MW-7، المهمة 4)
+1. **خلل `/Tc` (حرج):** الكود القديم كان يمرر `/Tc<source>` — و`/Tc` **يفرض
+   ترجمة C**، أي أنه ما كان يمكن أبداً بناء أي TU ‏C++. الإصلاح: اللغة من
+   امتداد الملف (‏`.cpp`←C++، ‏`.c`←C — افتراض cl).
+2. **اقتباس `/D`:** كان يغلّف التعريف كله بايتات خارجية
+   (‏`/D"MACRO="value""` — ينكسر مع الاقتباسات المضمّنة). الإصلاح: تهريب
+   `"` المضمّنة إلى `\"` بلا تغليف خارجي — ‏`MW_BUILD_STAMP="mw-4"` يعمل.
+3. **نسخ الأداة:** من banner ‏cl الفعلية بدل السلكية.
+
+### فروق GCC مقابل MSVC لكل هدف (من متطلبات المصادر، لا التخمين)
+| الهدف | GCC ‏(Linux) | MSVC ‏(Windows) | الدليل |
+|---|---|---|---|
+| v8_platform | ‏platform-posix/linux/posix-time.cc | **platform-win32.cc** بدلها | حروس V8 لكل نظام؛ TUs ‏posix لا تُترجم على Windows |
+| v8_base | — | تعريف **`_CRT_RAND_S`** | ‏rng.cc ينادي `rand_s()` تحت `V8_OS_WIN` بلا تعريف الماكرو؛ توثيق Microsoft يفرضه قبل `<stdlib.h>` |
+| memory-protection-key.cc | كامل (PKU) | ‏TU **فارغ** (‏V8_HAS_PKU_SUPPORT=0) | الـ probe يتخطى MPK بالماكرو نفسه |
+| الاستجابة/الاعتماديات | `-I/-D/-MD` | ‏`@file.rsp` + `/showIncludes` (locale إنجليزي — قيد موثق) | مواثيق MW-4 |
+| الأرشيف | ‏ar rcsD | ‏lib.exe `/nologo /OUT:` | COFF بلا طوابع زمنية |
+
+### ما لا يُدّعى
+- لا شيء هنا مُترجم بـ MSVC على هذا المضيف. ‏`mw_build_windows.json` +
+  `tools/mw/build_msvc.cmd` + `.github/workflows/mw-ci.yml` هي المسار
+  المجهّز؛ CI على `windows-latest` هو المنفّذ، وسجلّاته/نواتجه (artifacts)
+  هي الدليل.
+- أي استثناء TU خاص بـ MSVC (مثل `vdso_support.cc` من absl إن ظهر) أو مكتبات
+  ربط (مثل `dbghelp`) تُضاف **من دليل CI** — لا تخمينًا (لا حقل `libs` في MW
+  حتى الآن؛ إضافته تتطلب حاجة حقيقية مثبتة).
+
 ## 4. سياسة الـ Bootstrap
 
 `tools/mw/Makefile` يبني **ثنائي mw نفسه فقط** على المضيف (نفس فلسفة

@@ -10,7 +10,8 @@
 > حقيقي — وحدات من V8 15.8: ‏`v8_base` + `v8_platform` + `v8_strings`
 > + الاعتماديات المشتقة تجريبيًا (‏`absl_sync` 38 TU، ‏`simdutf`،
 > googletest مستعاد blob-verified) وprobe بـ 27 فحصًا VERIFIED —
-> MW-6b/6c). شجرة
+> MW-6b/6c، مع **عقود مخرجات مدققة للتوليد (MW-6d)** و**مسار
+> Windows/MSVC مُجهَّز باختبارات CI (MW-7 — بلا أي ادعاء بناء محلي)**. شجرة
 > Chromium نفسها (Blink/base) **لم تُبنَ بعد** — جدار مكتبة C++23 على هذا
 > المضيف موثق بصدق (PROGRESS.md دورة 6)، والتقدم نحو Blink/V8 الكامل يمر
 > عبر V8 أولًا. التفاصيل في [`BUILD_SYSTEM.md`](BUILD_SYSTEM.md)
