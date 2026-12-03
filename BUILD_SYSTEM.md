@@ -17,7 +17,7 @@ SHA-256 المضمّنة داخليًا) لضمان بناء هرمسي (hermeti
 مدير حزم. تُبقى أدوات Python القائمة (خط أنابيب WebIDL في `tools/codegen/`)
 حتى يثبت بديل موثوق — الاستبدال تدريجي وبعد المقارنة، وليس حذفًا جماعيًا.
 
-## 2. الوضع الحالي (v0.2.0 — نواة + MW-2 codegen)
+## 2. الوضع الحالي (v0.3.0 — نواة + MW-2/MW-3 codegen)
 
 ```
 tools/mw/
@@ -34,17 +34,23 @@ tools/mw/
                           إزالة تكرار، Materialize حسب المحتوى
   src/process.{h,cpp}     مشغّل عمليات POSIX (fork/exec + pipes + timeout)؛
                           نافذة MSVC مع MW-4 (هيكل صريح غير مكتمل بعد)
-  src/codegen.{h,cpp}     MW-2: سجل المولّدات، ختم المدخلات، قاعدة حالة،
+  src/codegen.{h,cpp}     MW-2/3: سجل المولّدات، ختم المدخلات، قاعدة حالة،
                           تخطٍ تدريجي، build cache، CAS materialization،
-                          إزالة مخرجات بايتة، verify/clean
+                          إزالة مخرجات بايتة، stage_copy (مدخلات مرحلية
+                          مشتركة)، scan_exclude، مولّدات catalog فقط
+                          (enabled=false)، verify/clean
   src/main.cpp            CLI: version | plan | fingerprint | doctor |
                           codegen | codegen-plan | codegen-verify | codegen-clean
-  tests/test_mw.cpp       اختبارات الوحدة — 219 فحصًا (make test)
+  tests/test_mw.cpp       اختبارات الوحدة — 265 فحصًا (make test)
   examples/               registry مبدئي يعكس RUNTIME_ARCHITECTURE.md + تطبيق مثال
   Makefile                bootstrap لثنائي mw نفسه فقط (ليس نظام بناء ثانيًا)
 
-tools/codegen/mw_codegen.json   سجل مولّدات WebIDL (9 مولدات، كل واحد يحاكي
-                                استدعاءً رسميًا واحدًا من Chromium 158 حرفيًا)
+tools/codegen/mw_codegen.json          سجل مولّدات WebIDL (9 مولدات، كل واحد
+                                       يحاكي استدعاءً رسميًا واحدًا من Chromium
+                                       158 حرفيًا)
+tools/codegen/mw_codegen_mojom.json    سجل MW-3: سلسلة //mojo/public/mojom/base
+                                       (5 مولدات موصولة + 7 catalog للتدقيق)
+tools/codegen/mojom_lists/base.txt     قائمة الـ 42 ملف .mojom الأساسية
 ```
 
 ما ينفذه فعليًا الآن:
@@ -55,14 +61,18 @@ tools/codegen/mw_codegen.json   سجل مولّدات WebIDL (9 مولدات، �
   codegen (المخطط v2).
 - `mw doctor` — تدقيق بيئة/مصادر (المجلدات الجذرية، سكربتات codegen، أدوات
   المسار، ومخرجات `gen/`).
-- **`mw codegen` (MW-2)** — يملك دورة حياة WebIDL codegen كاملة: يشغّل
-  المولّدات التسعة المسجلة في `tools/codegen/mw_codegen.json` بترتيب
-  الاعتماديات، يختم مدخلات كل مولّد (قوائم IDL الكاملة + السكربتات + المجلدات
-  الأدواتية + المخرجات الوسيطة)، يكتب في مجلد staging معزول، يخزن كل مخرج
-  في CAS، ثم materialize فقط الملفات المتغيرة إلى `gen/` (الملفات المتطابقة
-  محتفظًا بـ mtime)، يزيل المخرجات الباتة، يسجل الحالة في
+- **`mw codegen` (MW-2/MW-3)** — يملك دورة حياة codegen كاملة: يحمّل ويدمج
+  كل السجلات (WebIDL + mojom؛ `--registry` قابل للتكرار للتجاوز)، ويشغّل
+  المولّدات الموصولة بترتيب الاعتماديات، يختم مدخلات كل مولّد (قوائم
+  المدخلات الكاملة + السكربتات + المجلدات الأدواتية + `stage_copy` +
+  المخرجات الوسيطة)، يكتب في مجلد staging معزول، يخزن كل مخرج في CAS، ثم
+  materialize فقط الملفات المتغيرة إلى `gen/` (الملفات المتطابقة محتفظًا
+  بـ mtime)، يزيل المخرجات الباتة، يسجل الحالة في
   `.mw/state/codegen.json`، ويتخطى أي مولّد لم تتغير مدخلاته — مع build
-  cache يعيد البناء من الكاش دون تشغيل السكربتات إطلاقًا.
+  cache يعيد البناء من الكاش دون تشغيل السكربتات إطلاقًا. مولّدات mojom
+  الموصولة حاليًا: سلسلة `//mojo/public/mojom/base` (precompile → parse →
+  message-ids/shared/generate) — 589 ملفًا في `gen/mojo/` (462 .h + 84 .cc
+  + 42 ‏`-module` + zip القوالب).
 
 قواعد السلامة المطبقة في المحلّل (حسب ميثاق القسم السادس):
 1. لا يمكن استبعاد وحدة **إلزامية** (غير موسومة optional).
@@ -84,7 +94,8 @@ tools/codegen/mw_codegen.json   سجل مولّدات WebIDL (9 مولدات، �
 | المرحلة | المحتوى | الاعتمادية |
 |---|---|---|
 | ~~**MW-2**~~ | **منجز ✅ (v0.2.0)**: `mw codegen` يملك WebIDL codegen كاملًا — سجل مولّدات معلني (`tools/codegen/mw_codegen.json`)، ختم مدخلات content-hash، CAS، build cache، تخطٍ تدريجي، إزالة بايت، verify/clean، دمج في البصمة (v2). `webidl_pipeline.py` بقي كمرجع مستقل لكن `mw codegen` هو المسار الرسمي | v0.1.0 ✅ |
-| **MW-3** | مولّدات mojom/metagen: دراسة استدعاءاتها من BUILD.gn الرسمية (مرجع، لا يُلتزم) ووصف محايد وتسجيلها في سجل MW — بدون نقل منطق GN/Ninja | MW-2 ✅ |
+| ~~**MW-3**~~ | **منجز ✅ (v0.3.0)**: سلسلة `//mojo/public/mojom/base` موصولة في `mw codegen` (5 مولدات تحاكي استدعاءات `mojom.gni` الرسمية) + 7 مولّدات أخرى مسجلة catalog-only للتعديل دون حذف. التكامل عبر `stage_copy` (بديل محايد لـ `root_gen_dir` المشترك) و`scan_exclude` — بلا نقل منطق GN/Ninja. مُختبر: 265 فحصًا + تشغيل حقيقي (589 مخرجًا) | MW-2 ✅ |
+| **MW-3b** | توسيع mojom: أهداف إضافية (component/mojom_type_helpers…) وقوائم IDL أوسع عند الحاجة الفعلية لمولّدات Blink | MW-3 ✅ |
 | **MW-4** | أداة ترجمة C++ للمضيف: driver يستدعي MSVC (cl.exe) على Windows وclang/g++ على المضيف، مع response files وdependency tracking (.d) + كاش object files | MW-2 ✅ |
 | **MW-5** | Build cache + incremental: تخزين مخرجات حسب البصمة، إعادة استخدام عند تطابق المحتوى | MW-4 |
 | **MW-6** | Graph ترجمة الوحدات من `examples/module_registry.json` الحقيقي: مسارات مصدر كل وحدة من الشجرة (blink/v8/skia/…) بدل الأسماء المجردة | MW-4 |

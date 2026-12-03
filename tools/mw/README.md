@@ -7,7 +7,7 @@ compilation, linking, caching, incremental builds, tests, packaging, and
 final Windows application production. There is no second build system
 (no GN, no Ninja — see `BUILD_SYSTEM_REMOVAL.md` and `BUILD_SYSTEM.md`).
 
-## Status (this increment: v0.2.0 — MW-2 codegen orchestration)
+## Status (this increment: v0.3.0 — MW-3 mojom codegen)
 
 Implemented and unit-tested (dependency-free C++17):
 
@@ -21,18 +21,31 @@ Implemented and unit-tested (dependency-free C++17):
 | File hashing helpers | `src/filehash.{h,cpp}` | file/dir/file-set/IDL-list content hashes; `__pycache__`/`*.pyc` excluded; atomic writes |
 | Content-Addressed Store (CAS) | `src/cas.{h,cpp}` | Bazel-style local object cache `objects/<2hex>/<sha>`; dedup; materialize-by-content (unchanged files keep mtime) |
 | Process runner | `src/process.{h,cpp}` | POSIX fork/exec + pipes + timeout→SIGKILL; Windows backend lands with MW-4 (honest stub error) |
-| **Codegen orchestration (MW-2)** | `src/codegen.{h,cpp}` | generator registry, per-generator input stamping, state DB, incremental skip, build cache, CAS materialization, stale removal, verify/clean, fingerprint fold-in |
+| **Codegen orchestration (MW-2/3)** | `src/codegen.{h,cpp}` | generator registry, per-generator input stamping (incl. `stage_copy` staged inputs + `tool_dirs`), state DB, incremental skip, build cache, CAS materialization, stale removal, `scan_exclude`, catalog-only generators (`enabled=false`), verify/clean, fingerprint fold-in |
 | CLI | `src/main.cpp` | `version` / `plan` / `fingerprint` / `doctor` / `codegen` / `codegen-plan` / `codegen-verify` / `codegen-clean` |
-| Tests | `tests/test_mw.cpp` | `make test` — 219 checks incl. synthetic codegen pipeline (incremental, cache-hit, stale removal, failure gating) |
+| Tests | `tests/test_mw.cpp` | `make test` — 265 checks incl. synthetic codegen pipelines (incremental, cache-hit, stale removal, failure gating, stage_copy, scan_exclude, catalog) |
 | Example registry + app | `examples/` | mirrors RUNTIME_ARCHITECTURE.md modules |
 
-The WebIDL codegen **registry** lives at `tools/codegen/mw_codegen.json`
-(9 generators: 2 testing-IDL makers, 4 IDL collectors, database, generate,
-validate — each mirroring one upstream Chromium invocation verbatim).
+Codegen **registries** (both loaded and merged by every `mw codegen*`
+command; `--registry` is repeatable to override):
 
-Not yet implemented (roadmap in `BUILD_SYSTEM.md`): MW-3 mojom codegen
-registry, MW-4 C++ compile/link backend (MSVC/clang/GCC drivers, object
-caching), packaging, reports.
+- `tools/codegen/mw_codegen.json` — WebIDL pipeline (9 generators: 2
+  testing-IDL makers, 4 IDL collectors, database, generate, validate — each
+  mirroring one upstream Chromium invocation verbatim).
+- `tools/codegen/mw_codegen_mojom.json` — **MW-3**: the
+  `//mojo/public/mojom/base` target chain (5 wired generators: C++ template
+  precompile, parser, message-ids, shared, main C++ generate) mirroring the
+  upstream `mojom()` template actions from
+  `mojo/public/tools/bindings/mojom.gni` @ chromium`1de57fa1972`, plus 7
+  **catalog-only** generators (Java/TS/JS precompile+generate, type
+  mappings) registered with neutral input/output descriptions so no upstream
+  generator is silently dropped. See the registry `description` for the
+  documented neutral adaptations (`-d ""` + repo-relative filelist ≡ upstream
+  rebased paths; `stage_copy` ≡ shared `root_gen_dir`; `--check-imports`
+  omitted as GN-only).
+
+Not yet implemented (roadmap in `BUILD_SYSTEM.md`): MW-4 C++ compile/link
+backend (MSVC/clang/GCC drivers, object caching), packaging, reports.
 
 ## Bootstrap build (host tool only)
 
@@ -60,10 +73,13 @@ upstream bootstrapping GN). Everything else in the project will be built by
 # Environment/source audit:
 ./mw doctor --root ../..
 
-# MW-2 — WebIDL codegen, owned by MW (from the repository root):
+# Codegen, owned by MW — WebIDL (MW-2) + mojom (MW-3), from repo root.
+# Both registries are loaded & merged automatically; --registry (repeatable)
+# overrides. Catalog-only generators are planned/described but never run.
 ./tools/mw/mw codegen      --root .            # run the full pipeline (incremental)
 ./tools/mw/mw codegen-plan --root .            # plan only: what would run & why
 ./tools/mw/mw codegen      --root . --task generate_bindings --force
+./tools/mw/mw codegen      --root . --task mojom_generate_base_cpp
 ./tools/mw/mw codegen-verify --root .          # outputs match recorded hashes?
 ./tools/mw/mw codegen-clean --root . --all     # outputs+state+cas+staging+logs
 

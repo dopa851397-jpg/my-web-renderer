@@ -1,8 +1,9 @@
-# CODEGEN.md — WebIDL / Code Generation: الحالة الفعلية
+# CODEGEN.md — WebIDL / Mojom / Code Generation: الحالة الفعلية
 
-> آخر تحديث: 2026-12-03 — دورة MW-2 « توليد WebIDL تحت إدارة MW ».
-> هذا يوثّق ما تم **تنفيذه وتشغيله واختباره فعليًا** في هذه الدورة، ويفصل بوضوح بين
-> Generated / Compiled / Linked / Tested / Verified.
+> آخر تحديث: 2026-12-03 — دورتا MW-2 « توليد WebIDL تحت إدارة MW » وMW-3
+> « توليد mojom تحت إدارة MW ». هذا يوثّق ما تم **تنفيذه وتشغيله واختباره
+> فعليًا** في هاتين الدورتين، ويفصل بوضوح بين Generated / Compiled / Linked /
+> Tested / Verified.
 
 ## 1. ما تم استعادته (Generated sources — Verified)
 
@@ -14,7 +15,7 @@
 |---|---|---|
 | `third_party/blink/renderer/bindings/scripts/` (bind_gen، web_idl، validator، 6 سكربتات entry) | chromium@`1de57fa1…` | مستعاد |
 | `third_party/blink/renderer/build/scripts/` (178 ملفًا: blinkbuild، json5_generator، template_expander، مولّدات make_*، 52 قالب .tmpl) | chromium@`1de57fa1…` | مستعاد |
-| `mojo/public/tools/{bindings,mojom}/` (216 ملفًا) | chromium@`1de57fa1…` | مستعاد — **لم يُشغّل بعد** |
+| `mojo/public/tools/{bindings,mojom}/` (216 ملفًا) | chromium@`1de57fa1…` | مستعاد — **يُشغَّل الآن تحت MW (MW-3، القسم 2ب)** |
 | `v8/tools/metagen/` (17 ملفًا) + `v8/tools/snapshot/compare_mksnapshot_output.py` | v8/v8@`b601a234…` (tag 15.8.62.31 = `v8_revision` في DEPS) | مستعاد — **لم يُشغّل بعد** |
 | `gpu/command_buffer/build_cmd_buffer_lib.py` | chromium@`1de57fa1…` | مستعاد — **لم يُشغّل بعد** |
 | `tools/idl_parser/` (lexer+parser+اختبارات) | chromium@`1de57fa1…` | مستعاد — **اختُبر: 30/30 ناجحة** |
@@ -75,20 +76,73 @@ tools/mw/mw codegen-clean  --root . --all
 (2,257/3,599) كان متسقًا دائمًا؛ رقم 5,859 كان يتضمن 3 ملفات متبقية من
 تشغيل تجريبي أقدم قبل أن يملك التوليد حالة/تنظيفًا — الحالة الآن مصدرها MW نفسه.
 
+## 2ب. خط أنابيب mojom — MW-3 (Tested على حقيقي)
+
+**المصدر الرسمي للاستدعاءات** (دُرس من الشجرة المثبّتة + GitHub عند
+chromium@`1de57fa1…`، مرجع فقط — لا منطق GN/Ninja نُقل):
+`mojo/public/tools/bindings/mojom.gni` (قالب `mojom()`، سطر 537) و
+`mojo/public/tools/bindings/BUILD.gn` (action ‏`precompile_cpp_templates`).
+
+**السلسلة الموصولة حاليًا**: هدف `//mojo/public/mojom/base` ‏(42 ملف
+`.mojom`، القائمة في `tools/codegen/mojom_lists/base.txt`) — 5 مولدات في
+`tools/codegen/mw_codegen_mojom.json`:
+
+| المولّد | يحاكي | المخرجات |
+|---|---|---|
+| `mojom_precompile_cpp_templates` | action ‏`precompile_cpp_templates` | ‏`cpp_templates.zip` |
+| `mojom_parse_base` | parser action ‏(`mojom_parser.py`) | 42 ملف `-module` |
+| `mojom_cpp_message_ids` | generator_cpp_message_ids action | 42 × `-shared-message-ids.h` |
+| `mojom_cpp_shared` | generator_shared action | 7 × `-shared*` لكل ملف |
+| `mojom_generate_base_cpp` | main generator action ‏(`-g c++`) | ‏`.h/.cc/-forward.h/-import-headers.h/-test-utils.h` |
+
+**7 مولدات catalog-only** ‏(`enabled=false` — تُوصف وتُدقَّق عبر `codegen-plan`
+لكن لا تُنفَّذ أبدًا، وفق قاعدة «لا يُحذف مولّد دون إثبات عدم حاجته»):
+precompile/generate لـ ‏Java وTypeScript وJS، و`generate_type_mappings.py`.
+
+**تكيفات محايدة موثقة** (تُحفظ الدلالة، ولا يُنقل منطق GN):
+1. ‏`-d ""` + مدخلات filelist نسبية لجذر المستودع ≡ إعادة مطابقة المسارات
+   التي يفعلها GN عبر `rebase_path(…, root_build_dir)` — لأن
+   `RelativePath` تحل المسارات نسبةً إلى cwd (= جذر المستودع عبر MW).
+2. ‏`stage_copy` ‏(`gen/mojo/public/mojom/base::mojo/public/mojom/base`) يعكس
+   مخرجات الـ parser إلى شجرة المولّد ≡ `root_gen_dir` المشترك في GN.
+3. ‏`--check-imports` حُذف: يستهلك `build_metadata` مولّدًا داخل GN فقط
+   (لا وجود له خارج GN)؛ فحص الاستيرادات معطّل والباقي حرفي.
+4. ‏`--typemap` لا يُمرر لهدف base: لا يملك type maps مخصصة (أُثبت بتوليد
+   ناجح بدونه؛ عند توصيل هدف يملك typemaps يُمرر كما في GN).
+
+**النتائج الفعلية** (2026-12-03، بعد دمج السجلين في `mw codegen`):
+
+| القياس | القيمة |
+|---|---|
+| أول بناء (WebIDL + mojom معًا) | ‏9 + 5 مولدات؛ ‏`gen/mojo/` = **589 ملفًا** (‏462 ‏.h + 84 ‏.cc + 42 ‏`-module` + zip) بحجم 3.3MB |
+| إعادة تشغيل مستقرة | ‏**14/14 up-to-date** في ~1s، ‏`outputs_sha256` ثابت بايتيًا عبر 3 تشغيلات متتالية |
+| Probe تعليق في `wstring.mojom` | السلسلة أُعيدت (المدخلات تغيّرت) لكن **صفر إعادة كتابة** — التعليقات لا تصل الـ AST، فكل المخرجات متطابقة بايتيًا (CAS) |
+| Probe دلالي ‏(struct جديد `MwProbeStruct`) | parse: 1 كتابة/41 متطابق؛ shared: **5 كتابة**؛ generate: **3 كتابة**؛ message-ids: 0 (wstring بلا interfaces — صحيح)؛ precompile: up-to-date |
+| Probe غير صالح (parse fail) | ‏**تلوّث اعتماديات ninja-style**: المولدات الثلاثة التالية رُفضت بـ «dependency did not build in this run» ولا up-to-date زائف |
+| revert إلى الحالة الأصلية | ‏`cache-hit` ‏للمولّد الذي عاد لمدخلاته الأصلية (استعادة من CAS دون تشغيل) |
+| اختبارات الوحدة | ‏**265/265** ‏(incl. ‏`TestCodegenStagedInputs`: ‏stage_copy/scan_exclude/catalog/تلوّث/كاش) |
+
+**حدود صادقة**: التوليد لكل هدف base كامل (لا حبيبات per-mojom بعد — أي
+تغيير في أي `.mojom` يعيد تشغيل مولّدات base الأربعة، لكن CAS يمنع أي إعادة
+كتابة بايتية)؛ أهداف mojom الأخرى (‏1,158 ملفًا خارج base) لم تُوصَل بعد —
+تُضاف عند الحاجة الفعلية لمخرجاتها في ترجمة Blink ‏(MW-3b).
+
 ## 3. التصنيف الصارح للحالة
 
-| الحالة | WebIDL bindings |
-|---|---|
-| **Generated** | ✅ 5,856 ملف C++ مولّد فعليًا من 2,235 IDL (قابل لإعادة إنتاج؛ العدد مُتحقق من حالة MW) |
-| **Generated — Incremental** | ✅ تحت إدارة MW ‏(MW-2): تخطٍ up-to-date ‏0.74s، استعادة cache ‏1.1s، إعادة كتابة فقط المتغير بايتيًا (5,855/5,856 لم تُمس) |
-| **Tested (أدوات)** | ✅ idl_parser ‏30/30؛ validate «No new error»؛ ‏MW ‏219/219 فحص وحدة (incl. كاش/تدريجي/عزل المخرجات) |
-| **Compiled** | ❌ لم يُترجم أي ملف مولّد بعد — محرك الترجمة/الربط C++ داخل MW ‏(MW-4) هو المهمة التالية |
-| **Linked** | ❌ لم يُربط شيء |
-| **Verified (تشغيلي)** | ❌ لا يمكن التحقق التشغيلي قبل البناء والربط |
+| الحالة | WebIDL bindings | mojom (base) |
+|---|---|---|
+| **Generated** | ✅ 5,856 ملف C++ مولّد فعليًا من 2,235 IDL (قابل لإعادة إنتاج؛ العدد مُتحقق من حالة MW) | ✅ 589 ملفًا في `gen/mojo/` (462 ‏.h + 84 ‏.cc + 42 ‏`-module` + templates zip) |
+| **Generated — Incremental** | ✅ تحت إدارة MW ‏(MW-2): تخطٍ up-to-date ‏0.74s، استعادة cache ‏1.1s، إعادة كتابة فقط المتغير بايتيًا (5,855/5,856 لم تُمس) | ✅ تحت إدارة MW ‏(MW-3): probe دلالي ⇒ 9 إعادة كتابة من 589 (wstring فقط)؛ revert ⇒ cache-hit؛ comment-probe ⇒ صفر إعادة كتابة |
+| **Tested (أدوات)** | ✅ idl_parser ‏30/30؛ validate «No new error»؛ ‏MW ‏265/265 فحص وحدة (incl. كاش/تدريجي/عزل المخرجات/stage_copy/catalog) | ✅ نفس مجموعة الفحوص + تشغيل حقيقي على 42 mojom مع تلوث اعتماديات مُثبت |
+| **Compiled** | ❌ لم يُترجم أي ملف مولّد بعد — محرك الترجمة/الربط C++ داخل MW ‏(MW-4) هو المهمة التالية | ❌ نفسه الوضع |
+| **Linked** | ❌ لم يُربط شيء | ❌ |
+| **Verified (تشغيلي)** | ❌ لا يمكن التحقق التشغيلي قبل البناء والربط | ❌ |
 
 ## 4. حدود معروفة (Known limitations)
 
-1. **مولّدات mojom/metagen/cmd_buffer مستعادة لكنها غير مدموجة في الخط بعد** — تحتاج تنسيقات استدعاء GN الخاصة بها (توثيق لاحق عند دمجها في MW).
+1. **مولّدات metagen/cmd_buffer مستعادة لكنها غير مدموجة في الخط بعد** — أما
+   mojom فقد دُمج جزئيًا في MW-3 (هدف `base` فقط؛ بقية الأهداف تُضاف عند
+   الحاجة، انظر القسم 2ب وحدوده).
 2. `check_generated_file_list.py` و`generate_event_interface_names.py` لم تُشغَّلا بعد.
 3. `extensions_webview` غير مضمّن (منصة WebView محذوفة عمدًا).
 4. `--format_generated_files` معطّل (يتطلب clang-format) — الملفات مولّدة بتنسيق المولد الافتراضي.

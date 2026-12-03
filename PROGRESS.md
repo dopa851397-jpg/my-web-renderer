@@ -161,3 +161,66 @@
 2. **MW-4**: backend ترجمة C++ داخل MW (اكتشاف المكنّات، response files،
    ‏.d dependency tracking، object cache، مكتبات ثابتة، ربط) — البدء بهدف
    C++ مستقل صغير وإنتاج مكتبة/تنفيذي حقيقي والتحقق منه.
+
+## دورة 2026-12-03 (4) — MW-3: توليد mojom تحت إدارة MW (v0.3.0) — منجز
+
+### ما تم (Implemented / Generated / Tested / Verified)
+
+**دراسة upstream (قراءة فقط، خارج الشجرة):** سُحبت `mojom.gni` (81KB) و
+`mojo/public/tools/bindings/BUILD.gn` ‏(عبر GitHub contents API عند
+chromium@`1de57fa1…`؛ ‏`bindings/BUILD.gn` و`mojo/public/mojom/BUILD.gn`
+غير موجودين في `chromium/chromium` — 404، المصدر الرسمي هو `mojom.gni`)،
+وأُجريت سلسلة mojom الثلاثية يدويًا على كل ملفات `mojo/public/mojom/base`
+الأربعين+واحد: ‏`precompile -g c++` → `cpp_templates.zip`، ثم
+`mojom_parser.py` → 42 `-module`، ثم `generate -g c++` → المخرجات كاملة.
+
+**المحرك (codegen.{h,cpp}) — قدرات جديدة مُختبرة:**
+1. ‏`stage_copy`: إدخال يُنسخ من مسار في المستودع (أو مجلد `gen/` مولَّد
+   سابقًا) إلى شجرة staging قبل التنفيذ — بديل محايد لدلالة `root_gen_dir`
+   المشترك في GN (مخرجات الـ parser تغذي المولّدات). يُختم بالمحتوى كمدخل.
+2. ‏`scan_exclude`: استبعاد مخرجات بلاحقة معينة من enumeration ‏(ملفات
+   `-module` لا تُنشر من المولّدات).
+3. ‏مولّدات **catalog-only** ‏(`enabled=false`): تُوصف وتظهر في `codegen-plan`
+   بقرار `catalog` — لا تُنفَّذ أبدًا؛ أي مولّد موصول يعتمد عليها = خطأ تحميل.
+4. دمج سجلات codegen متعددة: `mw codegen*` يحمّل `mw_codegen.json` +
+   `mw_codegen_mojom.json` معًا (‏`--registry` قابل للتكرار للتجاوز)، مع
+   تحقق تقاطعي (أسماء فريدة، ترتيب، الاعتماديات).
+5. ‏`tool_dirs` في ختم المدخلات (توجيهات الأدوات كـ mojom/jinja2) — ختم
+   محتوى-عنواني مع memoization.
+
+**السجل (tools/codegen/mw_codegen_mojom.json):** سلسلة
+`//mojo/public/mojom/base` موصولة (5 مولدات تحاكي استدعاءات `mojom.gni`
+حرفيًا مع تكيفات محايدة موثقة في وصف السجل نفسه) + 7 مولدات catalog ‏(Java/
+TS/JS precompile+generate، type_mappings) — لا حذف بلا إثبات.
+
+**التشغيل الحقيقي (Verified):**
+- ‏أول بناء مدمج: ‏14 مولّدًا، ‏`gen/mojo/` = 589 ملفًا (3.3MB)؛ إعادة تشغيل:
+  14/14 up-to-date ‏~1s؛ ‏`outputs_sha256` ثابت عبر 3 تشغيلات.
+- Probe تعليقات → السلسلة تعيد التشغيل لكن **صفر إعادة كتابة** (التعليقات
+  لا تصل AST — CAS يمنع أي كتابة).
+- Probe دلالي (struct جديد) → 9 إعادة كتابة فقط من 589 (ملفات wstring)؛
+  message-ids كتب 0 (لا interfaces) — صحيح دلاليًا.
+- Probe نحو غير صالح → parse فشل ⇒ **تلوث الاعتماديات**: ‏3 مولدات تالية
+  رُفضت «dependency did not build» (نفس دلالة ninja).
+- revert → `cache-hit` استعادة من CAS دون تشغيل سكربتات.
+- ‏`make test`: **265/265** (‏+46 فحصًا جديدًا: ‏`TestCodegenStagedInputs`).
+- ‏`codegen-verify`: 0 مشكلات مع المخرجات الجديدة كلها.
+
+### حدود هذا التسليم (بصدق)
+- الحبيبات لكل هدف base (أي تغيير في أي `.mojom` من الـ42 يعيد تشغيل
+  المولدات الأربعة — لكن CAS يمنع إعادة الكتابة بايتيًا). تقسيم per-mojom
+  ممكن لاحقًا بقوائم مولّدة ديناميكيًا.
+- أهداف mojom الأخرى (1,158 ملفًا خارج base) لم تُوصَل — تُضاف عند حاجة
+  ترجمة Blink الفعلية لمخرجاتها (MW-3b).
+- ‏`--check-imports` معطّل (يستهلك build_metadata من GN فقط)؛ ‏`--scrambled_
+  message_id_salt` و`--for_blink` و`--generate_message_ids` لهدف base كما
+  في GN (message-ids مفعّل، التشفير بلا salt افتراضي).
+- مشغّل العمليات POSIX فقط؛ Windows مع MW-4.
+
+### المهمة التالية (حسب ترتيب الاعتماديات)
+1. **MW-4**: backend ترجمة C++ داخل MW — البدء بهدف C++ مستقل صغير
+   (ترجمة + ربط حقيقيان والتحقق من المكتبة/التنفيذ)، ‏response files،
+   ‏.d dependency tracking، object cache. ثم أهداف صغيرة من الشجرة
+   (‏`mojo/public/cpp` وbase أولًا — يستهلك مخرجات MW-3 مباشرة).
+2. كشف سكربتات upstream التي تطبع أخطاء وتخرج 0 (قيد MW-2 المؤجل: لا
+   ترقيع لسكربتات upstream — كشف من جهة MW عبر فحص السجلات/المخرجات).
