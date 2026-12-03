@@ -710,3 +710,126 @@ file-utils، llvm-libc لـ ieee754، absl لـ bounded-page-allocator — مر�
    + `gen/metagen`) ثم mksnapshot ثم embedded blob ثم isolate probe حقيقي —
    بترتيب الاعتماديات، وكل خطوة بـ MW وحده.
 2. فحص نتيجة CI لمسار Windows (يحتاج auth) والتكرار من الأدلة.
+
+## دورة 2026-12-03 (12) — MW-9: جذر مسار Windows + مخ Process الخاص بـ Windows + تهيئة واحدة لكل المستهلِكات + تدقيق عقود mojom + اختبار دخان TU المحرك — مُنفَّذة + مُتحقَّق منها
+
+### ما تم (Root-caused / Implemented / Audited / Verified)
+
+**1. جذر فشل Windows (مُشخَّص بالكامل من قناة التعليقات التوضيحية):**
+- سجل التمهيد الكامل فُكّ ترميزه من قاعدة `gh api .../check-runs/<id>/annotations`
+  (سجل المهام نفسه غير قابل للوصول من Sandbox): ‏`include\thread(79): error C2039:
+  '_beginthreadex'` عند ترجمة `src/compile.cpp` ‏(خيط `std::vector<std::thread>`).
+- التحقق من مصدر STL نفسه ‏(microsoft/STL ‏`stl/inc/thread`): السطر 10‏
+  `#include <process.h>` والسطر 79 يستدعي `_beginthreadex` — و`build_msvc.cmd`
+  يمرر `/Isrc`، وMSVC يبحث في مسارات `/I` **قبل** مسار النظام: أي أن
+  `src/process.h` الخاص بـ MW كان يظلّل `<process.h>` الخاص بـ‏
+  ‏لـ CRT. موجود منذ خيط MW-8 — ولهذا لم يخن Windows أبدًا.
+- الإصلاح:‏ `git mv` إلى `src/platform_process.h` ‏(الحارس + 4 مستورِدين؛
+  الترويسة توثق سبب منع الاسم القديم) — ‏commit ‏`36caefcd9`.
+- **الدليل:**‏ run ‏`47193311479`: خطوة «Bootstrap mw.exe + mw_test.exe with
+  MSVC» **ناجحة** + ‏70/70 اختبارًا المحمول **ناجحة** على windows-latest.
+  كما أُصلح قصور `bootstrap_exit=` الفارغ: النجاح يُقرَّر الآن بوجود
+  المخرجات (if أحادي السطر فقط — درس MW-8).
+
+**2. مخ Process الخاص بـ Windows ‏(CreateProcessW) ‏— commit ‏`426a1b269`:**
+- بعد نجاح التمهيد سقطت الخطوة التالية («Build Windows V8 targets») لأن
+  `RunProcess` كان لا يزال دعامة `kNotImplemented` — وهذا هو سبب أن مسار
+  MW على Windows لم يبنِ أي هدف من قبل.
+- التنفيذ يعكس دلالات مسار POSIX: أنبوب واحد يدمج stdout+stderr ‏
+  (‏compile.cpp يحلل ملاحظات `/showIncludes` من `output` لبناء `.d`)،
+  خيط قارئ لتفريغ حجب مع حل انتظار نبضي 20ms بمهلة رتيبة،
+  `TerminateProcess` + كائن مهمة `KILL_ON_JOB_CLOSE`، إغلاق مقبض المهمة
+  **قبل join (ليضمن EOF ولا يعلق Join مع أحفاد)، بيئة موروثة + تجاوزات
+  غير حساسة لحالة الأحرف بنهاية مزدوجة NUL، واقتباس argv وفق قواعد
+  CommandLineToArgvW.
+- خللان التقطتهما المراجعة قبل commit: ‏`lpEnvironment` كان `nullptr`
+  حرفيًا‏(التجاوزات تُهمل بصمت)، وترتيب إغلاق المهمة/القارئ.
+- لا يمكن تجميع هذا الفرع محليًا (لا MSVC في الـ Sandbox) — القاعدة
+  المعتمدة: CI هو دليل MSVC، والخطوة التالية ستقيسه عبر قناة التعليقات.
+
+**3. توسيع قناة أدلة CI ‏— commit ‏`ab2a3c420`:**
+- خطوة بناء أهداف V8 على Windows تحفظ السجل في `v8_build_log.txt` وتطبعه،
+  والنجاح يُقرَّر بوجود مخرجات (‏demo app/lib ‏+ probe.exe‏ — مع ملاحظة أن
+  المكتبات الساكنة على MSVC تُسمّى `lib<prefix>.lib`).
+- خطوة التشخيص صارت تعمل عند **أي** فشل وتفضّل سجل بناء V8، والسجلات
+  الضخمة ترسل الرأس (قطعة) + الذيل (5 قطع) — أخطاء المترجم في الذيل —
+  ضمن سقف 10 تعليقات لكل خطوة المقاس.
+
+**4. تهيئة واحدة لكل المستهلِكات (جذران متتاليان):**
+- **جذر أول ‏(torque):** شروط `@if(...)` في ملفات `.tq` تُقيَّم ضد
+  `BuildFlags` **المضمَّنة في ثنائي torque وقت ترجمته**
+  ‏(`v8/src/torque/torque-parser.cc:39-95`) — لا وسيط وقت تشغيل.
+  جدول مقارنة راية-براية ضد وسوم المحرك الـ53 ‏(`v8_engine_config.json`)
+  أعطى ثلاثة تعارضات بالضبط:‏ `V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA`
+  (المحرك:صح، torque:خطأ — أضِف)، `V8_ENABLE_UNDEFINED_DOUBLE` (نفس الشيء
+  — أضِف)، `V8_INTL_SUPPORT` (المحرك:خطأ وفق الانحراف المسجّل i18n=false،
+  torque:صح — أزِل). الدليل الحي:‏ `maglev-graph-builder.h:927` فشل في
+  البحث عن `Builtin::kGetContinuationPreservedEmbedderData` لأن
+  `promise-misc.tq:462` يبوّبها بـ `@if`. ‏commit ‏`480701631`.
+- **جذر ثانٍ (metagen):** الإصلاح كشف فشل فحص التخطيط ‏(exit 250):
+  «Microtask:‏ .tq declares 1 field(s), C++ 0» — لأن
+  `tools/mw/metagen_compile_commands.json` كان لا يزال بمجموعة الوسوم
+  التسعة القديمة، فاستُخرجت تخطيطات C++ بتهيئة مختلفة عن `.tq`.
+  أُعيد توليد أمر الحصاد من `v8_engine_config.json` ‏(نفس 53 وسامًا و11
+  تضمينًا) — ‏commit ‏`932719e22`. الآن metagen ‏(تخطيطات C++) وtorque
+  (‏`@if` + فحص التخطيط) وTUs المحرك كلها تُحلّ من **تهيئة واحدة**.
+- **التحقق:**‏ `run_metagen` + `run_torque` أعيد تشغيلهما أخضران؛
+  `layouts.json` يحتوي الآن `Microtask.continuation_preserved_embedder_data_`
+  (إزاحة 4، حجم 8 — مطابق لـ Torque؛ 379 صنفًا)؛ البناء الدافئ يعيد
+  تشغيل **صفر** أهداف (الاضطراب السابق «يُعاد تشغيله كل بناء» كان هذا
+  الـ action يفشل ويُعاد). ‏الملف المولّد builtin-definitions.h بقي عضوين جديدين،
+  والفرق المُطبَّع مقابل النسخة المخزونة `src/gen/intl-wasm` يُظهر فقط
+  مدخلات `JSToWasmInterpreter*` التي تفوق عليها مولّدنا (النسخة المخزونة
+  أقدم من `.tq` الحالية).
+
+**5. تدقيق أرضية عقود mojom ‏(546) ‏— إعادة قياس لا خفض صامت — commit ‏`a4ae6baa1`:**
+- السبب الجذري: ‏546 = 78 mojom × 7 (حساب مولّد shared على الشجرة الكاملة قبل
+  الاقتطاع) — نُسِخ إلى العقود الثلاثة. الشجرة المقطوعة فيها 42 ‏.mojom
+  فقط تحت `mojo/public/mojom/base` (معدودة على القرص).
+- القياس الطازج (بعد إعادة تجسيد الاعتماديات التي يتيّمها `rm -rf gen`)
+  يطابق ملاحظات كل مولّد حرفيًا:‏ message_ids ‏42 = 42×1‏، shared ‏294 =
+  42×7‏، base_cpp ‏210 = 42×5. العقود تحمل الأرضيات المقاسة + ملاحظة
+  تدقيق (تاريخ/طريقة/حساب)، وبنود «do not edit» و`min_bytes` أُعيد
+  إنفاذها **حيًا**: 546 ربطًا بحامل الختم في 100% من المخرجات.
+  `codegen-verify`:‏ ok=True، صفر مشاكل، 589 ملفًا تحت `gen/mojo`.
+- إثبات إضافي لأداء آلية عقود MW-6d: تشغيلات exit-0 بعدد مخرجات خاطئ
+  **رُفضت** قبل CAS/الحالة («produced 294 output(s); contract requires
+  >= 546») ولم يمس شيء `gen/`.
+
+**6. اختبار دخان TU المحرك تحت zig/clang — 11/11:**
+- **قيد بيئة مسجّل:** GCC 12.2 في الـ Sandbox **لا يستطيع** تجميع TUs
+  الثقيلة لهذا التثبيت من V8: ‏`flags.h:47` (‏`= default` مقارنة
+  `Flags<..., std::atomic<uint8_t>>` من `isolate-data.h:331`) يستدعي
+  تحويلًا constexpr غير constexpr في libstdc++ 12 (أُصلح في 13)، وكذلك
+  `v8-wasm.h:67` (‏`unique_ptr::get`) و`instance-type-inl.h:236`،بالإضافة إلى
+  «changes meaning of HeapGrowingMode» ‏(تشخيص خاص بـ GCC في `heap.h:281`).
+  لذلك لا يمكن تخفيض وسوم المحرك لتفاديها — التثبيت يتطلب مكتبة
+  قياسية أحدث، وهذا قيد أداة لا خطأ في الاستخراج.
+- **المسار:** ‏`pip install ziglang==0.17.1` ‏(PyPI — المضيف المسموح) =
+  clang من جيل 18 + libc++ 22.1.8 ‏(‏`std::atomic_ref` يعمل). V8 محرك
+  Chromium ‏→ libc++ مسار مُثبت علويًا.
+- **النتيجة:** 11/11 TU ثقيلًا تحت التهيئة الكاملة (53 وسامًا +
+  المخرجات المولدة): contexts، interpreter، sandbox، objects، cpp-heap،
+  wasm-engine، macro-assembler-x64، **maglev-graph-builder** (كائن 53MB —
+  بعد إصلاح torque)، mark-compact (27MB)، isolate، module-compiler.
+  صفر إخفاقات. ملاحظتان أداتيتان: يلزم `TMPDIR=/tmp` (خلل rename في
+  ذاكرة zig) و`-c -o` صريح (مسار ذاكرة `-fsyntax-only` معطوب).
+- هذا **ليس** بعد موصولة بـ MW: خط MW على Linux ما زال يبني المجموعة
+  البدئية (6 TUs) بـ GCC — ربط أداة zig بـ MW (ملف غلاف `MW_CXX`)
+  هو الخطوة التالية الطبيعية.
+
+### ما تم التحقق منه (أرقام)
+- محليًا: بناء كامل `mw_build.json` ‏rc=0 ‏(17 هدفًا)، دافئ = صفر تشغيل،
+  اختبارات MW ‏605/605، دخان zig ‏11/11، ‏`codegen-verify` نظيف.
+- CI ‏run ‏`47193311479` ‏(on ‏`426a1b269`): Linux ✓، Windows: التمهيد ✓ +
+  70/70 ✓، خطوة بناء V8 = الفشل التالي (بلا قناة سجل بعد — أُضيفت في
+  `ab2a3c420` وتُقاس في الـ run التالي).
+- سلسلة الـ commits: ‏`36caefcd9` → `c8332c8d2` → `426a1b269` → `480701631` →
+  `a4ae6baa1` → `ab2a3c420` → `932719e22`.
+
+### المهمة التالية (حسب ترتيب الاعتماديات)
+1. run CI التالي: دليل خطوة «Build Windows V8 targets» عبر قناة التعليقات
+   الجديدة (أول قياس حقيقي لمخ Process على MSVC) والتكرار من الأدلة.
+2. ربط مسار zig بـ MW ‏(غلاف `MW_CXX` ‏= `python3 -m ziglang c++`) وبناء
+   `v8_base` الكامل ‏(564 مصدرًا من `v8_engine_config.json`) تحت MW وحده.
+3. سلسلة mksnapshot ‏(المولّد الثالث — ما زال ahead) ثم الـ embedded blob.
