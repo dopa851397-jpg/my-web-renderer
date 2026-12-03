@@ -46,18 +46,20 @@ jobs:
 
       - name: Diagnostics on bootstrap failure (cl location/banner, single-TU compile)
         if: failure() && steps.bootstrap.outcome == 'failure'
-        shell: cmd
+        shell: pwsh
         run: |
-          echo ::error::DIAG where cl.exe>> diag.txt
-          where cl.exe >> diag.txt 2>&1
-          echo ::error::DIAG cl bare banner>> diag.txt
-          cl.exe >> diag.txt 2>&1
-          echo ::error::DIAG single-TU compile>> diag.txt
-          cl /nologo /std:c++17 /EHsc /O2 /W3 /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /Itools\mw\src /Fotools\mw\obj\ tools\mw\dbg1.cpp >> diag.txt 2>&1
-          echo ::error::DIAG compile_exit=%ERRORLEVEL%>> diag.txt
-          echo ::error::DIAG bootstrap log>> diag.txt
-          type tools\mw\mw_build_log.txt >> diag.txt 2>&1
-          echo ::error::DIAG bootstrap log ends>> diag.txt
+          "DIAG where cl.exe" | ForEach-Object { "::error::$_" }
+          (cmd /c "where cl.exe 2>&1") -join "`n" | ForEach-Object { "::error::$_" }
+          "DIAG cl bare banner (first 5 lines)" | ForEach-Object { "::error::$_" }
+          ((cmd /c "cl.exe 2>&1") | Select-Object -First 5) -join "`n" | ForEach-Object { "::error::$_" }
+          "DIAG single-TU compile" | ForEach-Object { "::error::$_" }
+          $c = (cmd /c "cl /nologo /std:c++17 /EHsc /O2 /W3 /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /Itools\mw\src /Fotools\mw\obj\ tools\mw\dbg1.cpp 2>&1")
+          ($c | Select-Object -First 10) -join "`n" | ForEach-Object { "::error::$_" }
+          "DIAG compile_exit=$LASTEXITCODE" | ForEach-Object { "::error::$_" }
+          "DIAG bootstrap log (tools\mw\mw_build_log.txt)" | ForEach-Object { "::error::$_" }
+          if (Test-Path tools\mw\mw_build_log.txt) {
+            ((Get-Content tools\mw\mw_build_log.txt) | Select-Object -First 10) -join "`n" | ForEach-Object { "::error::$_" }
+          } else { "DIAG bootstrap log missing" | ForEach-Object { "::error::$_" } }
 
       - name: Upload MSVC failure logs
         if: always()
