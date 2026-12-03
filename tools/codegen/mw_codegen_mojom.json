@@ -198,12 +198,12 @@
       "timeout_sec": 600,
       "notes": "Upstream generator_cpp_message_ids action: per-mojom <base>-shared-message-ids.h. Upstream args order: common_generator_args + --filelist + --generate_non_variant_code --generate_message_ids -g c++; MW uses separate argv entries for --filelist (argparse-equivalent).",
       "contract": {
-        "min_files": 546,
+        "min_files": 42,
         "min_bytes": 200,
         "contains": [
           "do not edit"
         ],
-        "notes": "546/546 audited bindings carry the generator's 'do not edit' banner (exact case); smallest audited 251 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+        "notes": "MW-9 audit 2026-12-03 (re-measured, fresh run): --generate_message_ids emits exactly one <base>-shared-message-ids.h per filelist entry; tools/codegen/mojom_lists/base.txt has 42 entries -> 42/42. The old 546 floor (= 78 mojoms x 7 shared-template files) was the SHARED generator's arithmetic copied onto this one; it predates the pruned mojo/public/mojom tree (base/ only). Banner + min_bytes re-enforced live by this contract on every run."
       }
     },
     {
@@ -268,12 +268,12 @@
       "timeout_sec": 600,
       "notes": "Upstream generator_shared action: per-mojom -data-view.h, -features.h, -params-data.h, -send-validation.h, -shared-internal.h, -shared.cc, -shared.h.",
       "contract": {
-        "min_files": 546,
+        "min_files": 294,
         "min_bytes": 200,
         "contains": [
           "do not edit"
         ],
-        "notes": "546/546 audited bindings carry the 'do not edit' banner; smallest audited 251 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+        "notes": "MW-9 audit 2026-12-03 (re-measured, fresh run): the generator's own notes list 7 outputs per mojom (-data-view.h, -features.h, -params-data.h, -send-validation.h, -shared-internal.h, -shared.cc, -shared.h); 42 filelist entries x 7 = 294/294. The old 546 floor assumed 78 mojoms (the pre-pruned full mojo/public/mojom tree); only mojo/public/mojom/base survives in this tree (42 .mojom, counted on disk). Banner + min_bytes re-enforced live by this contract on every run."
       }
     },
     {
@@ -337,12 +337,12 @@
       "timeout_sec": 600,
       "notes": "Upstream main generator action (-g c++): per-mojom <base>.h, <base>.cc, <base>-forward.h, <base>-import-headers.h, <base>-test-utils.h. Upstream also passes --typemap when the target has type mappings; base has none (verified: generation succeeds without it).",
       "contract": {
-        "min_files": 546,
+        "min_files": 210,
         "min_bytes": 200,
         "contains": [
           "do not edit"
         ],
-        "notes": "546/546 audited bindings carry the 'do not edit' banner; smallest audited 251 B. MW-6d audit 2026-12-03 (floors ~<50% of audited sizes; markers verified against 100% of recorded outputs)"
+        "notes": "MW-9 audit 2026-12-03 (re-measured, fresh run): the generator's own notes list 5 outputs per mojom (<base>.h, <base>.cc, <base>-forward.h, <base>-import-headers.h, <base>-test-utils.h); 42 filelist entries x 5 = 210/210. The old 546 floor assumed 78 mojoms (pre-pruned tree; 42 remain, counted on disk). Banner + min_bytes re-enforced live by this contract on every run."
       }
     },
     {
