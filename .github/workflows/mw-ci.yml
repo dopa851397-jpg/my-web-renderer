@@ -111,10 +111,21 @@ jobs:
           echo ---- PROBE COMPILE ---- >> mw_probe_log.txt
           cl /nologo /c /std:c++20 /Zc:__cplusplus mwp_probe.cc >> mw_probe_log.txt 2>&1
           echo PROBE_CL_RC=%ERRORLEVEL% >> mw_probe_log.txt
-          rem MW-9 provenance: hash the abseil guard headers AS COMPILED.
+          rem MW-9 provenance: hash the abseil guard headers AS COMPILED,
+          rem plus the two files whose guard edits are in question, plus a
+          findstr for the MW-9 markers (checkout staleness detector).
           echo ---- HEADER HASHES ---- >> mw_probe_log.txt
-          certutil -hashfile third_party\abseil-cpp\absl\base\optimization.h SHA256 >> mw_probe_log.txt
-          certutil -hashfile third_party\abseil-cpp\absl\base\dynamic_annotations.h SHA256 >> mw_probe_log.txt
+          for %%F in (
+            third_party\abseil-cpp\absl\base\optimization.h
+            third_party\abseil-cpp\absl\base\dynamic_annotations.h
+            third_party\abseil-cpp\absl\base\attributes.h
+            third_party\abseil-cpp\absl\base\config.h
+            third_party\abseil-cpp\absl\synchronization\mutex.cc
+            third_party\abseil-cpp\absl\synchronization\mutex.h
+          ) do certutil -hashfile %%F SHA256 >> mw_probe_log.txt
+          echo ---- MW9 MARKERS ---- >> mw_probe_log.txt
+          findstr /n "MW-9" third_party\abseil-cpp\absl\base\attributes.h >> mw_probe_log.txt
+          findstr /n "MW-9" third_party\abseil-cpp\absl\synchronization\mutex.cc >> mw_probe_log.txt
           type mw_probe_log.txt
           rem MW-9: same ERRORLEVEL lesson as the bootstrap step - success is
           rem decided by artifact existence, single-line ifs only. The log
