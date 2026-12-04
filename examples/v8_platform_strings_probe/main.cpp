@@ -127,6 +127,13 @@ int main() {
     Check(!ticks.IsNull(), "TimeTicks::Now is not null");
 
     if (v8::base::ThreadTicks::IsSupported()) {
+      // MW-9: Windows needs TSC calibration before the first reading -
+      // TSCTicksPerSecond() measures __rdtsc() against QPC over >=50ms and
+      // returns 0 on its FIRST call, so GetForThread() would hand back null
+      // ticks. V8 exposes WaitUntilInitialized() for exactly this (no-op on
+      // POSIX, where clock_gettime(CLOCK_THREAD_CPUTIME_ID) needs no
+      // calibration).
+      v8::base::ThreadTicks::WaitUntilInitialized();
       v8::base::ThreadTicks tt = v8::base::ThreadTicks::Now();
       Check(!tt.IsNull(), "ThreadTicks::Now (platform/time.cc + clock_gettime)");
     } else {
