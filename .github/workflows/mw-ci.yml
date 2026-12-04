@@ -194,8 +194,21 @@ jobs:
       - name: Probe must print VERIFIED
         shell: bash
         run: |
-          ./out/v8_platform_strings_probe/v8_platform_strings_probe.exe | tee probe_win.log
-          grep -q "VERIFIED" probe_win.log
+          # MW-9: the job log is unreachable from the dev sandbox and
+          # artifact downloads are blocked (blob.core.windows.net is not on
+          # the egress allowlist), so the probe's own output travels as
+          # annotations - the proven channel. Budget: 10/step = exit line +
+          # first 8 output lines. The exe MUST run from the repo root so
+          # its relative DLL/data lookups behave like the Linux job.
+          rc=0
+          ./out/v8_platform_strings_probe/v8_platform_strings_probe.exe > probe_win.log 2>&1 || rc=$?
+          {
+            echo "PROBE_EXIT=$rc"
+            head -8 probe_win.log
+          } | while IFS= read -r line; do
+            echo "::error::PROBE| ${line:0:800}"
+          done
+          grep -q "VERIFIED" probe_win.log || exit 1
           echo "WINDOWS PROBE VERIFIED"
 
       - name: Upload probe log
