@@ -81,12 +81,27 @@ jobs:
       - name: Build Windows V8 targets (mw_build_windows.json)
         shell: cmd
         run: |
-          rem MW-9 provenance: hash the abseil guard header AS COMPILED so a
-          future byte-identical-log mystery (runs 47317600392..47319269988)
-          can never recur - if the hash differs from the pinned value below,
-          the checkout or the include path is stale.
+          rem MW-9 provenance: hash the abseil guard headers AS COMPILED.
           certutil -hashfile third_party\abseil-cpp\absl\base\optimization.h SHA256
-          type third_party\abseil-cpp\absl\base\optimization.h | findstr /n "MW-9 marker"
+          certutil -hashfile third_party\abseil-cpp\absl\base\dynamic_annotations.h SHA256
+          rem MW-9 probe: dump the macro-expansion truth of the exact flags the
+          manifest uses, so the next identical cascade names its own cause.
+          echo #include <cstdio> > mwp_probe.cc
+          echo #ifdef _MSC_VER >> mwp_probe.cc
+          echo #error PROBE_MSC_VER_IS_SET >> mwp_probe.cc
+          echo #endif >> mwp_probe.cc
+          echo #ifdef __clang__ >> mwp_probe.cc
+          echo #error PROBE_CLANG_IS_SET >> mwp_probe.cc
+          echo #endif >> mwp_probe.cc
+          echo #ifdef __GNUC__ >> mwp_probe.cc
+          echo #error PROBE_GNUC_IS_SET >> mwp_probe.cc
+          echo #endif >> mwp_probe.cc
+          type mwp_probe.cc
+          cl /nologo /c /std:c++20 /Zc:__cplusplus mwp_probe.cc
+          echo PROBE_RC=%ERRORLEVEL%
+          rem MW-9: same ERRORLEVEL lesson as the bootstrap step - success is
+          rem decided by artifact existence, single-line ifs only. The log
+          rem also feeds the diagnostics step (annotation channel).
           tools\mw\mw.exe build --manifest mw_build_windows.json > v8_build_log.txt 2>&1
           type v8_build_log.txt
           rem MW-9: same ERRORLEVEL lesson as the bootstrap step - success is
