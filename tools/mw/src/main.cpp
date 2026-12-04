@@ -748,6 +748,13 @@ int CmdBuild(int argc, char** argv, bool plan_only) {
   rootj["manifest"] = mw::Json::String(manifest);
   rootj["state_path"] = mw::Json::String(report.state_path);
   rootj["toolchain"] = mw::Json::String(report.toolchain.identity());
+  // MW-9: a toolchain-discovery abort used to be invisible - the report was
+  // a bare skeleton (toolchain "||", empty plan/results) with no error text
+  // (CI run 47313066287). Echo it to stderr and serialize it.
+  if (!report.toolchain_error.empty()) {
+    std::cerr << "error: " << report.toolchain_error << "\n";
+    rootj["toolchain_error"] = mw::Json::String(report.toolchain_error);
+  }
   rootj["plan"] = mw::Json::Array(planj);
   rootj["results"] = mw::Json::Array(results);
   int rc = WriteOut(mw::Json::Object(rootj).Dump(2), out);

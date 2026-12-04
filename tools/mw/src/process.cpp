@@ -194,8 +194,18 @@ ProcessResult RunProcess(const std::vector<std::string>& argv,
   }
 
   // stdin: the NUL device (the child must never block reading the console).
-  HANDLE nul_in = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                              nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+  // It MUST be inheritable: with STARTF_USESTDHANDLES a non-inheritable
+  // handle reaches the child as an invalid value. Defensive hardening -
+  // run 47313066287 showed every cl.exe probe failing on windows-latest
+  // (empty toolchain, no error text); the toolchain_error diagnostics
+  // landing in the same commit will name the true cause either way.
+  SECURITY_ATTRIBUTES nul_sa;
+  nul_sa.nLength = sizeof(nul_sa);
+  nul_sa.lpSecurityDescriptor = nullptr;
+  nul_sa.bInheritHandle = TRUE;
+  HANDLE nul_in = CreateFileW(L"NUL", GENERIC_READ,
+                              FILE_SHARE_READ | FILE_SHARE_WRITE, &nul_sa,
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
   if (nul_in == INVALID_HANDLE_VALUE) nul_in = nullptr;
 
   STARTUPINFOW si;

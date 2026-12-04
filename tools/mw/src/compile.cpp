@@ -158,6 +158,7 @@ bool DiscoverToolchain(std::string* err, Toolchain* out) {
   err->clear();
   const char* override_cxx = std::getenv("MW_CXX");
   const char* override_ar = std::getenv("MW_AR");
+  std::string msvc_probe_fail;  // filled under _WIN32; read below the #endif
 
 #ifdef _WIN32
   // MSVC first on Windows: cl.exe is on PATH only inside a Developer
@@ -177,6 +178,16 @@ bool DiscoverToolchain(std::string* err, Toolchain* out) {
       out->version = v.empty() ? std::string("msvc") : v;
       return true;
     }
+    // MW-9: name the failure instead of discarding it - run 47313066287
+    // left only an empty toolchain field in the CI report.
+    if (!pr.error.empty())
+      msvc_probe_fail = "cl.exe probe: " + pr.error;
+    else if (pr.timed_out)
+      msvc_probe_fail = "cl.exe probe timed out (60s)";
+    else if (!pr.started)
+      msvc_probe_fail = "cl.exe probe did not start";
+    else
+      msvc_probe_fail = "cl.exe probe exited nonzero with empty output";
   }
 #endif
   // Host compilers: clang++ preferred, then g++, then c++. $MW_CXX overrides.
@@ -194,6 +205,7 @@ bool DiscoverToolchain(std::string* err, Toolchain* out) {
     return true;
   }
   *err = "no C++ compiler found (tried $MW_CXX, clang++, g++, c++)";
+  if (!msvc_probe_fail.empty()) *err += "; MSVC path: " + msvc_probe_fail;
   return false;
 }
 
@@ -855,7 +867,10 @@ BuildReport BuildEngine::Build(const BuildStateStore& prior,
   BuildStateStore state = prior;
   if (state.path.empty()) state.path = report.state_path;
 
-  if (!EnsureToolchain(&toolchain_error_)) return report;  // ok=false
+  if (!EnsureToolchain(&toolchain_error_)) {
+    report.toolchain_error = toolchain_error_;
+    return report;  // ok=false
+  }
 
   std::error_code ec;
   fs::create_directories(fs::path(options_.mw_root) / "state", ec);

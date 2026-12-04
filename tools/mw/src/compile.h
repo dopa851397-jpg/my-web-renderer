@@ -188,6 +188,11 @@ struct BuildReport {
   std::vector<BuildPlanEntry> plan;
   std::vector<BuildResult> results;
   std::string state_path;
+  // MW-9: when Build() aborts at toolchain discovery, the reason used to
+  // vanish (main.cpp only printed it in plan mode) and CI saw a bare
+  // skeleton report with toolchain "||" - run 47313066287. Serialized and
+  // echoed to stderr so the next red run names its own cause.
+  std::string toolchain_error;
 };
 
 class BuildEngine {
