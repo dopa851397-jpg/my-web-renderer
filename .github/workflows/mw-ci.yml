@@ -205,13 +205,17 @@ jobs:
           # MW-9: run 47339333887 - the probe RUNS on Windows (Mutex /
           # ConditionVariable / Semaphore / RecursiveMutex all ok) but exits
           # 1: a later Check failed. Emit the FAILED lines + the tail.
+          # MW-9 (run 47341437645): the GitHub bash shell runs with -e AND
+          # pipefail - 'grep FAILED' returning 1 (no failures = SUCCESS!)
+          # killed the step after the first annotation even though the exe
+          # exited 0. Every probe-line command is guarded now.
           {
             echo "PROBE_EXIT=$rc"
-            grep "FAILED" probe_win.log | head -4
-            tail -4 probe_win.log
+            { grep "FAILED" probe_win.log || true; } | head -4
+            tail -4 probe_win.log || true
           } | while IFS= read -r line; do
             echo "::error::PROBE| ${line:0:800}"
-          done
+          done || true
           grep -q "VERIFIED" probe_win.log || exit 1
           echo "WINDOWS PROBE VERIFIED"
 
