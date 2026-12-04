@@ -91,6 +91,17 @@ std::wstring QuoteArg(const std::wstring& a) {
   return out;
 }
 
+std::wstring FormatErrorW(DWORD err) {
+  wchar_t* msg = nullptr;
+  FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
+                     FORMAT_MESSAGE_IGNORE_INSERTS,
+                 nullptr, err, 0, reinterpret_cast<wchar_t*>(&msg), 0, nullptr);
+  std::wstring w = msg ? msg : L"";
+  if (msg) LocalFree(msg);
+  while (!w.empty() && (w.back() == L'\r' || w.back() == L'\n')) w.pop_back();
+  return w;
+}
+
 std::string FormatLastError(const char* what) {
   wchar_t* msg = nullptr;
   DWORD err = GetLastError();
@@ -157,12 +168,25 @@ ProcessResult RunProcess(const std::vector<std::string>& argv,
     if (!replaced) env_entries.push_back(entry);
   }
   std::wstring env_block;
-  for (const std::wstring& e : env_entries) {
-    env_block += e;
-    env_block.push_back(L'\0');
+  if (!options.env.empty()) {
+    for (const std::wstring& e : env_entries) {
+      // MW-9 / err 87 hardening: the inherited block carries empty-name
+      // pseudo-entries ("=(C:=D:\a\...)"). The documented CreateProcessW
+      // format is NAME=VALUE strings; a validator that rejects empty names
+      // would fail the whole block with ERROR_INVALID_PARAMETER. They are
+      // current-drive mappings only - skip them in the custom block.
+      if (!e.empty() && e[0] == L'=') continue;
+      env_block += e;
+      env_block.push_back(L'\0');
+    }
+    env_block.push_back(L'\0');  // the documented second terminator
   }
-  env_block.push_back(L'\0');  // the documented second terminator
-  LPWSTR env_ptr = env_entries.empty() ? nullptr : &env_block[0];
+  // The engine never sets ProcessOptions::env (checked: compile.cpp /
+  // codegen.cpp only set cwd+timeout), so every build-tool probe runs with
+  // lpEnvironment=NULL - the parent's block verbatim. A hand-built block is
+  // the prime suspect for the err-87 wall (run 47313895845: "CreateProcess
+  // failed (err 87): The parameter is incorrect" on ALL probes).
+  LPWSTR env_ptr = (env_block.empty()) ? nullptr : &env_block[0];
 
   // ---- Output pipe: child stdout+stderr -> read handle.
   SECURITY_ATTRIBUTES sa;
@@ -194,11 +218,10 @@ ProcessResult RunProcess(const std::vector<std::string>& argv,
   }
 
   // stdin: the NUL device (the child must never block reading the console).
-  // It MUST be inheritable: with STARTF_USESTDHANDLES a non-inheritable
-  // handle reaches the child as an invalid value. Defensive hardening -
-  // run 47313066287 showed every cl.exe probe failing on windows-latest
-  // (empty toolchain, no error text); the toolchain_error diagnostics
-  // landing in the same commit will name the true cause either way.
+  // Inheritable + fail-fast: run 47313895845 proved every CreateProcessW
+  // probe fails with err 87 (ERROR_INVALID_PARAMETER) on windows-latest;
+  // the two non-textbook parameters are eliminated here (custom env block
+  // -> NULL unless overrides exist; stdin handle -> never NULL).
   SECURITY_ATTRIBUTES nul_sa;
   nul_sa.nLength = sizeof(nul_sa);
   nul_sa.lpSecurityDescriptor = nullptr;
@@ -206,24 +229,44 @@ ProcessResult RunProcess(const std::vector<std::string>& argv,
   HANDLE nul_in = CreateFileW(L"NUL", GENERIC_READ,
                               FILE_SHARE_READ | FILE_SHARE_WRITE, &nul_sa,
                               OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-  if (nul_in == INVALID_HANDLE_VALUE) nul_in = nullptr;
+  if (nul_in == INVALID_HANDLE_VALUE) {
+    // Never pass a NULL/invalid handle under STARTF_USESTDHANDLES (a second
+    // err-87 source: GetStdHandle(STD_INPUT_HANDLE) is NULL in service
+    // contexts). Fail loudly instead.
+    DWORD e = GetLastError();
+    CloseHandle(wr);
+    if (job) CloseHandle(job);
+    CloseHandle(rd);
+    SetLastError(e);
+    result.error = FormatLastError("cannot open NUL for child stdin");
+    return result;
+  }
 
   STARTUPINFOW si;
   memset(&si, 0, sizeof(si));
   si.cb = sizeof(si);
   si.dwFlags = STARTF_USESTDHANDLES;
-  si.hStdInput = nul_in ? nul_in : GetStdHandle(STD_INPUT_HANDLE);
+  si.hStdInput = nul_in;  // guaranteed valid (fail-fast above)
   si.hStdOutput = wr;
   si.hStdError = wr;
 
   PROCESS_INFORMATION pi;
   memset(&pi, 0, sizeof(pi));
+  std::wstring env_desc = env_ptr ? L"custom" : L"inherit";
   BOOL spawned = CreateProcessW(
       nullptr, &cmd[0], nullptr, nullptr, TRUE, CREATE_NO_WINDOW, env_ptr,
       cwd_w.empty() ? nullptr : &cwd_w[0], &si, &pi);
   DWORD spawn_err = GetLastError();
+  if (!spawned) {
+    // One conservative retry without CREATE_NO_WINDOW: if the flag
+    // combination is the rejected parameter, this succeeds and names it.
+    memset(&pi, 0, sizeof(pi));
+    spawned = CreateProcessW(
+        nullptr, &cmd[0], nullptr, nullptr, TRUE, 0, env_ptr,
+        cwd_w.empty() ? nullptr : &cwd_w[0], &si, &pi);
+  }
 
-  if (nul_in) CloseHandle(nul_in);
+  CloseHandle(nul_in);
   // The parent's copy of the write end MUST go before anyone waits on EOF.
   CloseHandle(wr);
   wr = nullptr;
@@ -232,7 +275,11 @@ ProcessResult RunProcess(const std::vector<std::string>& argv,
     if (job) CloseHandle(job);
     CloseHandle(rd);
     SetLastError(spawn_err);
-    result.error = FormatLastError("CreateProcess failed");
+    std::ostringstream os;
+    os << "CreateProcess failed (err " << spawn_err << "): "
+       << WideToUtf8(FormatErrorW(spawn_err)) << " [argv0=" << argv[0]
+       << " env=" << WideToUtf8(env_desc) << " stdin=nul flags=NO_WINDOW,then-0]";
+    result.error = os.str();
     return result;
   }
   if (job) AssignProcessToJobObject(job, pi.hProcess);
