@@ -34,7 +34,8 @@
       ],
       "defines": [
         "MW_BUILD_STAMP=\"mw-4\"",
-        "_WIN32_WINNT=0x0A00"
+        "_WIN32_WINNT=0x0A00",
+        "NOMINMAX"
       ],
       "deps": [],
       "std": "c++17"
@@ -49,7 +50,8 @@
         "examples/hello_mw"
       ],
       "defines": [
-        "_WIN32_WINNT=0x0A00"
+        "_WIN32_WINNT=0x0A00",
+        "NOMINMAX"
       ],
       "deps": [
         "mw_demo_lib"
@@ -67,7 +69,8 @@
       ],
       "defines": [
         "NDEBUG",
-        "_WIN32_WINNT=0x0A00"
+        "_WIN32_WINNT=0x0A00",
+        "NOMINMAX"
       ],
       "deps": [],
       "std": "c++20"
@@ -120,7 +123,8 @@
       ],
       "defines": [
         "NDEBUG",
-        "_WIN32_WINNT=0x0A00"
+        "_WIN32_WINNT=0x0A00",
+        "NOMINMAX"
       ],
       "deps": [],
       "std": "c++20"
@@ -145,7 +149,8 @@
       "defines": [
         "NDEBUG",
         "_CRT_RAND_S",
-        "_WIN32_WINNT=0x0A00"
+        "_WIN32_WINNT=0x0A00",
+        "NOMINMAX"
       ],
       "deps": [],
       "std": "c++20"
@@ -170,7 +175,8 @@
       ],
       "defines": [
         "NDEBUG",
-        "_WIN32_WINNT=0x0A00"
+        "_WIN32_WINNT=0x0A00",
+        "NOMINMAX"
       ],
       "deps": [
         "v8_base",
@@ -196,7 +202,8 @@
       ],
       "defines": [
         "NDEBUG",
-        "_WIN32_WINNT=0x0A00"
+        "_WIN32_WINNT=0x0A00",
+        "NOMINMAX"
       ],
       "deps": [
         "simdutf"
@@ -214,7 +221,8 @@
       ],
       "defines": [
         "NDEBUG",
-        "_WIN32_WINNT=0x0A00"
+        "_WIN32_WINNT=0x0A00",
+        "NOMINMAX"
       ],
       "deps": [
         "v8_base"
@@ -237,7 +245,8 @@
       ],
       "defines": [
         "NDEBUG",
-        "_WIN32_WINNT=0x0A00"
+        "_WIN32_WINNT=0x0A00",
+        "NOMINMAX"
       ],
       "deps": [
         "v8_platform",
