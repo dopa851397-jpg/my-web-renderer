@@ -202,9 +202,13 @@ jobs:
           # its relative DLL/data lookups behave like the Linux job.
           rc=0
           ./out/v8_platform_strings_probe/v8_platform_strings_probe.exe > probe_win.log 2>&1 || rc=$?
+          # MW-9: run 47339333887 - the probe RUNS on Windows (Mutex /
+          # ConditionVariable / Semaphore / RecursiveMutex all ok) but exits
+          # 1: a later Check failed. Emit the FAILED lines + the tail.
           {
             echo "PROBE_EXIT=$rc"
-            head -8 probe_win.log
+            grep "FAILED" probe_win.log | head -4
+            tail -4 probe_win.log
           } | while IFS= read -r line; do
             echo "::error::PROBE| ${line:0:800}"
           done
