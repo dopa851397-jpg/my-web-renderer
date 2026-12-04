@@ -191,8 +191,12 @@
 // mutex.cc, CI run 47316646607). Upstream avoids this because Chromium
 // compiles abseil with clang (which defines __clang__). Guard with
 // _MSC_VER so MSVC always takes the identity-macro branch.
-#if (ABSL_HAVE_BUILTIN(__builtin_expect) || \
-     (defined(__GNUC__) && !defined(__clang__))) && !defined(_MSC_VER)
+#if defined(_MSC_VER)
+// MW-9 marker: cl.exe mode must NEVER take the __builtin_expect path.
+#define ABSL_PREDICT_FALSE(x) (x)
+#define ABSL_PREDICT_TRUE(x) (x)
+#elif (ABSL_HAVE_BUILTIN(__builtin_expect) || \
+       (defined(__GNUC__) && !defined(__clang__)))
 #define ABSL_PREDICT_FALSE(x) (__builtin_expect(false || (x), false))
 #define ABSL_PREDICT_TRUE(x) (__builtin_expect(false || (x), true))
 #else
