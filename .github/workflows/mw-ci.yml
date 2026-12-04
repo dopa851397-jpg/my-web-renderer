@@ -259,7 +259,10 @@ jobs:
               # compiler errors land at the END of the log, and the probe/
               # hash preamble lands at the HEAD.
               Diag ("DIAG b64[head] {0}" -f $b64.Substring(0, 900))
-              $tail = $b64.Substring($b64.Length - 6300)
+              # MW-9 (run 47330970594): Substring(-70...) crashed the step
+              # when the log is between 6300 and 5400*... bytes - clamp.
+              $tailLen = [Math]::Min(6300, $b64.Length)
+              $tail = $b64.Substring($b64.Length - $tailLen)
               $n = [Math]::Ceiling($tail.Length / 900.0)
               for ($c = 0; $c -lt $n; $c++) {
                 $len = [Math]::Min(900, $tail.Length - $c * 900)
