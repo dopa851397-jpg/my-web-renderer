@@ -101,15 +101,21 @@ jobs:
           echo #error PROBE_GNUC_IS_SET
           echo #endif
           ) > mwp_probe.cc
-          echo ---- PROBE SOURCE ---- >> v8_build_log.txt
-          type mwp_probe.cc >> v8_build_log.txt
-          echo ---- PROBE COMPILE ---- >> v8_build_log.txt
-          cl /nologo /c /std:c++20 /Zc:__cplusplus mwp_probe.cc >> v8_build_log.txt 2>&1
-          echo PROBE_CL_RC=%ERRORLEVEL% >> v8_build_log.txt
+          rem MW-9: probe + hashes go to their OWN file (mw_probe_log.txt) -
+          rem the DIAG step reads it FIRST when present, so the report JSON
+          rem in v8_build_log.txt never crowds it out of the 10-annotation
+          rem budget (run 47324359920 lesson: appending to v8_build_log.txt
+          rem buried the probe behind the report's head+tail window).
+          echo ---- PROBE SOURCE ---- > mw_probe_log.txt
+          type mwp_probe.cc >> mw_probe_log.txt
+          echo ---- PROBE COMPILE ---- >> mw_probe_log.txt
+          cl /nologo /c /std:c++20 /Zc:__cplusplus mwp_probe.cc >> mw_probe_log.txt 2>&1
+          echo PROBE_CL_RC=%ERRORLEVEL% >> mw_probe_log.txt
           rem MW-9 provenance: hash the abseil guard headers AS COMPILED.
-          echo ---- HEADER HASHES ---- >> v8_build_log.txt
-          certutil -hashfile third_party\abseil-cpp\absl\base\optimization.h SHA256 >> v8_build_log.txt
-          certutil -hashfile third_party\abseil-cpp\absl\base\dynamic_annotations.h SHA256 >> v8_build_log.txt
+          echo ---- HEADER HASHES ---- >> mw_probe_log.txt
+          certutil -hashfile third_party\abseil-cpp\absl\base\optimization.h SHA256 >> mw_probe_log.txt
+          certutil -hashfile third_party\abseil-cpp\absl\base\dynamic_annotations.h SHA256 >> mw_probe_log.txt
+          type mw_probe_log.txt
           rem MW-9: same ERRORLEVEL lesson as the bootstrap step - success is
           rem decided by artifact existence, single-line ifs only. The log
           rem also feeds the diagnostics step (annotation channel).
@@ -162,10 +168,13 @@ jobs:
           function Diag { param([string]$L) "::error::$L" }
           try {
             Diag "DIAG begin"
-            $logPath = "v8_build_log.txt"
+            # MW-9: the probe log (small, decisive) wins; the V8 report is
+            # second; the bootstrap log third.
+            $logPath = "mw_probe_log.txt"
+            if (-not (Test-Path $logPath)) { $logPath = "v8_build_log.txt" }
             if (-not (Test-Path $logPath)) { $logPath = "tools\mw\mw_build_log.txt" }
             if (-not (Test-Path $logPath)) {
-              Diag "DIAG logs MISSING (neither v8_build_log.txt nor tools/mw/mw_build_log.txt)"
+              Diag "DIAG logs MISSING (probe/v8/bootstrap logs all absent)"
               Diag "DIAG end"
               return
             }
@@ -179,9 +188,15 @@ jobs:
                 Diag ("DIAG b64[{0}/{1}] {2}" -f $c, ($n - 1), $b64.Substring($c * 900, $len))
               }
             } else {
-              Diag "DIAG TRUNCATED-middle sending head+tail"
+              # MW-9: 9 data chunks max (begin + meta + 9 + end = 12 > 10,
+              # but the meta line and begin share budget - measured cap is
+              # 10 annotations/step; keep total at exactly 10: begin, meta,
+              # head, tail0..6, end = 10). Head is 1 chunk (675 bytes ~
+              # 500 log bytes), tail is 7 chunks (5250 b64 ~ 3900 bytes):
+              # compiler errors land at the END of the log, and the probe/
+              # hash preamble lands at the HEAD.
               Diag ("DIAG b64[head] {0}" -f $b64.Substring(0, 900))
-              $tail = $b64.Substring($b64.Length - 4500)
+              $tail = $b64.Substring($b64.Length - 6300)
               $n = [Math]::Ceiling($tail.Length / 900.0)
               for ($c = 0; $c -lt $n; $c++) {
                 $len = [Math]::Min(900, $tail.Length - $c * 900)
@@ -201,6 +216,7 @@ jobs:
           path: |
             tools/mw/mw_build_log.txt
             v8_build_log.txt
+            mw_probe_log.txt
           if-no-files-found: ignore
 
   linux:
