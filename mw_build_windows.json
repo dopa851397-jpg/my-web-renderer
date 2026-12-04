@@ -122,7 +122,9 @@
         "third_party/abseil-cpp/absl/time/internal/cctz/src/time_zone_libc.cc",
         "third_party/abseil-cpp/absl/time/internal/cctz/src/time_zone_lookup.cc",
         "third_party/abseil-cpp/absl/time/internal/cctz/src/time_zone_posix.cc",
-        "third_party/abseil-cpp/absl/time/internal/cctz/src/zone_info_source.cc"
+        "third_party/abseil-cpp/absl/time/internal/cctz/src/zone_info_source.cc",
+        "third_party/abseil-cpp/absl/synchronization/internal/win32_waiter.cc",
+        "third_party/abseil-cpp/absl/time/internal/cctz/src/time_zone_name_win.cc"
       ],
       "includes": [
         "third_party/abseil-cpp"
