@@ -147,33 +147,14 @@ jobs:
           type mw_mutexh.cc >> mw_probe_log.txt
           cl /nologo /c /std:c++20 /Zc:__cplusplus /Ithird_party\abseil-cpp mw_mutexh.cc >> mw_probe_log.txt 2>&1
           echo MUTEXH_CL_RC=%ERRORLEVEL% >> mw_probe_log.txt
-          rem MW-9 (run 47330179088): the cascade starts at mutex.cc(578)
-          rem = RemoveHeldLockEntry - compile JUST that fragment with the
-          rem same headers the .cc gets. If it fails, the defect is in the
-          rem header chain; if it passes, the .cc's own earlier state is
-          rem the cause.
-          echo ---- FRAGMENT PROBE ---- >> mw_probe_log.txt
-          echo #include "absl/synchronization/mutex.h" > mw_frag.cc
-          echo #include "absl/base/internal/low_level_alloc.h" >> mw_frag.cc
-          echo #include "absl/debugging/stacktrace.h" >> mw_frag.cc
-          echo #include "absl/synchronization/internal/graphcycles.h" >> mw_frag.cc
-          echo using absl::synchronization_internal::GraphId; >> mw_frag.cc
-          echo using absl::synchronization_internal::InvalidGraphId; >> mw_frag.cc
-          echo namespace absl { ABSL_NAMESPACE_BEGIN namespace synchronization_internal { >> mw_frag.cc
-          echo struct ThreadIdentity; >> mw_frag.cc
-          echo struct PerThreadSynch { SynchLocksHeld* all_locks; }; >> mw_frag.cc
-          echo ABSL_NAMESPACE_END } >> mw_frag.cc
-          echo } >> mw_frag.cc
-          echo static SynchLocksHeld* LocksHeldAlloc(); >> mw_frag.cc
-          echo static void RemoveHeldLockEntry(SynchLocksHeld* held_locks, int i) { >> mw_frag.cc
-          echo   const int last = --held_locks->n; >> mw_frag.cc
-          echo   held_locks->locks[i] = held_locks->locks[last]; >> mw_frag.cc
-          echo   held_locks->locks[last].id = InvalidGraphId(); >> mw_frag.cc
-          echo   held_locks->locks[last].mu = nullptr; >> mw_frag.cc
-          echo } >> mw_frag.cc
-          type mw_frag.cc >> mw_probe_log.txt
-          cl /nologo /c /std:c++20 /Zc:__cplusplus /Ithird_party\abseil-cpp mw_frag.cc >> mw_probe_log.txt 2>&1
-          echo FRAG_CL_RC=%ERRORLEVEL% >> mw_probe_log.txt
+          rem MW-9 (run 47331993576): the echo-generated fragment probe was
+          rem mangled by cmd.exe ('->' parsed as redirection). Drop it: compile
+          rem the REAL mutex.cc with the manifest's exact flags and keep only
+          rem the error lines - the FIRST error names the true root (MW's
+          rem report truncates the diagnostics head).
+          echo ---- MUTEX.CC FULL ERROR LIST ---- >> mw_probe_log.txt
+          cl /nologo /c /std:c++20 /Zc:__cplusplus /DNDEBUG /D_WIN32_WINNT=0x0A00 /Ithird_party\abseil-cpp /FoNUL third_party\abseil-cpp\absl\synchronization\mutex.cc 2>&1 | findstr /C:"error C" >> mw_probe_log.txt
+          echo MUTEXCC_DONE=%ERRORLEVEL% >> mw_probe_log.txt
           type mw_probe_log.txt
           rem MW-9: same ERRORLEVEL lesson as the bootstrap step - success is
           rem decided by artifact existence, single-line ifs only. The log
