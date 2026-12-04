@@ -833,3 +833,84 @@ file-utils، llvm-libc لـ ieee754، absl لـ bounded-page-allocator — مر�
 2. ربط مسار zig بـ MW ‏(غلاف `MW_CXX` ‏= `python3 -m ziglang c++`) وبناء
    `v8_base` الكامل ‏(564 مصدرًا من `v8_engine_config.json`) تحت MW وحده.
 3. سلسلة mksnapshot ‏(المولّد الثالث — ما زال ahead) ثم الـ embedded blob.
+
+## دورة 2026-12-04 (13) — MW-9 تكملة: مسار Windows/MSVC يعمل فعليًا — أول CI أخضر على المنصتين معًا
+
+### ما تم (Root-caused / Fixed / Verified)
+سلسلة الجذور مقيسة واحدة تلو الأخرى عبر قناة التعليقات (annotations) —
+كل إصلاح بُني على دليل run فعلي، لا على تخمين:
+
+1. **err 87 على CreateProcessW** (run ‏`47313895845`): ‏`process.cpp`
+   صار يمرر `lpEnvironment=NULL` عندما لا توجد تجاوزات (المحرك لا يضبط
+   `.env` أبدًا — الفحص أكده)، ومعالجة فاشلة صاخبة لـ stdin‏، وإعادة
+   واحدة بلا `CREATE_NO_WINDOW`، وسياق المعاملات في نص الخطأ
+   (‏`500cc3350`). النتيجة: ‏toolchain‏ = ‏`msvc|cl.exe|19.52.37029`.
+2. **C1189 «C++20 or later required»** ‏(‏`v8config.h:12`): MSVC يعلن
+   `__cplusplus=199711L` إلا مع `/Zc:__cplusplus` — أُضيف لملف الاستجابة
+   (‏`d17a185ec`). ‏
+3. **بوابة `_WIN32_WINNT`** ‏(`win32-headers.h:37`): ‏`_WIN32_WINNT=0x0A00`
+   في كل أهداف المانيفست (‏`90f1a9300`).
+4. **شلال `__builtin_expect` ‏(C3861)**: ‏cl.exe في وضع clang-cl يكذب عبر
+   `__has_builtin`/`__has_attribute`/`__has_feature`. طبقات الإصلاح:
+   تصفير `V8_HAS_BUILTIN_*` تحت `V8_CC_MSVC` في `v8config.h`
+   (‏`beef536ed`)، حواجز `_MSC_VER` على مواضع اختيارات abseil‏
+   (‏`7a7d8d1eb`+`807b6c709`)، فرع الهوية لـ `_likely_/_unlikely_` في
+   rapidhash (‏`a5ad24199`)، ‏`ABSL_HAVE_ATTRIBUTE=0` + حواجز
+   annotalysis/TSAN/MSan (‏`dc74669b9`+`ecca2f6c7`)، وتسمية
+   `SynchLocksHeld::HeldLock` (‏`32a7db465`).
+5. **الجذر الحقيقي لشلال mutex.cc — ‏C2589 ‏`(illegal token on right side
+   of '::')` عند السطر 174**: ‏ماكروا `min/max` من `<windows.h>` يفسدان
+   `std::min/std::max`. خطوة pwsh‏ الجديدة «أول 9 أخطاء»‏ (‏`4b9c09f28`)
+   كشفتها بعد أن كان تقرير MW يبتُت رأس التشخيص — و`NOMINMAX` في كل
+   الأهداف حلّها (‏`14121e11f`). كل الشلالات السابقة (C2039/C2065/…) كانت
+   أعراضًا لهذا التفكك النحوي.
+6. **‏C2664 ‏`GetModuleHandleA(L"...")`**: غيابه `UNICODE/_UNICODE` —
+   طابقا مجموعة تعريفات Chromium Windows (‏`654b51e5d`).
+7. **ربط المسبار**: 3 رموز غير محلولة — ‏`winmm.lib`‏ عبر دعم `libs`
+   الجديد لمسار MSVC في `ArchiveOrLink` (‏`5bad2cfdd`)، ‏`cpu.cc`+
+   `cpu-x86.cc` إلى `v8_platform`، و`int128.cc` إلى `absl_sync`.
+8. **تشغيل المسبار**: 28/29 فحصًا نجحت؛ الوحيد `ThreadTicks::Now` —
+   معايرة TSC في V8 على Windows‏ ترجع صفرًا في الاستدعاء الأول
+   (‏`time.cc:844`)، و`WaitUntilInitialized()`‏ مصممة لهذا (لا شيء على
+   POSIX) — أُضيفت للمسبار (‏`c6bcc39a3`).
+9. **فخ CI نفسه**: خطاف‏ `bash -eo pipefail` في خطوة GitHub قتل
+   أنبوب التعليقات عند `grep FAILED`‏ الناجح (عدم التطابق = خروج 1) —
+   الحمايات أُضيفت (‏`35321e014`).
+
+### البنية التشخيصية المنجزة (باقية للاستعمال)
+- قناة التعليقات بسقف 10 لكل خطوة، وتقطيع b64‏ رأس+ذيل للسجلات الكبيرة.
+- ‏`mw_probe_log.txt` مخصص + خطوة pwsh‏ ‏`MUTEXCC` لأول 9 أخطاء (canary
+  دائم لـ mutex.cc).
+- بروتو provenance‏ بأ.hash‏ certutil‏ — حسمت الشك بـ «استنساخ قديم»:
+  الاختلاف كان CRLF مقابل LF فقط (العلامات في أسطرهما الصحيحة).
+- أنبوب `PROBE|` (خروج + أسطر FAILED + الذيل) لقناة تشغيل المسبار.
+
+### ما تم التحقق منه (أرقام)
+- **run ‏`47342265739` ‏(on ‏`35321e014`): Linux ✓ + Windows ✓ — أول
+  تشغيل أخضر كامل على المنصتين معًا.**
+- خطوة Windows: تمهيد MSVC‏ ✓، ‏70/70 اختبارات ✓، كل الأهداف التسعة
+  تجميع+ربط ✓ (‏absl_sync‏ = 41 مصدرًا/30.7ث، ‏v8_platform‏ = 9)،
+  المسبار طبع ‏`VERIFIED: v8_platform + v8_strings probe: all checks
+  passed` بخروج 0 ‏(run ‏`47341437645` أثبت الخروج 0 قبل إصلاح pipefail).
+- محليًا: ‏605/605 اختبارات MW، ومسبار Linux ما زال يطبع VERIFIED بعد
+  إصلاح ThreadTicks (الاستدعاء no-op هناك).
+- سلسلة الـ commits: ‏`33177a6d9` → ‏`500cc3350` → ‏`d17a185ec` →
+  `90f1a9300` → ‏`beef536ed` → ‏`7a7d8d1eb` → ‏`807b6c709` →
+  `a5ad24199` → ‏`dc74669b9` → ‏`32a7db465` → ‏`ecca2f6c7` →
+  `346dd1b7d` → ‏`cdbb37a72` → ‏`c66fe5620` → ‏`60c4dcdb8` →
+  `0a2afba7c` → ‏`d15c9af65` → ‏`4b9c09f28` → ‏`14121e11f` →
+  `2d2ae8e2b` → ‏`654b51e5d` → ‏`1b34d8dcf` → ‏`5bad2cfdd` →
+  `04589a2cb` → ‏`aa207c8ae` → ‏`c6bcc39a3` → ‏`35321e014`.
+
+### حدود هذا التسليم (بصدق)
+- مجموعة Windows لا تزال المجموعة البدئية (9 أهداف، ‏v8_base‏ = 6 TUs
+  للفحص) — ليس الـ 564 مصدرًا الكاملة؛ المسار مُثبت الآن وتوسيع
+  المانيفست عمل هندسي مباشر.
+- أدوات التشخيص (خطوات المسبار/الأنبوب) بقيت في الـ workflow — مفيدة
+  لكنها تضخم زمن خطوة البناء قليلاً؛ تُقلَّص بعد استقرار التوسعة.
+
+### المهمة التالية (حسب ترتيب الاعتماديات)
+1. ربط zig بـ MW عبر غلاف `MW_CXX` وبناء `v8_base` الكامل (564 مصدرًا)
+   تحت MW وحده على Linux.
+2. توسيع `mw_build_windows.json` نحو أهداف V8 أوسع الآن أن المسار أخضر.
+3. سلسلة mksnapshot (المولّد الثالث) ثم الـ embedded blob.
