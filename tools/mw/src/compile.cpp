@@ -622,7 +622,14 @@ bool BuildEngine::CompileObject(const BuildTarget& t, const ObjectPlan& op,
   if (toolchain_.kind == "msvc") {
     // Write the response file: one argument per line.
     std::ostringstream rsp;
-    rsp << "/nologo\n/c\n/std:" << t.std << "\n/showIncludes\n";
+    // MW-9 (/Zc:__cplusplus): MSVC reports __cplusplus=199711L regardless of
+    // /std:cNN unless this conformance flag is on, so v8config.h:12
+    // (#if __cplusplus <= 201703L -> #error "C++20 or later required.")
+    // killed every C++ TU on windows-latest (CI run 47314791473: C1189 on
+    // v8/src/base/bits.cc etc.). Upstream sets this in Chromium's
+    // build/config/compiler (not vendored in this tree), so MW's own
+    // response file must carry it.
+    rsp << "/nologo\n/c\n/std:" << t.std << "\n/Zc:__cplusplus\n/showIncludes\n";
     for (const auto& i : t.includes)
       rsp << "/I\"" << (fs::path(options_.repo_root) / i).string() << "\"\n";
     for (const auto& d : t.defines) {
