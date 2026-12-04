@@ -1,8 +1,8 @@
 {
   "schema": "mw-build-v1",
   "description": [
-    "MW build manifest — WINDOWS/MSVC variant (MW-7, Task 4).",
-    "STATUS: PREPARED, NOT RUN on any Windows host from this project — no",
+    "MW build manifest \u2014 WINDOWS/MSVC variant (MW-7, Task 4).",
+    "STATUS: PREPARED, NOT RUN on any Windows host from this project \u2014 no",
     "MSVC build is claimed here. This manifest is executed by the committed",
     "CI workflow (.github/workflows/mw-windows.yml) on windows-latest;",
     "its results (green/red) are the evidence, attributed to CI, not here.",
@@ -13,7 +13,7 @@
     "    not compile on Windows).",
     "  * v8_base adds _CRT_RAND_S: V8's random-number-generator.cc calls",
     "    rand_s() under V8_OS_WIN without defining the macro, and",
-    "    Microsoft's docs require _CRT_RAND_S before <stdlib.h> — so it must",
+    "    Microsoft's docs require _CRT_RAND_S before <stdlib.h> \u2014 so it must",
     "    come from build configuration (as upstream GN does).",
     "  * memory-protection-key.cc stays listed: V8 compiles it to an empty",
     "    TU when V8_HAS_PKU_SUPPORT=0 (non-x86/non-Linux), which is valid",
@@ -26,27 +26,49 @@
     {
       "name": "mw_demo_lib",
       "type": "static_library",
-      "sources": ["examples/hello_mw/greeter.cpp"],
-      "includes": ["examples/hello_mw"],
-      "defines": ["MW_BUILD_STAMP=\"mw-4\""],
+      "sources": [
+        "examples/hello_mw/greeter.cpp"
+      ],
+      "includes": [
+        "examples/hello_mw"
+      ],
+      "defines": [
+        "MW_BUILD_STAMP=\"mw-4\"",
+        "_WIN32_WINNT=0x0A00"
+      ],
       "deps": [],
       "std": "c++17"
     },
     {
       "name": "mw_demo_app",
       "type": "executable",
-      "sources": ["examples/hello_mw/main.cpp"],
-      "includes": ["examples/hello_mw"],
-      "defines": [],
-      "deps": ["mw_demo_lib"],
+      "sources": [
+        "examples/hello_mw/main.cpp"
+      ],
+      "includes": [
+        "examples/hello_mw"
+      ],
+      "defines": [
+        "_WIN32_WINNT=0x0A00"
+      ],
+      "deps": [
+        "mw_demo_lib"
+      ],
       "std": "c++17"
     },
     {
       "name": "simdutf",
       "type": "static_library",
-      "sources": ["third_party/simdutf/simdutf.cpp"],
-      "includes": ["third_party/simdutf"],
-      "defines": ["NDEBUG"],
+      "sources": [
+        "third_party/simdutf/simdutf.cpp"
+      ],
+      "includes": [
+        "third_party/simdutf"
+      ],
+      "defines": [
+        "NDEBUG",
+        "_WIN32_WINNT=0x0A00"
+      ],
       "deps": [],
       "std": "c++20"
     },
@@ -93,8 +115,13 @@
         "third_party/abseil-cpp/absl/time/internal/cctz/src/time_zone_posix.cc",
         "third_party/abseil-cpp/absl/time/internal/cctz/src/zone_info_source.cc"
       ],
-      "includes": ["third_party/abseil-cpp"],
-      "defines": ["NDEBUG"],
+      "includes": [
+        "third_party/abseil-cpp"
+      ],
+      "defines": [
+        "NDEBUG",
+        "_WIN32_WINNT=0x0A00"
+      ],
       "deps": [],
       "std": "c++20"
     },
@@ -109,8 +136,17 @@
         "v8/src/base/once.cc",
         "v8/src/base/utils/random-number-generator.cc"
       ],
-      "includes": ["v8", "v8/include", ".", "third_party/abseil-cpp"],
-      "defines": ["NDEBUG", "_CRT_RAND_S"],
+      "includes": [
+        "v8",
+        "v8/include",
+        ".",
+        "third_party/abseil-cpp"
+      ],
+      "defines": [
+        "NDEBUG",
+        "_CRT_RAND_S",
+        "_WIN32_WINNT=0x0A00"
+      ],
       "deps": [],
       "std": "c++20"
     },
@@ -126,9 +162,20 @@
         "v8/src/base/platform/time.cc",
         "v8/src/base/platform/memory-protection-key.cc"
       ],
-      "includes": ["v8", "v8/include", ".", "third_party/abseil-cpp"],
-      "defines": ["NDEBUG"],
-      "deps": ["v8_base", "absl_sync"],
+      "includes": [
+        "v8",
+        "v8/include",
+        ".",
+        "third_party/abseil-cpp"
+      ],
+      "defines": [
+        "NDEBUG",
+        "_WIN32_WINNT=0x0A00"
+      ],
+      "deps": [
+        "v8_base",
+        "absl_sync"
+      ],
       "std": "c++20"
     },
     {
@@ -147,23 +194,39 @@
         "third_party/simdutf",
         "third_party/abseil-cpp"
       ],
-      "defines": ["NDEBUG"],
-      "deps": ["simdutf"],
+      "defines": [
+        "NDEBUG",
+        "_WIN32_WINNT=0x0A00"
+      ],
+      "deps": [
+        "simdutf"
+      ],
       "std": "c++20"
     },
     {
       "name": "v8_base_probe",
       "type": "executable",
-      "sources": ["examples/v8_base_probe/main.cpp"],
-      "includes": ["v8"],
-      "defines": ["NDEBUG"],
-      "deps": ["v8_base"],
+      "sources": [
+        "examples/v8_base_probe/main.cpp"
+      ],
+      "includes": [
+        "v8"
+      ],
+      "defines": [
+        "NDEBUG",
+        "_WIN32_WINNT=0x0A00"
+      ],
+      "deps": [
+        "v8_base"
+      ],
       "std": "c++20"
     },
     {
       "name": "v8_platform_strings_probe",
       "type": "executable",
-      "sources": ["examples/v8_platform_strings_probe/main.cpp"],
+      "sources": [
+        "examples/v8_platform_strings_probe/main.cpp"
+      ],
       "includes": [
         "v8",
         "v8/include",
@@ -172,7 +235,10 @@
         "third_party/highway/src",
         "third_party/simdutf"
       ],
-      "defines": ["NDEBUG"],
+      "defines": [
+        "NDEBUG",
+        "_WIN32_WINNT=0x0A00"
+      ],
       "deps": [
         "v8_platform",
         "v8_strings",
