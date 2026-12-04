@@ -49,7 +49,16 @@
 // GCC: https://gcc.gnu.org/gcc-5/changes.html
 // Clang: https://clang.llvm.org/docs/LanguageExtensions.html
 #ifdef __has_attribute
+// MW-9: cl.exe mode claims __has_attribute(lockable)=1 (clang-cl compat) but
+// does not implement the annotation; the resulting __attribute__((lockable))
+// on `class Mutex` breaks MSVC's parsing of mutex.h (C2039 'mu' / C2065
+// 'Mutex' cascade at mutex.cc(578-597), CI run 47326744578). Treat the
+// thread-safety annotations as clang-only.
+#if defined(_MSC_VER)
+#define ABSL_HAVE_ATTRIBUTE(x) 0
+#else
 #define ABSL_HAVE_ATTRIBUTE(x) __has_attribute(x)
+#endif
 #else
 #define ABSL_HAVE_ATTRIBUTE(x) 0
 #endif
