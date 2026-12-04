@@ -87,6 +87,9 @@ jobs:
           rstrip-free single-line echos into a .cmd-generated .cc, then
           compiled with the manifest's exact flags. Its stdout+stderr rides
           the v8_build_log.txt channel.
+          rem MW-9: everything the probe prints is appended to
+          rem v8_build_log.txt - the ONLY file the annotation channel reads
+          rem (job logs are unreachable from the dev sandbox).
           (
           echo #ifdef _MSC_VER
           echo #error PROBE_MSC_VER_IS_SET
@@ -98,16 +101,19 @@ jobs:
           echo #error PROBE_GNUC_IS_SET
           echo #endif
           ) > mwp_probe.cc
-          type mwp_probe.cc
-          cl /nologo /c /std:c++20 /Zc:__cplusplus mwp_probe.cc
-          echo PROBE_CL_RC=%ERRORLEVEL%
+          echo ---- PROBE SOURCE ---- >> v8_build_log.txt
+          type mwp_probe.cc >> v8_build_log.txt
+          echo ---- PROBE COMPILE ---- >> v8_build_log.txt
+          cl /nologo /c /std:c++20 /Zc:__cplusplus mwp_probe.cc >> v8_build_log.txt 2>&1
+          echo PROBE_CL_RC=%ERRORLEVEL% >> v8_build_log.txt
           rem MW-9 provenance: hash the abseil guard headers AS COMPILED.
-          certutil -hashfile third_party\abseil-cpp\absl\base\optimization.h SHA256
-          certutil -hashfile third_party\abseil-cpp\absl\base\dynamic_annotations.h SHA256
+          echo ---- HEADER HASHES ---- >> v8_build_log.txt
+          certutil -hashfile third_party\abseil-cpp\absl\base\optimization.h SHA256 >> v8_build_log.txt
+          certutil -hashfile third_party\abseil-cpp\absl\base\dynamic_annotations.h SHA256 >> v8_build_log.txt
           rem MW-9: same ERRORLEVEL lesson as the bootstrap step - success is
           rem decided by artifact existence, single-line ifs only. The log
           rem also feeds the diagnostics step (annotation channel).
-          tools\mw\mw.exe build --manifest mw_build_windows.json > v8_build_log.txt 2>&1
+          tools\mw\mw.exe build --manifest mw_build_windows.json >> v8_build_log.txt 2>&1
           type v8_build_log.txt
           rem MW-9: same ERRORLEVEL lesson as the bootstrap step - success is
           rem decided by artifact existence, single-line ifs only. The log
