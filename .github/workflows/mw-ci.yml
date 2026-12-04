@@ -126,6 +126,30 @@ jobs:
           echo ---- MW9 MARKERS ---- >> mw_probe_log.txt
           findstr /n "MW-9" third_party\abseil-cpp\absl\base\attributes.h >> mw_probe_log.txt
           findstr /n "MW-9" third_party\abseil-cpp\absl\synchronization\mutex.cc >> mw_probe_log.txt
+          rem MW-9 (run 47328486494): attribute-probe + compile mutex.h ALONE.
+          echo ---- ATTR PROBE ---- >> mw_probe_log.txt
+          (
+          echo #include "absl/base/attributes.h"
+          echo #if ABSL_HAVE_ATTRIBUTE(lockable)
+          echo #error PROBE_LOCKABLE_IS_1
+          echo #endif
+          echo #if ABSL_HAVE_CPP_ATTRIBUTE(gnu::warn_unused)
+          echo #error PROBE_WARN_UNUSED_IS_1
+          echo #endif
+          echo #if ABSL_HAVE_BUILTIN(__builtin_expect)
+          echo #error PROBE_BUILTIN_EXPECT_IS_1
+          echo #endif
+          echo int attr_probe_ok;
+          ) > mwp_attr.cc
+          cl /nologo /c /std:c++20 /Zc:__cplusplus /Ithird_party\abseil-cpp mwp_attr.cc >> mw_probe_log.txt 2>&1
+          echo ATTR_CL_RC=%ERRORLEVEL% >> mw_probe_log.txt
+          echo ---- MUTEX.H COMPILE ---- >> mw_probe_log.txt
+          (
+          echo #include "absl/synchronization/mutex.h"
+          echo int mutex_h_ok;
+          ) > mwp_mutexh.cc
+          cl /nologo /c /std:c++20 /Zc:__cplusplus /Ithird_party\abseil-cpp mwp_mutexh.cc >> mw_probe_log.txt 2>&1
+          echo MUTEXH_CL_RC=%ERRORLEVEL% >> mw_probe_log.txt
           type mw_probe_log.txt
           rem MW-9: same ERRORLEVEL lesson as the bootstrap step - success is
           rem decided by artifact existence, single-line ifs only. The log
