@@ -168,16 +168,20 @@ jobs:
           function Diag { param([string]$L) "::error::$L" }
           try {
             Diag "DIAG begin"
-            # MW-9: the probe log (small, decisive) wins; the V8 report is
-            # second; the bootstrap log third.
-            $logPath = "mw_probe_log.txt"
-            if (-not (Test-Path $logPath)) { $logPath = "v8_build_log.txt" }
-            if (-not (Test-Path $logPath)) { $logPath = "tools\mw\mw_build_log.txt" }
-            if (-not (Test-Path $logPath)) {
+            # MW-9: BOTH channels, probe first. The probe log is small and
+            # decisive; the V8 report can be oversized (head+tail). Budget:
+            # begin + meta1 + probe-chunks(<=3) + meta2 + v8-head + 3 tail
+            # + end <= 10.
+            $paths = @()
+            if (Test-Path "mw_probe_log.txt") { $paths += "mw_probe_log.txt" }
+            if (Test-Path "v8_build_log.txt") { $paths += "v8_build_log.txt" }
+            if (Test-Path "tools\mw\mw_build_log.txt") { $paths += "tools\mw\mw_build_log.txt" }
+            if ($paths.Count -eq 0) {
               Diag "DIAG logs MISSING (probe/v8/bootstrap logs all absent)"
               Diag "DIAG end"
               return
             }
+            foreach ($logPath in $paths) {
             $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $logPath))
             $b64 = [Convert]::ToBase64String($bytes)
             Diag ("DIAG log={0} b64total={1} logbytes={2}" -f $logPath, $b64.Length, $bytes.Length)
@@ -202,6 +206,7 @@ jobs:
                 $len = [Math]::Min(900, $tail.Length - $c * 900)
                 Diag ("DIAG b64[tail{0}/{1}] {2}" -f $c, ($n - 1), $tail.Substring($c * 900, $len))
               }
+            }
             }
             Diag "DIAG end"
           } catch {
