@@ -170,6 +170,27 @@ jobs:
           if not exist out\v8_platform_strings_probe\v8_platform_strings_probe.exe exit /b 1
           exit /b 0
 
+      - name: mutex.cc first errors (annotation channel)
+        if: failure()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          # MW-9: the cmd probe's mutex.cc error list (~100 lines) exceeds
+          # the head+tail annotation window, so the FIRST errors - the ones
+          # that name the root - were elided. Recompile here and emit the
+          # first 9 error lines as annotations (10/step cap: 1 meta + 9).
+          $out = & cl /nologo /c /std:c++20 /Zc:__cplusplus /DNDEBUG /D_WIN32_WINNT=0x0A00 /Ithird_party\abseil-cpp /FoNUL third_party\abseil-cpp\absl\synchronization\mutex.cc 2>&1 | Out-String
+          $errs = @($out -split "`n" | Where-Object { $_ -match 'error C\d+' })
+          "::error::MUTEXCC total_error_lines=$($errs.Count)"
+          $i = 0
+          foreach ($e in $errs) {
+            if ($i -ge 9) { break }
+            $line = ($e -replace "`r", "").Trim()
+            if ($line.Length -gt 880) { $line = $line.Substring(0, 880) }
+            "::error::MUTEXCC[$i] $line"
+            $i++
+          }
+
       - name: Probe must print VERIFIED
         shell: bash
         run: |
