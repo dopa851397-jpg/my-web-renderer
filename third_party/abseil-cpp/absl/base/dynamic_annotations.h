@@ -81,7 +81,11 @@
 // will issue a warning, if these attributes are compiled. Only include them
 // when compiling using Clang.
 
-#if defined(__clang__)
+// MW-9: cl.exe mode defines __clang__ but does NOT implement the clang
+// static-analyzer (annotalysis) annotations; enabling them here produced the
+// C2447/C2059/C2653 cascade at mutex.cc(588-604) (CI run 47320940568).
+// Annotalysis is a clang-only feature; keep it clang-exclusive.
+#if defined(__clang__) && !defined(_MSC_VER)
 #define ABSL_INTERNAL_ANNOTALYSIS_ENABLED 1
 #define ABSL_INTERNAL_IGNORE_READS_ATTRIBUTE_ENABLED 1
 #else

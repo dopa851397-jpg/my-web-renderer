@@ -589,7 +589,8 @@ static_assert(ABSL_INTERNAL_INLINE_NAMESPACE_STR[0] != 'h' ||
 // a compiler instrumentation module and a run-time library.
 #ifdef ABSL_HAVE_MEMORY_SANITIZER
 #error "ABSL_HAVE_MEMORY_SANITIZER cannot be directly set."
-#elif !defined(__native_client__) && ABSL_HAVE_FEATURE(memory_sanitizer)
+#elif !defined(__native_client__) && ABSL_HAVE_FEATURE(memory_sanitizer) && \
+    !defined(_MSC_VER)  // MW-9: clang-cl lies about MSan too; no MSVC runtime
 #define ABSL_HAVE_MEMORY_SANITIZER 1
 #endif
 
@@ -600,7 +601,10 @@ static_assert(ABSL_INTERNAL_INLINE_NAMESPACE_STR[0] != 'h' ||
 #error "ABSL_HAVE_THREAD_SANITIZER cannot be directly set."
 #elif defined(__SANITIZE_THREAD__)
 #define ABSL_HAVE_THREAD_SANITIZER 1
-#elif ABSL_HAVE_FEATURE(thread_sanitizer)
+#elif ABSL_HAVE_FEATURE(thread_sanitizer) && !defined(_MSC_VER)
+// MW-9: cl.exe mode reports __has_feature(thread_sanitizer)=1 (clang-cl
+// compat) but has no sanitizer runtime or annotations; MSVC exposes TSan
+// via __SANITIZE_THREAD__ (handled above) when it exists.
 #define ABSL_HAVE_THREAD_SANITIZER 1
 #endif
 
