@@ -50,6 +50,63 @@ jobs:
           if not exist mw_test.exe exit /b 1
           exit /b 0
 
+      - name: MW unit tests (portable subset; POSIX-gated tests skip on Windows)
+        shell: pwsh
+        working-directory: tools\mw
+        run: |
+          # Job logs are unreachable from the dev sandbox, so every FAIL /
+          # summary line travels as a per-line ::error:: annotation (the
+          # pattern proven in the bootstrap diagnostics step). The full
+          # output also goes to mw_test_log.txt (uploaded below).
+          $output = & .\mw_test.exe 2>&1 | ForEach-Object { [string]$_ }
+          $code = $LASTEXITCODE
+          $output | Set-Content -Path mw_test_log.txt -Encoding utf8
+          $notable = @($output | Where-Object { $_ -match '^(FAIL|PASSED|FAILED)' })
+          foreach ($line in $notable) { "::error::$line" }
+          Write-Output ("mw_test exit=$code, annotated_lines=$($notable.Count)")
+          exit $code
+
+      - name: Upload MW test log (Windows)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: msvc-test-log
+          path: tools/mw/mw_test_log.txt
+          if-no-files-found: ignore
+
+      - name: mw doctor (report only; always exits 0)
+        shell: cmd
+        run: tools\mw\mw.exe doctor
+
+      - name: Build Windows V8 targets (mw_build_windows.json)
+        shell: cmd
+        run: |
+          tools\mw\mw.exe build --manifest mw_build_windows.json > v8_build_log.txt 2>&1
+          type v8_build_log.txt
+          rem MW-9: same ERRORLEVEL lesson as the bootstrap step - success is
+          rem decided by artifact existence, single-line ifs only. The log
+          rem also feeds the diagnostics step (annotation channel).
+          if not exist out\mw_demo_app\mw_demo_app.exe exit /b 1
+          if not exist out\mw_demo_lib\libmw_demo_lib.lib exit /b 1
+          if not exist out\v8_base_probe\v8_base_probe.exe exit /b 1
+          if not exist out\v8_platform_strings_probe\v8_platform_strings_probe.exe exit /b 1
+          exit /b 0
+
+      - name: Probe must print VERIFIED
+        shell: bash
+        run: |
+          ./out/v8_platform_strings_probe/v8_platform_strings_probe.exe | tee probe_win.log
+          grep -q "VERIFIED" probe_win.log
+          echo "WINDOWS PROBE VERIFIED"
+
+      - name: Upload probe log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-probe-log
+          path: probe_win.log
+          if-no-files-found: ignore
+
       - name: Diagnostics on failure (annotation channel)
         if: failure()
         continue-on-error: true
@@ -112,63 +169,6 @@ jobs:
           path: |
             tools/mw/mw_build_log.txt
             v8_build_log.txt
-          if-no-files-found: ignore
-
-      - name: MW unit tests (portable subset; POSIX-gated tests skip on Windows)
-        shell: pwsh
-        working-directory: tools\mw
-        run: |
-          # Job logs are unreachable from the dev sandbox, so every FAIL /
-          # summary line travels as a per-line ::error:: annotation (the
-          # pattern proven in the bootstrap diagnostics step). The full
-          # output also goes to mw_test_log.txt (uploaded below).
-          $output = & .\mw_test.exe 2>&1 | ForEach-Object { [string]$_ }
-          $code = $LASTEXITCODE
-          $output | Set-Content -Path mw_test_log.txt -Encoding utf8
-          $notable = @($output | Where-Object { $_ -match '^(FAIL|PASSED|FAILED)' })
-          foreach ($line in $notable) { "::error::$line" }
-          Write-Output ("mw_test exit=$code, annotated_lines=$($notable.Count)")
-          exit $code
-
-      - name: Upload MW test log (Windows)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: msvc-test-log
-          path: tools/mw/mw_test_log.txt
-          if-no-files-found: ignore
-
-      - name: mw doctor (report only; always exits 0)
-        shell: cmd
-        run: tools\mw\mw.exe doctor
-
-      - name: Build Windows V8 targets (mw_build_windows.json)
-        shell: cmd
-        run: |
-          tools\mw\mw.exe build --manifest mw_build_windows.json > v8_build_log.txt 2>&1
-          type v8_build_log.txt
-          rem MW-9: same ERRORLEVEL lesson as the bootstrap step - success is
-          rem decided by artifact existence, single-line ifs only. The log
-          rem also feeds the diagnostics step (annotation channel).
-          if not exist out\mw_demo_app\mw_demo_app.exe exit /b 1
-          if not exist out\mw_demo_lib\libmw_demo_lib.lib exit /b 1
-          if not exist out\v8_base_probe\v8_base_probe.exe exit /b 1
-          if not exist out\v8_platform_strings_probe\v8_platform_strings_probe.exe exit /b 1
-          exit /b 0
-
-      - name: Probe must print VERIFIED
-        shell: bash
-        run: |
-          ./out/v8_platform_strings_probe/v8_platform_strings_probe.exe | tee probe_win.log
-          grep -q "VERIFIED" probe_win.log
-          echo "WINDOWS PROBE VERIFIED"
-
-      - name: Upload probe log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-probe-log
-          path: probe_win.log
           if-no-files-found: ignore
 
   linux:
