@@ -460,6 +460,33 @@ path. Add it with -I<path> to the command line
 # endif
 # define V8_CC_MINGW (V8_CC_MINGW32 || V8_CC_MINGW64)
 
+// MW-9 note: MSVC defines __clang__=1 (clang-cl mode) but its frontend has no
+// __builtin_expect / __builtin_* overflow helpers; __has_builtin then lies
+// ("identifier not found", CI runs 47316646607 + 47315655795). The cl.exe
+// section below unconditionally sets the GCC feature set; keep that set but
+// zero the builtins the MSVC frontend rejects. Upstream never hits this
+// because Chromium builds V8 with clang-cl (the real clang frontend).
+#if defined(V8_CC_MSVC) && !defined(V8_MW_CL_MODE)
+# define V8_HAS_BUILTIN_ADD_OVERFLOW 0
+# define V8_HAS_BUILTIN_ASSUME 0
+# define V8_HAS_BUILTIN_ASSUME_ALIGNED 0
+# define V8_HAS_BUILTIN_BSWAP16 0
+# define V8_HAS_BUILTIN_BSWAP32 0
+# define V8_HAS_BUILTIN_BSWAP64 0
+# define V8_HAS_BUILTIN_CLZ 0
+# define V8_HAS_BUILTIN_CTZ 0
+# define V8_HAS_BUILTIN_EXPECT 0
+# define V8_HAS_BUILTIN_FRAME_ADDRESS 0
+# define V8_HAS_BUILTIN_MUL_OVERFLOW 0
+# define V8_HAS_BUILTIN_POPCOUNT 0
+# define V8_HAS_BUILTIN_SADD_OVERFLOW 0
+# define V8_HAS_BUILTIN_SMUL_OVERFLOW 0
+# define V8_HAS_BUILTIN_SSUB_OVERFLOW 0
+# define V8_HAS_BUILTIN_SUB_OVERFLOW 0
+# define V8_HAS_BUILTIN_TRAP 0
+# define V8_HAS_BUILTIN_UNREACHABLE 0
+#endif
+
 // FYI: __has_builtin is only available with GCC 10 and later, so explicitly
 // check GCC version numbers to enable features. TODO(leszeks): Merge feature
 // enabling for GCC 10 and later into the Clang section above, and leave this
