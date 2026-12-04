@@ -153,7 +153,7 @@ jobs:
           rem the error lines - the FIRST error names the true root (MW's
           rem report truncates the diagnostics head).
           echo ---- MUTEX.CC FULL ERROR LIST ---- >> mw_probe_log.txt
-          cl /nologo /c /std:c++20 /Zc:__cplusplus /DNDEBUG /D_WIN32_WINNT=0x0A00 /Ithird_party\abseil-cpp /FoNUL third_party\abseil-cpp\absl\synchronization\mutex.cc 2>&1 | findstr /C:"error C" >> mw_probe_log.txt
+          cl /nologo /c /std:c++20 /Zc:__cplusplus /DNDEBUG /D_WIN32_WINNT=0x0A00 /DNOMINMAX /Ithird_party\abseil-cpp /FoNUL third_party\abseil-cpp\absl\synchronization\mutex.cc 2>&1 | findstr /C:"error C" >> mw_probe_log.txt
           echo MUTEXCC_DONE=%ERRORLEVEL% >> mw_probe_log.txt
           type mw_probe_log.txt
           rem MW-9: same ERRORLEVEL lesson as the bootstrap step - success is
@@ -179,7 +179,7 @@ jobs:
           # the head+tail annotation window, so the FIRST errors - the ones
           # that name the root - were elided. Recompile here and emit the
           # first 9 error lines as annotations (10/step cap: 1 meta + 9).
-          $out = & cl /nologo /c /std:c++20 /Zc:__cplusplus /DNDEBUG /D_WIN32_WINNT=0x0A00 /Ithird_party\abseil-cpp /FoNUL third_party\abseil-cpp\absl\synchronization\mutex.cc 2>&1 | Out-String
+          $out = & cl /nologo /c /std:c++20 /Zc:__cplusplus /DNDEBUG /D_WIN32_WINNT=0x0A00 /DNOMINMAX /Ithird_party\abseil-cpp /FoNUL third_party\abseil-cpp\absl\synchronization\mutex.cc 2>&1 | Out-String
           $errs = @($out -split "`n" | Where-Object { $_ -match 'error C\d+' })
           "::error::MUTEXCC total_error_lines=$($errs.Count)"
           $i = 0
@@ -234,9 +234,12 @@ jobs:
             # begin + meta1 + probe-chunks(<=3) + meta2 + v8-head + 3 tail
             # + end <= 10.
             $paths = @()
-            if (Test-Path "mw_probe_log.txt") { $paths += "mw_probe_log.txt" }
+            # MW-9: V8 report FIRST - the 18KB probe log consumed the whole
+            # 10-annotation budget in run 47335054823, hiding the report.
+            # The pwsh MUTEXCC step is the ongoing canary (own budget).
             if (Test-Path "v8_build_log.txt") { $paths += "v8_build_log.txt" }
             if (Test-Path "tools\mw\mw_build_log.txt") { $paths += "tools\mw\mw_build_log.txt" }
+            if (Test-Path "mw_probe_log.txt") { $paths += "mw_probe_log.txt" }
             if ($paths.Count -eq 0) {
               Diag "DIAG logs MISSING (probe/v8/bootstrap logs all absent)"
               Diag "DIAG end"
