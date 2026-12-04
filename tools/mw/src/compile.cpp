@@ -728,6 +728,17 @@ bool BuildEngine::ArchiveOrLink(const BuildTarget& t,
       for (const auto& l : dep_archives) a.push_back(l);
       for (const auto& f : t.ldflags) a.push_back(f);
       for (const auto& f : t.flags) a.push_back(f);
+      // MW-9: manifest libs -> import libraries, mirroring the POSIX
+      // -l<l> handling (e.g. "winmm" -> winmm.lib, needed by
+      // v8::base::Clock's timeGetTime). Entries already ending in .lib
+      // pass through. System libs go LAST so link.exe resolves their
+      // symbols against everything above.
+      for (const auto& l : t.libs) {
+        if (l.size() > 4 && l.compare(l.size() - 4, 4, ".lib") == 0)
+          a.push_back(l);
+        else
+          a.push_back(l + ".lib");
+      }
       attempts.push_back(a);
     } else {
       // POSIX link: target objects, then dependency archives, then raw
