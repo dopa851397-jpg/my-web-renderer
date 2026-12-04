@@ -57,7 +57,7 @@
 #if defined(__clang__)
 // Clang will not tail call given inline volatile assembly.
 #define ABSL_BLOCK_TAIL_CALL_OPTIMIZATION() __asm__ __volatile__("")
-#elif defined(__GNUC__)
+#elif defined(__GNUC__) && !defined(_MSC_VER)
 // GCC will not tail call given inline volatile assembly.
 #define ABSL_BLOCK_TAIL_CALL_OPTIMIZATION() __asm__ __volatile__("")
 #elif defined(_MSC_VER)
@@ -155,7 +155,7 @@
 //    the generated machine code.
 // 3) Prefer applying this attribute to individual variables. Avoid
 //    applying it to types. This tends to localize the effect.
-#if defined(__clang__) || defined(__GNUC__)
+#if (defined(__clang__) || defined(__GNUC__)) && !defined(_MSC_VER)
 #define ABSL_CACHELINE_ALIGNED __attribute__((aligned(ABSL_CACHELINE_SIZE)))
 #elif defined(_MSC_VER)
 #define ABSL_CACHELINE_ALIGNED __declspec(align(ABSL_CACHELINE_SIZE))
@@ -185,8 +185,14 @@
 // branch in a codebase is likely counterproductive; however, annotating
 // specific branches that are both hot and consistently mispredicted is likely
 // to yield performance improvements.
-#if ABSL_HAVE_BUILTIN(__builtin_expect) || \
-    (defined(__GNUC__) && !defined(__clang__))
+// MW-9 note: MSVC in cl.exe mode defines __GNUC__ and does NOT define
+// __clang__, so the second clause below would wrongly enable the
+// __builtin_expect path ("identifier not found", C3861 -> C2182 cascade in
+// mutex.cc, CI run 47316646607). Upstream avoids this because Chromium
+// compiles abseil with clang (which defines __clang__). Guard with
+// _MSC_VER so MSVC always takes the identity-macro branch.
+#if (ABSL_HAVE_BUILTIN(__builtin_expect) || \
+     (defined(__GNUC__) && !defined(__clang__))) && !defined(_MSC_VER)
 #define ABSL_PREDICT_FALSE(x) (__builtin_expect(false || (x), false))
 #define ABSL_PREDICT_TRUE(x) (__builtin_expect(false || (x), true))
 #else
@@ -198,8 +204,8 @@
 // possible way, with no attempt at logging. One use is to implement hardening
 // aborts with ABSL_OPTION_HARDENED.  Since this is an internal symbol, it
 // should not be used directly outside of Abseil.
-#if ABSL_HAVE_BUILTIN(__builtin_trap) || \
-    (defined(__GNUC__) && !defined(__clang__))
+#if (ABSL_HAVE_BUILTIN(__builtin_trap) || \
+     (defined(__GNUC__) && !defined(__clang__))) && !defined(_MSC_VER)
 #define ABSL_INTERNAL_IMMEDIATE_ABORT_IMPL() __builtin_trap()
 #else
 #define ABSL_INTERNAL_IMMEDIATE_ABORT_IMPL() abort()
@@ -211,7 +217,7 @@
 // defined below.
 #if defined(__cpp_lib_unreachable) && __cpp_lib_unreachable >= 202202L
 #define ABSL_INTERNAL_UNREACHABLE_IMPL() std::unreachable()
-#elif defined(__GNUC__) || ABSL_HAVE_BUILTIN(__builtin_unreachable)
+#elif (defined(__GNUC__) || ABSL_HAVE_BUILTIN(__builtin_unreachable)) && !defined(_MSC_VER)
 #define ABSL_INTERNAL_UNREACHABLE_IMPL() __builtin_unreachable()
 #elif ABSL_HAVE_BUILTIN(__builtin_assume)
 #define ABSL_INTERNAL_UNREACHABLE_IMPL() __builtin_assume(false)
@@ -274,7 +280,7 @@
 #define ABSL_ASSUME(cond) __assume(cond)
 #elif defined(__cpp_lib_unreachable) && __cpp_lib_unreachable >= 202202L
 #define ABSL_ASSUME(cond) ((cond) ? void() : std::unreachable())
-#elif defined(__GNUC__) || ABSL_HAVE_BUILTIN(__builtin_unreachable)
+#elif (defined(__GNUC__) || ABSL_HAVE_BUILTIN(__builtin_unreachable)) && !defined(_MSC_VER)
 #define ABSL_ASSUME(cond) ((cond) ? void() : __builtin_unreachable())
 #elif ABSL_INTERNAL_CPLUSPLUS_LANG >= 202002L
 // Unimplemented. Uses the same definition as ABSL_ASSERT in the NDEBUG case.

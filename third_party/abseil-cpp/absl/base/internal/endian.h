@@ -31,7 +31,7 @@ namespace absl {
 ABSL_NAMESPACE_BEGIN
 
 constexpr uint64_t gbswap_64(uint64_t x) {
-#if ABSL_HAVE_BUILTIN(__builtin_bswap64) || defined(__GNUC__)
+#if (ABSL_HAVE_BUILTIN(__builtin_bswap64) || defined(__GNUC__)) && !defined(_MSC_VER)
   return __builtin_bswap64(x);
 #else
   return (((x & uint64_t{0xFF}) << 56) |
@@ -46,7 +46,7 @@ constexpr uint64_t gbswap_64(uint64_t x) {
 }
 
 constexpr uint32_t gbswap_32(uint32_t x) {
-#if ABSL_HAVE_BUILTIN(__builtin_bswap32) || defined(__GNUC__)
+#if (ABSL_HAVE_BUILTIN(__builtin_bswap32) || defined(__GNUC__)) && !defined(_MSC_VER)
   return __builtin_bswap32(x);
 #else
   return (((x & uint32_t{0xFF}) << 24) |
@@ -57,7 +57,7 @@ constexpr uint32_t gbswap_32(uint32_t x) {
 }
 
 constexpr uint16_t gbswap_16(uint16_t x) {
-#if ABSL_HAVE_BUILTIN(__builtin_bswap16) || defined(__GNUC__)
+#if (ABSL_HAVE_BUILTIN(__builtin_bswap16) || defined(__GNUC__)) && !defined(_MSC_VER)
   return __builtin_bswap16(x);
 #else
   return (((x & uint16_t{0xFF}) << 8) |

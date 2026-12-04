@@ -4124,7 +4124,7 @@ class raw_hash_set {
   // hash for a key.
   void prefetch_heap_block() const {
     ABSL_SWISSTABLE_ASSERT(!is_soo());
-#if ABSL_HAVE_BUILTIN(__builtin_prefetch) || defined(__GNUC__)
+#if (ABSL_HAVE_BUILTIN(__builtin_prefetch) || defined(__GNUC__)) && !defined(_MSC_VER)
     __builtin_prefetch(control(), 0, 1);
 #endif
   }

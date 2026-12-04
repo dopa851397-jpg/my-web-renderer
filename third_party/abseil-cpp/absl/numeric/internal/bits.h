@@ -28,8 +28,9 @@
 #include <intrin.h>
 #endif
 
-#if defined(__GNUC__) && !defined(__clang__)
-// GCC
+#if defined(__GNUC__) && !defined(__clang__) && !defined(_MSC_VER)
+// GCC (MW-9: cl.exe mode defines __GNUC__ without __clang__ and has no
+// __builtin_* - route it to the _MSC_VER intrin.h branch above instead)
 #define ABSL_NUMERIC_INTERNAL_HAVE_BUILTIN_OR_GCC(x) 1
 #else
 #define ABSL_NUMERIC_INTERNAL_HAVE_BUILTIN_OR_GCC(x) ABSL_HAVE_BUILTIN(x)
