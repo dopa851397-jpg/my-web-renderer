@@ -535,7 +535,11 @@ struct SynchWaitParams {
 struct SynchLocksHeld {
   int n;          // number of valid entries in locks[]
   bool overflow;  // true iff we overflowed the array at some point
-  struct {
+  // MW-9: named element type. MSVC rejects the unnamed struct array
+  // ("'mu': is not a member of 'SynchLocksHeld::<unnamed-type-locks>'",
+  // C2039 at mutex.cc(573), CI run 47326131772) and cascades to C2653.
+  // Naming it is a pure source-compatibility change for clang/gcc.
+  struct HeldLock {
     Mutex* mu;      // lock acquired
     int32_t count;  // times acquired
     // True iff this thread called mu->ForgetDeadlockInfo() while holding mu.
@@ -546,7 +550,8 @@ struct SynchLocksHeld {
     // holding mu. This way, acquiring a lock while holding no others, and
     // releasing a lock, do not need deadlock_graph_mu.
     GraphId id;
-  } locks[40];
+  };
+  HeldLock locks[40];
   // If a thread overfills the array during deadlock detection, we
   // continue, discarding information as needed.  If no overflow has
   // taken place, we can provide more error checking, such as
