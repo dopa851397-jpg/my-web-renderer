@@ -2041,6 +2041,37 @@ void TestBuildActions() {
        "sources":["x.cpp"],"outputs":["o"]}]})",
                "must not list sources");
 }
+
+// Cycle 14: the zig compiler adapter's kind dispatch. DetectCompilerKind is
+// pure logic (basename + $MW_TOOLCHAIN), so it is unit-testable without a
+// zig installation; the end-to-end adapter behavior (compile/archive/link
+// through `zig c++` / `zig ar`) is proven by
+// tools/mw/tests/zig_proof/run_proof.sh, which needs zig on PATH.
+void TestZigAdapterKindDetection() {
+  g_test = "ZigAdapterKindDetection";
+  // Ensure no forced kind leaks in from the environment.
+  unsetenv("MW_TOOLCHAIN");
+
+  CHECK_EQ(mw::DetectCompilerKind("zig"), "zig");
+  CHECK_EQ(mw::DetectCompilerKind("zig.exe"), "zig");
+  CHECK_EQ(mw::DetectCompilerKind("/opt/zig-0.17.1/zig"), "zig");
+  CHECK_EQ(mw::DetectCompilerKind("./zig"), "zig");
+  CHECK_EQ(mw::DetectCompilerKind("clang++"), "clang");
+  CHECK_EQ(mw::DetectCompilerKind("/usr/bin/clang++-18"), "clang");
+  CHECK_EQ(mw::DetectCompilerKind("g++"), "gcc");
+  CHECK_EQ(mw::DetectCompilerKind("c++"), "gcc");
+  // A zig-prefixed name that is not exactly "zig" is NOT the zig adapter.
+  CHECK_EQ(mw::DetectCompilerKind("zigcc"), "gcc");
+
+  // $MW_TOOLCHAIN forces the kind (renamed binaries / wrapper scripts).
+  setenv("MW_TOOLCHAIN", "zig", 1);
+  CHECK_EQ(mw::DetectCompilerKind("mycc"), "zig");
+  CHECK_EQ(mw::DetectCompilerKind("g++"), "zig");
+  setenv("MW_TOOLCHAIN", "gcc", 1);
+  CHECK_EQ(mw::DetectCompilerKind("zig"), "gcc");
+  unsetenv("MW_TOOLCHAIN");
+  CHECK_EQ(mw::DetectCompilerKind("zig"), "zig");
+}
 #endif  // !_WIN32
 
 int main() {
@@ -2065,6 +2096,7 @@ int main() {
   TestBuildEngine();
   TestBuildParallelAsm();
   TestBuildActions();
+  TestZigAdapterKindDetection();
 #endif
   std::cout << (g_failures ? "FAILED" : "PASSED") << ": " << (g_checks - g_failures)
             << "/" << g_checks << " checks passed\n";

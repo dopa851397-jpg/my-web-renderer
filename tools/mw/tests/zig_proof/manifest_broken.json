@@ -1,0 +1,16 @@
+{
+  "schema": "mw-build-v1",
+  "targets": [
+    {
+      "name": "zig_proof_broken",
+      "type": "static_library",
+      "std": "c++20",
+      "sources": [
+        "tools/mw/tests/zig_proof/src/broken.cpp"
+      ],
+      "includes": [
+        "tools/mw/tests/zig_proof/src"
+      ]
+    }
+  ]
+}

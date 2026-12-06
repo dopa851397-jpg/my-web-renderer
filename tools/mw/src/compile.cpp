@@ -154,6 +154,20 @@ bool HashPathTree(const std::string& abs_path, std::string* hash_out,
 
 // --------------------------------------------------------------- toolchain --
 
+// Maps a compiler binary to its MW adapter kind. $MW_TOOLCHAIN forces the
+// kind (escape hatch for renamed binaries / wrapper scripts); otherwise the
+// binary basename decides: "zig" -> zig adapter, anything mentioning
+// "clang" -> clang, everything else -> gcc. The MSVC adapter is never
+// selected here (it is discovered by probing cl.exe on Windows, above).
+std::string DetectCompilerKind(const std::string& cxx) {
+  const char* forced = std::getenv("MW_TOOLCHAIN");
+  if (forced && *forced) return forced;
+  std::string base = fs::path(cxx).filename().string();
+  if (base == "zig" || base == "zig.exe") return "zig";
+  if (cxx.find("clang") != std::string::npos) return "clang";
+  return "gcc";
+}
+
 bool DiscoverToolchain(std::string* err, Toolchain* out) {
   err->clear();
   const char* override_cxx = std::getenv("MW_CXX");
@@ -191,13 +205,20 @@ bool DiscoverToolchain(std::string* err, Toolchain* out) {
   }
 #endif
   // Host compilers: clang++ preferred, then g++, then c++. $MW_CXX overrides.
+  // Zig is deliberately NOT a default candidate (opt-in via $MW_CXX=zig or
+  // $MW_TOOLCHAIN=zig until V8-wide compatibility is proven); when selected,
+  // its version probe is `zig version` (no --version flag at top level) and
+  // the recorded version is the zig release (e.g. "0.17.1"), which is what
+  // actually changes compiled bytes via the bundled clang/libc++.
   const char* candidates[] = {"clang++", "g++", "c++"};
   for (const char* cand : candidates) {
     std::string cxx = cand;
     if (override_cxx && *override_cxx) cxx = override_cxx;
-    ProcessResult pr = RunTool({cxx, "--version"}, "", 60);
+    std::string kind = DetectCompilerKind(cxx);
+    std::vector<std::string> probe = {cxx, kind == "zig" ? "version" : "--version"};
+    ProcessResult pr = RunTool(probe, "", 60);
     if (!pr.started || pr.timed_out || !pr.ok()) continue;
-    out->kind = cxx.find("clang") != std::string::npos ? "clang" : "gcc";
+    out->kind = kind;
     out->cxx = cxx;
     out->version = FirstLine(pr.output);
     out->archiver =
@@ -590,6 +611,13 @@ std::vector<std::string> BuildEngine::CompileArgs(
     return argv;
   }
   argv.push_back(toolchain_.cxx);
+  // Zig adapter: the driver is the two-word `zig c++` (clang 22 under the
+  // hood). Everything after this is the shared POSIX/clang flag surface
+  // (-std, -c, -o, -I, -D, -MD/-MF), verified against zig 0.17.1: it
+  // accepts the same flags and emits the same .d dependency files, so the
+  // GCC/clang path below is reused verbatim. GCC/clang argv is unchanged
+  // (no subcommand is pushed for them).
+  if (toolchain_.kind == "zig") argv.push_back("c++");
   argv.push_back("-std=" + t.std);
   argv.push_back("-c");
   argv.push_back(source_abs);
@@ -708,6 +736,18 @@ bool BuildEngine::ArchiveOrLink(const BuildTarget& t,
                                     "/OUT:" + out_abs};
       for (const auto& o : obj_paths) a.push_back(o);
       attempts.push_back(a);
+    } else if (toolchain_.kind == "zig") {
+      // Zig adapter: `zig ar` (LLVM Archiver). Same rcsD/rcs shape and the
+      // same deterministic-mode fallback as POSIX ar; only the archiver
+      // argv differs (two words: <zig> ar). Verified on zig 0.17.1.
+      std::vector<std::string> a1 = {toolchain_.cxx, "ar", "rcsD", out_abs};
+      std::vector<std::string> a2 = {toolchain_.cxx, "ar", "rcs", out_abs};
+      for (const auto& o : obj_paths) {
+        a1.push_back(o);
+        a2.push_back(o);
+      }
+      attempts.push_back(a1);
+      attempts.push_back(a2);
     } else {
       // D = deterministic mode (no member timestamps): byte-identical
       // archives for identical inputs. Falls back to plain rcs if the
@@ -752,7 +792,13 @@ bool BuildEngine::ArchiveOrLink(const BuildTarget& t,
       // archives appearing after the objects that reference them, like a
       // Makefile. (--start-group is available via ldflags for the cases
       // where archive order alone cannot resolve cyclic references.)
-      std::vector<std::string> a = {toolchain_.cxx, "-o", out_abs};
+      // Zig adapter: link through the `zig c++` driver (two-word argv);
+      // the rest of the POSIX link shape (object/archive order, group
+      // markers, -l entries) is shared verbatim. GCC/clang argv unchanged.
+      std::vector<std::string> a = {toolchain_.cxx};
+      if (toolchain_.kind == "zig") a.push_back("c++");
+      a.push_back("-o");
+      a.push_back(out_abs);
       for (const auto& f : t.ldflags) a.push_back(f);
       for (const auto& o : obj_paths) a.push_back(o);
       for (const auto& l : dep_archives) a.push_back(l);

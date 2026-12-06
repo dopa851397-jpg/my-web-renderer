@@ -1,0 +1,34 @@
+{
+  "schema": "mw-build-v1",
+  "targets": [
+    {
+      "name": "zig_proof_lib",
+      "type": "static_library",
+      "std": "c++20",
+      "sources": [
+        "tools/mw/tests/zig_proof/src/proof_math.cpp",
+        "tools/mw/tests/zig_proof/src/string_util.cpp"
+      ],
+      "includes": [
+        "tools/mw/tests/zig_proof/src"
+      ],
+      "defines": [
+        "ZIG_PROOF=1"
+      ]
+    },
+    {
+      "name": "zig_proof_app",
+      "type": "executable",
+      "std": "c++20",
+      "sources": [
+        "tools/mw/tests/zig_proof/src/main.cpp"
+      ],
+      "includes": [
+        "tools/mw/tests/zig_proof/src"
+      ],
+      "deps": [
+        "zig_proof_lib"
+      ]
+    }
+  ]
+}

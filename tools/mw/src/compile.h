@@ -35,10 +35,24 @@ namespace mw {
 // ---------------------------------------------------------------- toolchain --
 
 struct Toolchain {
-  std::string kind;     // "msvc" | "clang" | "gcc"
+  // Compiler adapter selector. Each kind is an ADAPTER inside MW: the
+  // BuildEngine interface (manifest, state, CAS, reports) is unified, but
+  // command construction, version probing and dep parsing are per-adapter
+  // because the compilers do not share flag surfaces or behavior:
+  //   "msvc"  - cl.exe/lib.exe/link.exe, response files, /showIncludes deps
+  //   "clang" - clang++ driver, GCC-compatible flags, .d dep files
+  //   "gcc"   - g++/c++ driver, same flag family as clang (shared POSIX path)
+  //   "zig"   - `zig c++` (clang 22 driver + bundled libc++), `zig ar`;
+  //             flag-compatible with the POSIX path, but the driver is a
+  //             two-word argv and the version probe is `zig version`.
+  //             Zig is NEVER in the default discovery order (opt-in via
+  //             $MW_CXX / $MW_TOOLCHAIN) until V8-wide compatibility is
+  //             proven — see PROGRESS.md cycle 14.
+  std::string kind;     // "msvc" | "clang" | "gcc" | "zig"
   std::string cxx;      // compiler binary (PATH-resolved name or abs path)
-  std::string archiver; // "ar" (POSIX) / "lib.exe" (MSVC)
-  std::string version;  // first line of the compiler's --version output
+  std::string archiver; // "ar" (POSIX) / "lib.exe" (MSVC); unused for zig
+                        // (the zig adapter invokes `<cxx> ar` directly)
+  std::string version;  // first line of the compiler's version probe
 
   // Everything that can change compiled bytes: identity feeds every hash.
   std::string identity() const { return kind + "|" + cxx + "|" + version; }
@@ -49,6 +63,12 @@ struct Toolchain {
 // requires a Developer environment), then clang++, then g++.
 // |err| receives a human-readable reason on failure.
 bool DiscoverToolchain(std::string* err, Toolchain* out);
+
+// Maps a compiler binary to its MW adapter kind ("zig" | "clang" | "gcc").
+// $MW_TOOLCHAIN forces the kind when set; otherwise the binary basename
+// decides ("zig"/"zig.exe" -> zig, anything mentioning "clang" -> clang,
+// everything else -> gcc). Exposed for unit tests of the adapter dispatch.
+std::string DetectCompilerKind(const std::string& cxx);
 
 // ------------------------------------------------------------------ manifest --
 
